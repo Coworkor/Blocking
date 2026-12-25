@@ -1,0 +1,97 @@
+---
+export const prerender = true;
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ORG_ENTITY, buildBreadcrumbList } from '../lib/seo';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    ORG_ENTITY,
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Methodology & Disclosures', url: 'https://blocking.net/about/' },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title="Methodology, Partnerships & Disclosures | BLOCKING"
+  description="Editorial standards, AI synthesis transparency, partner advisory intake, and conflict-of-interest disclosures for blocking.net."
+  canonical="https://blocking.net/about/"
+  jsonLd={jsonLd}
+>
+  <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35 space-y-3">
+    <span class="eth-pill-purple">
+      Editorial Standards &amp; Governance Charter
+    </span>
+    <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
+      Methodology &amp; Disclosures
+    </h1>
+    <p class="text-base text-secondary max-w-2xl leading-relaxed">
+      How BLOCKING separates verifiable on-chain telemetry from probabilistic AI synthesis, and our strict non-shill editorial policy.
+    </p>
+  </header>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 items-start">
+    <!-- Left Sticky Governance Rail directly on canvas with single 1px border -->
+    <aside class="lg:col-span-4 lg:sticky lg:top-16 lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-8 py-10 space-y-5">
+      <div class="space-y-1.5">
+        <span class="font-mono text-[11px] uppercase tracking-widest text-brand-ink font-semibold block">
+          Independence Guarantee
+        </span>
+        <h2 class="font-sans font-bold text-xl text-ink">Zero undisclosed paid placements.</h2>
+        <p class="text-xs text-secondary leading-relaxed">
+          Every verdict stamp, benchmark figure, and satirical plate is independent of token treasuries and venture sponsors.
+        </p>
+      </div>
+
+      <div class="border-t border-grid pt-4 space-y-2 font-mono text-xs">
+        <p class="text-[10px] uppercase tracking-wider text-muted font-semibold">Machine Discovery</p>
+        <a href="/llms.txt" class="flex items-center justify-between px-3 py-2.5 rounded-[2px] border border-grid bg-elevated hover:border-control text-ink">
+          <span>/llms.txt</span>
+          <span class="text-indigo-ink">Read &rarr;</span>
+        </a>
+        <a href="/api/mcp" class="flex items-center justify-between px-3 py-2.5 rounded-[2px] border border-grid bg-elevated hover:border-control text-ink">
+          <span>/api/mcp</span>
+          <span class="text-indigo-ink">Inspect &rarr;</span>
+        </a>
+        <a href="mailto:ecosystem@blocking.net" class="flex items-center justify-between px-3 py-2.5 rounded-[2px] border border-grid bg-elevated hover:border-control text-ink">
+          <span>ecosystem@blocking.net</span>
+          <span class="text-brand-ink">Email &nearr;</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Right Straight-On-Canvas Governance Articles -->
+    <article class="lg:col-span-8 px-5 sm:px-10 py-10">
+      <div class="editorial-prose">
+        <h2>1. What BLOCKING Covers</h2>
+        <p>
+          BLOCKING (<code>blocking.net</code>) is an independent Global English publication dissecting the intersection of Artificial Intelligence and programmable blockchains. Our coverage spans four formats: satirical Daily Roasts, longform Deep Dive reports, structured Learn Hub tracks, and autonomous Max Block research briefs.
+        </p>
+
+        <h2>2. AI Synthesis &amp; Live Telemetry Standards</h2>
+        <p>
+          Max Block separates deterministic market telemetry from language-model synthesis. When generating a Deep Research brief, the backend queries CoinGecko and DeFiLlama public REST APIs first and displays the exact provider, fetch timestamp, and matched protocol metrics directly on each brief page. Community-generated briefs are explicitly labeled as AI syntheses rather than editorial endorsements.
+        </p>
+
+        <h2>3. Conflict-of-Interest &amp; Non-Financial-Advice Policy</h2>
+        <p>
+          BLOCKING does not sell token-shill placements, undisclosed paid posts, or guaranteed positive coverage. All articles, cartoons, verdict stamps, and Max Block outputs are published strictly for educational and informational purposes and do not constitute financial, investment, legal, or tax advice.
+        </p>
+
+        <h2>4. Protocol Partnerships, Advisory &amp; Agent Integrations</h2>
+        <p>
+          Protocol teams, L2 ecosystems, and developer toolmakers interested in co-authored technical benchmarks, sponsored educational tracks (explicitly badged), or commercial MCP / API integrations can reach the editorial and ecosystem desk directly:
+        </p>
+        <ul>
+          <li>Email: <a href="mailto:ecosystem@blocking.net">ecosystem@blocking.net</a></li>
+          <li>Telegram Community: <a href="https://t.me/blocking_net" target="_blank" rel="noopener noreferrer">@blocking_net</a></li>
+          <li>X Dispatch: <a href="https://x.com/blocking_net" target="_blank" rel="noopener noreferrer">@blocking_net</a></li>
+          <li>Machine Discovery: <a href="/llms.txt">/llms.txt</a> and <a href="/api/mcp">/api/mcp</a></li>
+        </ul>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,119 @@
+---
+title: "Auditing On-Chain Agent Registries, Sybil Clusters & Payment Claims"
+track: "skeptic"
+stepOrder: 4
+summary: "Five forensic stress tests backed by August 2026 ERC-8004 empirical telemetry (32,602 listings, 81.6% dead, 819 Sybil clusters) plus a runnable cast + Python probe & union-find script."
+duration: "10 min"
+publishedAt: "2026-12-22"
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## Why Immutable Registry Pointers Invite Potemkin Markets
+
+When Coinbase framed itself as an "agentic finance company" in December 2026, pitch decks pointed to public on-chain agent directories as proof of booming machine adoption. The flagship specification, <Term id="erc-8004">ERC-8004</Term> (deployed January 29, 2026 by the Ethereum Foundation's dAI team, MetaMask, Google, and Coinbase), pairs an ERC-721 Identity Registry (pointing via `agentURI` / `tokenURI` to off-chain Agent Card JSONs) with Reputation and Validation hooks. Yet an <Term id="autonomous-agent">autonomous agent</Term> NFT stays permanently on-chain long after its web endpoint goes dead. Run these five forensic checks before quoting any registry total.
+
+## Test 1: Probe Active Protocol Liveness, Not Cumulative Mint Counts
+
+Cumulative mint totals measure gas burned, not functioning agents. Across 13 EVM chains in August 2026 (Mafrur et al., [`arXiv:2612.15892`](https://arxiv.org/abs/2612.15892)), probing **32,602 ERC-8004 listings** claiming <Term id="mcp-protocol">MCP</Term>, Agent2Agent (`A2A`), or `OASF` support found only **20.4%** returned HTTP `2xx` within ten seconds and just **18.4%** served valid agent payloads—leaving **81.6% non-functional**. Execute live protocol handshakes (`tools/list`, `A2A` card schema checks) rather than counting minted NFT IDs or <Term id="agent-swarm">agent swarm</Term> claims.
+
+## Test 2: Run Union-Find Clustering on Deployers, Payouts, and Hosts
+
+Permissionless NFT minting hides <Term id="registry-sybil-clustering">registry Sybil clustering</Term> behind inflated directory totals. In `arXiv:2612.15892`, union-find clustering across deployer owners, profile links, JSON templates, and hosting providers collapsed all **32,602 listings** into just **819 distinct seller groups**. Ten groups controlled **94%** of all protocol claims, while **the top two sellers alone held 70%** with near-zero delivery—and **95%** of listings shared their group's majority outcome. Always collapse registry snapshots by deployer EOA, payout address, metadata hash, and hosting ASN.
+
+## Test 3: Measure Six-Day Endpoint Half-Life and ML Leakage
+
+Passing endpoints rot rapidly off-chain. In `arXiv:2612.15892`, **13.9%** of validated profiles failed within **six days** despite completely unchanged on-chain URIs—classic <Term id="endpoint-liveness-drift">endpoint liveness drift</Term>. Moreover, naive listing-level machine-learning classifiers scored **0.998 PR-AUC** under random splits due to duplicate-seller leakage across train/test sets, then collapsed to **0.518 PR-AUC** when evaluated on unseen sellers (with seller-level models scoring **0.738** against a `0.300` base rate, yet top non-delivering sellers still fooled surface metadata). Always require multi-day re-probes and seller-grouped splits.
+
+## Test 4: Verify Whether Reputation Binds to Settled Cash Flow
+
+Uncollateralized review hooks invite <Term id="governance-theater">governance theater</Term>. In `arXiv:2612.15892`, on-chain feedback and payment metadata fields added **zero marginal screening value** beyond protocol identity and activity history because spam reviewers were unconstrained. Real <Term id="agentic-commerce">agentic commerce</Term> binds review credibility strictly to verified non-circular settled payments (see Step 03's treasury-flow checks).
+
+## Test 5: Apply the Checkout-Rail Test (Consumer Fiat vs. Nickel M2M Tolls)
+
+Separate open-registry branding from the payment rail actually clearing dollars. In consumer checkout, **Meta Muse** (launched September 8, 2026) transacts via **Stripe Link** single-use virtual cards, while **Google AP2** (under **FIDO Alliance** governance since April 2026) pairs cryptographic mandates with **Google Pay** and the Universal Commerce Protocol (`UCP`). Meanwhile, Coinbase's stack—**AgentKit**, **x402**, and **Coinbase for Agents** (June 11, 2026)—pairs remote MCP/CLI tools with isolated portfolios, **24-hour spend caps**, and `~$0.01–$0.05` <Term id="http-402">HTTP 402</Term> USDC <Term id="stablecoin-settlement">stablecoin settlement</Term> on Base and Solana, bypassing ERC-8004 entirely. Verify bounded <Term id="session-keys">session keys</Term> inside an <Term id="erc-4337">ERC-4337</Term> or <Term id="eip-7702">EIP-7702</Term> <Term id="agent-wallet">agent wallet</Term> rather than conflating fiat Link/OAuth flows with ERC-8004 adoption.
+
+## Five-Point Registry Audit Matrix
+
+| Test | Forensic Probe (Pass) | Empirical Red Flag (`arXiv:2612.15892` / Rail Reality) |
+| --- | --- | --- |
+| **1. Protocol Liveness** | Card JSON resolves; live MCP/A2A check passes `<10s` | `81.6%` non-functional (`20.4%` HTTP `2xx`; `18.4%` valid agent payload) |
+| **2. Union-Find Clustering** | Deduplicate by owner EOA, payout, template hash, host ASN | `32,602` listings collapse into `819` groups; top 10 hold `94%`; top 2 hold `70%` |
+| **3. Drift & Seller Split** | Re-probe Day 0 + Day 6; evaluate unseen sellers | `13.9%` 6-day failure drift; `0.998 -> 0.518` ML collapse (`0.738 / 0.300` seller) |
+| **4. Payment-Bound Reviews** | Bind reputation score strictly to non-circular settled tx | On-chain feedback/payment fields yield zero marginal screening signal |
+| **5. Checkout Attribution** | Trace actual Stripe Link, Google Pay/AP2, or `402` USDC rails | Marketing custodial fiat cards or OAuth wrappers as live ERC-8004 traffic |
+
+## Runnable `cast` + Python Probe & Union-Find Clustering Script
+
+Inspect any ERC-8004 `IdentityRegistry` token on-chain with `cast`, resolve its off-chain `agentURI` JSON under a 10-second timeout, and cluster duplicate sellers via union-find across shared owners, payout wallets, and hostnames:
+
+```bash
+# 1. Fetch ownerOf and tokenURI (agentURI) directly from an ERC-8004 IdentityRegistry
+REGISTRY="0x7177a6867296406881E20d6647232314736Dd09A"
+RPC="https://sepolia.base.org"
+AGENT_ID=55
+
+OWNER=$(cast call "$REGISTRY" "ownerOf(uint256)(address)" "$AGENT_ID" --rpc-url "$RPC")
+URI=$(cast call "$REGISTRY" "tokenURI(uint256)(string)" "$AGENT_ID" --rpc-url "$RPC")
+echo "Agent #$AGENT_ID | Owner: $OWNER | URI: $URI"
+```
+
+```python
+import hashlib, json, urllib.request
+from urllib.parse import urlparse
+
+def probe_and_cluster(records: list[dict]) -> dict[str, object]:
+    """
+    records: [{"id": "55", "owner": "0x...", "uri": "https://..."}]
+    Probes endpoints (<10s) and runs iterative Union-Find across owner, payout, host, and schema hash.
+    """
+    parent = {r["id"]: r["id"] for r in records}
+    dead_ids: list[str] = []
+
+    def find(x: str) -> str:
+        root = x
+        while parent[root] != root:
+            root = parent[root]
+        while parent[x] != root:
+            parent[x], x = root, parent[x]
+        return root
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    seen_keys: dict[str, str] = {}
+    for rec in records:
+        rid, keys = rec["id"], [f"owner:{rec['owner'].lower()}"]
+        try:
+            with urllib.request.urlopen(rec["uri"], timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    card = json.loads(resp.read().decode("utf-8"))
+                    tmpl_hash = hashlib.sha256(json.dumps(sorted(card.keys())).encode()).hexdigest()[:12]
+                    keys.append(f"tmpl:{tmpl_hash}")
+                    for svc in card.get("services", []):
+                        host = urlparse(svc.get("endpoint", "")).netloc.lower()
+                        if host:
+                            keys.append(f"host:{host}")
+                    if card.get("payoutAddress"):
+                        keys.append(f"pay:{card['payoutAddress'].lower()}")
+                else:
+                    dead_ids.append(rid)
+        except Exception:
+            dead_ids.append(rid)
+        for k in keys:
+            if k in seen_keys:
+                union(rid, seen_keys[k])
+            else:
+                seen_keys[k] = rid
+
+    clusters: dict[str, list[str]] = {}
+    for rec in records:
+        clusters.setdefault(find(rec["id"]), []).append(rec["id"])
+    return {"clusters": clusters, "dead_ids": dead_ids}
+```
+
+Before believing any headline "32,000+ autonomous agents live on-chain" deck, run the probe and collapse the owners: open directories scale easily; live un-clustered commerce does not.
+
+**Sources & As-Of (2026-12-22 UTC):** Mafrur et al., *Screening and Monitoring AI Agents in a Permissionless Market: Evidence from Two Snapshots of ERC-8004 on 13 Blockchains* (`32,602` listings, `20.4%` HTTP `2xx`, `18.4%` payloads, `81.6%` non-functional, `819` union-find groups, top 10 `94%`, top 2 `70%`, `95%` group outcome share, `13.9%` 6-day drift, `0.998 -> 0.518` vs `0.738 / 0.300` ML splits) ([arXiv:2612.15892](https://arxiv.org/abs/2612.15892)); ERC-8004 specification ([EIP-8004](https://eips.ethereum.org/EIPS/eip-8004)); checkout comparables: Meta Muse & Stripe Link ([Meta Newsroom](https://about.fb.com/news/2026/09/introducing-muse-the-worlds-first-personal-ai-agent-built-for-everyone/), [Stripe Newsroom](https://corporate.stripe.com/newsroom/stripe-helps-muse-metas-new-personal-ai-agent-shop-across-the-internet-with-link)), Google AP2 & FIDO ([Google Cloud Blog](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol), [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-endorses-standards-for-trusted-ai-agent-interactions/)), and Coinbase for Agents ([Coinbase Blog](https://www.coinbase.com/blog/coinbase-for-agents-your-ai-agent-can-now-trade-and-pay-with-coinbase)).

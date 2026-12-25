@@ -1,0 +1,211 @@
+---
+export const prerender = true;
+
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { GLOSSARY_TERMS } from '../data/glossary';
+import { buildBreadcrumbList } from '../lib/seo';
+
+const categories = Array.from(new Set(GLOSSARY_TERMS.map((t) => t.category)));
+
+function formatBackticks(raw: string): string {
+  const escaped = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escaped.replace(/`([^`]+)`/g, '<code class="font-mono text-[11px] bg-sunken px-1.5 py-0.5 rounded-[2px]">$1</code>');
+}
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'DefinedTermSet',
+      '@id': 'https://blocking.net/glossary/#termset',
+      name: 'BLOCKING AI × Blockchain Glossary',
+      url: 'https://blocking.net/glossary/',
+      hasDefinedTerm: GLOSSARY_TERMS.map((t) => ({
+        '@type': 'DefinedTerm',
+        '@id': `https://blocking.net/glossary/#${t.id}`,
+        name: t.term,
+        description: t.plain_english,
+        url: `https://blocking.net/glossary/#${t.id}`,
+      })),
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'AI × Web3 Glossary', url: 'https://blocking.net/glossary/' },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title="AI × Blockchain Glossary | BLOCKING"
+  description={`Canonical ${GLOSSARY_TERMS.length}-term AI and Web3 engineering lexicon explained in plain English alongside skeptical Cynic's Translations.`}
+  canonical="https://blocking.net/glossary/"
+  jsonLd={jsonLd}
+  agentContext={{
+    title: `BLOCKING ${GLOSSARY_TERMS.length}-Term Glossary`,
+    url: 'https://blocking.net/glossary/',
+    excerpt: GLOSSARY_TERMS.map((t) => `${t.term}: ${t.plain_english}`).join('\n'),
+    kind: 'glossary',
+    quip: `${GLOSSARY_TERMS.length} plain-English definitions + Cynic translations.`,
+  }}
+>
+  <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35 space-y-5">
+    <span class="eth-pill-purple">
+      Canonical Lexicon &middot; {GLOSSARY_TERMS.length} Terms
+    </span>
+    <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
+      AI &times; Web3 Glossary
+    </h1>
+    <p class="text-base text-secondary max-w-2xl leading-relaxed">
+      Every underlined term across BLOCKING opens an inline definition. Browse the complete dictionary below—with both the plain-English engineering definition and the market cynic&apos;s translation.
+    </p>
+
+    <search class="max-w-lg pt-1">
+      <label for="glossary-search" class="visually-hidden">Search glossary terms</label>
+      <input
+        id="glossary-search"
+        type="search"
+        placeholder="Filter terms (e.g. session keys, HTTP 402, ZK-ML, exit liquidity)..."
+        class="w-full min-h-[44px] rounded-[2px] px-4 bg-card border border-control text-sm text-ink placeholder:text-muted outline-none focus:border-indigo-bright"
+      />
+    </search>
+
+    <div class="flex flex-wrap items-center gap-2 pt-1">
+      <button
+        type="button"
+        data-cat-filter="ALL"
+        aria-pressed="true"
+        class="px-4 py-1.5 rounded-[2px] min-h-[36px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer transition-colors"
+      >
+        Show All ({GLOSSARY_TERMS.length})
+      </button>
+      {categories.map((cat) => (
+        <button
+          type="button"
+          data-cat-filter={cat}
+          aria-pressed="false"
+          class="px-4 py-1.5 rounded-[2px] min-h-[36px] border border-control bg-elevated font-mono text-xs font-medium text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+        >
+          {cat}
+        </button>
+      ))}
+      <span id="glossary-match-count" class="font-mono text-xs text-secondary ms-auto font-medium">
+        Showing {GLOSSARY_TERMS.length} of {GLOSSARY_TERMS.length}
+      </span>
+    </div>
+  </header>
+
+  <section class="p-5 sm:p-10">
+    <!-- Collapsed 1px 2-Column Dictionary Matrix -->
+    <div id="glossary-grid" class="grid grid-cols-1 md:grid-cols-2 border border-grid divide-y divide-grid md:divide-x bg-canvas">
+      {GLOSSARY_TERMS.map((term) => (
+        <article
+          id={term.id}
+          data-glossary-card
+          data-category={term.category}
+          data-search={`${term.id} ${term.term} ${term.category} ${term.plain_english} ${term.cynics_translation}`.toLowerCase()}
+          class="eth-card p-6 sm:p-7 space-y-3 scroll-mt-28 flex flex-col justify-between"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="eth-pill-purple">{term.category}</span>
+              <button
+                type="button"
+                data-ask-max={`Explain "${term.term}" with one real-world protocol example and one security pitfall.`}
+                class="font-mono text-[11px] font-medium px-3.5 py-1.5 rounded-[2px] border border-control bg-elevated text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+              >
+                Ask Max Block
+              </button>
+            </div>
+
+            <h2 class="font-sans font-bold text-2xl tracking-[-0.02em] text-ink">{term.term}</h2>
+            <p class="text-sm text-secondary leading-relaxed" set:html={formatBackticks(term.plain_english)} />
+            <p class="text-xs text-secondary border-s-2 border-brand ps-3.5 py-0.5 italic">
+              <strong class="font-mono not-italic text-[10px] uppercase tracking-wider text-brand-ink block mb-0.5 font-semibold">
+                Cynic&apos;s Translation
+              </strong>
+              <span set:html={formatBackticks(term.cynics_translation)} />
+            </p>
+          </div>
+
+          {term.related.length > 0 && (
+            <div class="pt-3 border-t border-grid flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <span class="text-muted">Related:</span>
+              {term.related.map((rel) => (
+                <a href={`#${rel}`} class="text-indigo-ink hover:underline font-medium">
+                  #{rel}
+                </a>
+              ))}
+            </div>
+          )}
+        </article>
+      ))}
+    </div>
+
+    <div id="glossary-empty" class="hidden border border-grid bg-card p-10 text-center space-y-3">
+      <p class="font-sans font-bold text-2xl text-ink">No matching glossary terms found.</p>
+      <p class="text-sm text-secondary">Try clearing your search filter or ask Max Block directly.</p>
+    </div>
+  </section>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const input = document.getElementById('glossary-search') as HTMLInputElement | null;
+      const cards = Array.from(document.querySelectorAll('[data-glossary-card]')) as HTMLElement[];
+      const catButtons = Array.from(document.querySelectorAll('[data-cat-filter]')) as HTMLButtonElement[];
+      const countEl = document.getElementById('glossary-match-count');
+      const emptyEl = document.getElementById('glossary-empty');
+      let activeCat = 'ALL';
+
+      const applyFilter = () => {
+        const q = (input?.value || '').trim().toLowerCase();
+        let shown = 0;
+        for (const card of cards) {
+          const matchesCat = activeCat === 'ALL' || card.dataset.category === activeCat;
+          const matchesText = !q || (card.dataset.search || '').includes(q);
+          const visible = matchesCat && matchesText;
+          card.style.display = visible ? '' : 'none';
+          if (visible) shown++;
+        }
+        if (countEl) countEl.textContent = `Showing ${shown} of ${cards.length}`;
+        if (emptyEl) emptyEl.classList.toggle('hidden', shown > 0);
+      };
+
+      const syncButtonStyles = () => {
+        for (const btn of catButtons) {
+          const active = (btn.dataset.catFilter || 'ALL') === activeCat;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.className = active
+            ? 'px-4 py-1.5 rounded-[2px] min-h-[36px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer transition-colors'
+            : 'px-4 py-1.5 rounded-[2px] min-h-[36px] border border-control bg-elevated font-mono text-xs font-medium text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors';
+        }
+      };
+
+      const syncQueryUrl = (q: string) => {
+        const nextUrl = new URL(window.location.href);
+        if (q) nextUrl.searchParams.set('q', q);
+        else nextUrl.searchParams.delete('q');
+        window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+      };
+
+      const initialQ = (new URLSearchParams(window.location.search).get('q') || '').trim();
+      if (input && initialQ) {
+        input.value = initialQ;
+      }
+
+      input?.addEventListener('input', () => {
+        syncQueryUrl((input.value || '').trim());
+        applyFilter();
+      });
+      for (const btn of catButtons) {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.catFilter || 'ALL';
+          syncButtonStyles();
+          applyFilter();
+        });
+      }
+
+      applyFilter();
+    });
+  </script>
+</BaseLayout>

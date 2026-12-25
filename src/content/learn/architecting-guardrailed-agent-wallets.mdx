@@ -1,0 +1,98 @@
+---
+title: "Architecting Guardrailed Agent Wallets with EIP-7702 & ERC-7579"
+track: "builder"
+stepOrder: 1
+summary: "Production patterns for bounding agent execution blast radius using EIP-7702, ERC-7579 modular accounts, Rhinestone Smart Sessions, ERC-7484 registries, and 2D-nonce isolation."
+duration: "9 min"
+publishedAt: "2026-12-22"
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## Separate Probabilistic Reasoning From Capital Custody
+
+Any production architecture that mounts an unconstrained externally owned account (`EOA`) private key inside an LLM tool-calling container carries an unbounded <Term id="execution-blast-radius">execution blast radius</Term>. Indirect <Term id="prompt-injection">prompt injection</Term>, poisoned web responses, or tool-output hallucinations convert probabilistic text generation straight into irreversible ECDSA signatures.
+
+Production engineering stacks eliminate raw key custody inside runtime containers by anchoring root governance inside an offline hardware multisig or MPC vault while delegating narrow execution rights through <Term id="account-abstraction">account abstraction</Term>. Today, that layer converges on two interoperable standards: <Term id="eip-7702">EIP-7702</Term> (activated on Ethereum mainnet in May 2025 Pectra, allowing existing EOAs to set smart-contract code via the `0xef0100 || address` delegation designator) and <Term id="erc-7579">ERC-7579</Term> minimal modular smart accounts—implemented across **Safe (`Safe7579`)**, **ZeroDev Kernel**, and **Biconomy Nexus** alongside **Rhinestone Smart Sessions** and **ERC-7484** module attestation registries.
+
+## Three Production Failure Modes That Break Naive Agent Wallets
+
+1. **Storage Collisions on `EIP-7702` Re-Delegation:** Unlike isolated proxy deployments, an `EIP-7702` EOA retains its persistent storage trie across delegation switches. If a wallet delegates first to Account Vendor A and later re-delegates to Vendor B without `ERC-7201` namespaced storage layouts, overlapping slots silently corrupt validator ownership or resurrect stale <Term id="session-keys">session keys</Term>. Worse, an attacker tricking a human signer into signing one malicious `EIP-7702` authorization installs a persistent <Term id="delegation-sweeper">delegation sweeper</Term> on that EOA.
+2. **`AA25` 2D-Nonce Collisions Under Concurrency:** Parallel agent workers sharing one smart account and submitting `UserOperation`s through the default `nonceKey = 0` lane race against `EntryPoint.getNonce(sender, 0)`, causing bundlers to revert valid calls with `AA25 invalid account nonce`. Partition every concurrent worker onto its own deterministic 192-bit `nonceKey` via `ERC-4337` 2D nonces so parallel tool invocations confirm independently.
+3. **`approve()` Calldata Splicing:** Allowlisting `target = USDC` and `selector = approve(address,uint256)` without parameter-level offset constraints lets a hijacked agent pass `spender = attacker` and `amount = type(uint256).max`, bypassing daily spend limits on the next `transferFrom`. Either ban `approve()` entirely in agent policies (preferring single-hop <Term id="eip-3009">EIP-3009</Term> `transferWithAuthorization` or solver <Term id="intent-execution">intents</Term>) or bind `ERC-7579` action policies directly to exact ABI parameter slices (`spender == allowlistedRouter`, `value <= epochCap`).
+
+## Four-Module ERC-7579 Guardrail Matrix
+
+| Policy Layer | Module / Standard Mechanism | Pass Configuration (Production) | Red-Flag Failure Trap |
+| --- | --- | --- | --- |
+| **1. Signer Isolation** | `ERC-7579` Validator (`Smart Sessions` + isolated signing proxy) | Ephemeral session key held in signing proxy; root key offline/MPC. | Raw root EOA key or un-scoped `getSudoPolicy()` mounted in agent env. |
+| **2. Time & Spend Bounds** | `userOpPolicies` (`TimeFramePolicy` + `SpendingLimitPolicy`) | Short TTL (`2h–12h`) + rolling USDC epoch cap across all sub-calls. | Indefinite expiry (`validUntil = 0`) or uncapped native ETH transfers. |
+| **3. Calldata & Nonce Scope** | `actions` (`target + selector` + arg slice) + 2D `nonceKey` | Exact `transfer` / swap selectors; parameter bounds; per-worker 2D nonce. | Blank `approve(address,uint256)` allowlist or shared `nonceKey = 0` races. |
+| **4. Gas & Module Hygiene** | ERC-20 <Term id="paymaster">Paymaster</Term> + `ERC-7484` Registry | USDC <Term id="gas-sponsorship">gas sponsorship</Term>; `ERC-7484` attester check before module install. | Fragmented ETH gas dust stalling treasury ops; unverified custom modules. |
+
+## Copy-Paste `viem` + Smart Sessions Config & `EIP-7702` Check
+
+The snippet below wires a scoped **Rhinestone Smart Sessions** configuration using `@rhinestone/module-sdk` and `viem` (constraining the session key exclusively to `USDC.transfer`), followed by a `cast code` inspection confirming whether an `EIP-7702` address carries the `0xef0100` delegation prefix pointing to an expected `ERC-7579` implementation:
+
+```typescript
+import {
+  getSmartSessionsValidator,
+  getTimeFramePolicy,
+  getSpendingLimitsPolicy,
+  OWNABLE_VALIDATOR_ADDRESS,
+  encodeValidationData,
+  type Session,
+} from "@rhinestone/module-sdk";
+import { parseUnits, toHex, toBytes, type Address, type Hex } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+
+// Ephemeral key lives in an isolated signer proxy—never raw inside LLM prompt state
+const agentSessionSigner = privateKeyToAccount(generatePrivateKey());
+const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as Address;
+const TRANSFER_SELECTOR = "0xa9059cbb" as Hex; // transfer(address,uint256) ONLY (no approve)
+
+const nowSec = Math.floor(Date.now() / 1000);
+const boundedSession: Session = {
+  sessionValidator: OWNABLE_VALIDATOR_ADDRESS,
+  sessionValidatorInitData: encodeValidationData({
+    threshold: 1,
+    owners: [agentSessionSigner.address],
+  }),
+  salt: toHex(toBytes("agent-worker-01", { size: 32 })),
+  userOpPolicies: [
+    getTimeFramePolicy({
+      validAfter: nowSec,
+      validUntil: nowSec + 4 * 3600, // strict 4-hour TTL
+    }),
+  ],
+  erc7739Policies: { allowedERC7739Content: [], erc1271Policies: [] },
+  actions: [
+    {
+      actionTarget: BASE_USDC,
+      actionTargetSelector: TRANSFER_SELECTOR,
+      actionPolicies: [
+        getSpendingLimitsPolicy([
+          { token: BASE_USDC, limit: parseUnits("25", 6) }, // hard 25 USDC cumulative cap
+        ]),
+      ],
+    },
+  ],
+  chainId: 8453n, // Base mainnet
+  permitERC4337Paymaster: true,
+};
+
+export const smartSessionsModule = getSmartSessionsValidator({
+  sessions: [boundedSession],
+});
+```
+
+```bash
+# Verify EIP-7702 delegation bytecode prefix (0xef0100 + 20-byte implementation address)
+cast code "$AGENT_EOA_ADDRESS" --rpc-url "$BASE_RPC_URL"
+# Expected healthy output starts with 0xef0100<expected-kernel-or-nexus-or-safe7579-address>
+# Red flag: unexpected 0xef0100 target indicates unauthorized delegation or sweeper hijack
+```
+
+Keep probabilistic inference strictly upstream of deterministic module validation: the LLM proposes an action, the signing proxy checks local budgets, and the `ERC-7579` validator enforces boundaries on-chain before <Term id="erc-4337">ERC-4337</Term> `EntryPoint` settlement.
+
+**Sources & As-Of (2026-12-22 UTC):** Set Code for EOAs ([EIP-7702](https://eips.ethereum.org/EIPS/eip-7702)); Minimal Modular Smart Accounts ([ERC-7579](https://eips.ethereum.org/EIPS/eip-7579) & [erc7579.com](https://erc7579.com/)); Registry Extension for `ERC-7579` ([ERC-7484](https://eips.ethereum.org/EIPS/eip-7484)); Account Abstraction `EntryPoint` & 2D nonces ([ERC-4337](https://eips.ethereum.org/EIPS/eip-4337)); Smart Sessions module reference ([erc7579/smartsessions](https://github.com/erc7579/smartsessions)).

@@ -1,0 +1,497 @@
+---
+title: "Auditing DePIN Host Security, Payout Hooks & Governance Kill-Switches"
+track: "skeptic"
+stepOrder: 5
+summary: "A 5-gate forensic audit framework built on Evernode's Dec 23, 2026 Sashimono exploit, Butter Network's $3.2M+ cross-chain drain, and Chainalysis's $10B+ baseline—plus a runnable POSIX sh/cast selector probe and Python 3 auditor."
+duration: "11 min"
+publishedAt: "2026-12-25"
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## Forensic Post-Mortem Anchor: Why Decentralized Nodes Multiply Shared-Host Bugs
+
+Decentralizing physical nodes without isolating host daemons or installing sub-block circuit breakers does not create censorship resistance—it multiplies a single command-injection bug across `2,000+` hosts while turning multi-day token voting into a <Term id="governance-pause-deadlock">governance pause deadlock</Term> that forces a centralized snapshot relaunch.
+
+The December 23, 2026 collapse of **Evernode**—a <Term id="depin">DePIN</Term> smart-contract hosting network built on Xahau (an XRPL sidechain)—exposes that kill-chain end to end:
+
+1. **Stage 1 — Homogeneous Host Daemon Breach (`Sashimono`):** Attackers exploited a command-injection vulnerability inside Evernode's host software package, `Sashimono`. Because thousands of independent node operators ran the identical daemon with reachable host signing material, a single software bug compromised `2,000+` host accounts simultaneously and extracted `~210,000 EVR` alongside `~592,000 XAH`.
+2. **Stage 2 — Uncapped Payout / Registry Hook Amplification:** With compromised host keys and unguarded on-chain hook logic, the attackers escalated to Evernode's registry hook and siphoned an additional `~2.68 million EVR` (`~12.8x` the initial host-account EVR drain), pushing total unauthorized movement to `~2.89 million EVR` (`~13.8x` the initial EVR breach).
+3. **Stage 3 — Governance Pause Deadlock & Shutdown:** Evernode's on-chain contracts shipped with **zero emergency pause button**. Remediation required multi-day on-chain governance voting—which the attacker actively manipulated during the incident window. Unable to halt outflows faster than scripts could drain balances, Evernode declared the live network `"too compromised to save"`, halted operations, and moved to a pre-attack snapshot token relaunch.
+
+One day later, on December 24, 2026, **Butter Network** reinforced the cross-chain side of the same perimeter failure, with its exploit surpassing `$3.2M+` (`$2.8M` drained on EVM chains plus `$372K` on Tron). Different chains, identical architectural flaw: wide operational blast radius paired with slow or absent automated circuit breakers.
+
+Before trusting any DePIN compute, hosting, storage, or validator-hook protocol with capital or production workloads, run the five forensic gates below.
+
+## Gate 1: Host Daemon Isolation & Key Custody
+
+A DePIN fleet that asks thousands of operators to run one privileged host binary converts "decentralization" into a monoculture botnet. When untrusted tenant payloads or control-plane messages share an execution namespace with host wallet keys, one command-injection or container-escape bug expands the <Term id="execution-blast-radius">execution blast radius</Term> from one machine to the entire active host set.
+
+**What to verify before deploying or delegating:**
+- **Rootless, Read-Only Workload Sandboxes:** Workload containers or microVMs must run with `Privileged: false`, `ReadonlyRootfs: true`, `CapDrop: ["ALL"]`, `no-new-privileges:true`, a non-root numeric UID/GID, and isolated non-`host` networking.
+- **Zero In-Process Root Keys:** Host staking, reward-claim, and registration keys must never reside in container environment variables (`PRIVATE_KEY`, `HOST_SECRET_KEY`, `MNEMONIC`) or directly mounted wallet files. Signing must occur out-of-band via an isolated remote signer or hardware module that enforces strict allowlisted transaction templates.
+- **Heterogeneous Rollout & Canary Blast Caps:** Host daemon updates should never force synchronized fleet-wide restarts without staged canaries and deterministic binary attestation.
+
+## Gate 2: Registry & Payout Hook Rate-Limiting
+
+Even if an attacker compromises host keys or exploits a registry accounting bug, the damage should stop at one bounded payout epoch—not drain the entire reward treasury in a single sequence of calls. In Evernode's case, the secondary registry hook drain (`~2.68M EVR`) dwarfed the initial `2,000+`-account host drain (`~210,000 EVR`) by more than an order of magnitude.
+
+**What to verify on-chain:**
+- **Per-Epoch Outflow Ceilings:** Registry, staking-reward, and cross-chain bridge payout hooks must enforce hard rolling-window outflow caps (typically under `1%` to `5%` of pool liquidity per epoch) directly in contract state—never solely in off-chain coordinator software.
+- **Pull-Over-Push Claim Isolation:** Rewards should accrue as individually claimable accounting balances subject to per-host epoch limits rather than allowing a single registry hook to sweep pooled reserves unconditionally.
+- **Cross-Chain Partitioning:** Multi-chain protocols (as Butter Network's `$2.8M` EVM + `$372K` Tron split demonstrated) must maintain independent chain-local outflow caps so a signing or accounting breach on one chain cannot cascade across sister deployments.
+
+## Gate 3: Emergency Circuit Breaker vs. Governance Pause Deadlock
+
+Purist "no admin keys, pure token voting" marketing sounds virtuous on a slide deck and turns catastrophic under an active exploit. Automated drain scripts execute in seconds; multi-day DAO votes resolve in `48` to `168` hours. That latency mismatch creates a <Term id="governance-pause-deadlock">governance pause deadlock</Term>: the only actors fast enough to touch contract state during the breach are the attackers themselves.
+
+**What to verify in live contract bytecode:**
+- **Sub-Block / Fast-Halt Pause Switch:** Every stateful registry, bridge, or payout hook must expose an executable pause circuit breaker (`paused()`, `pause()`, `guardian()` on EVM deployments, or equivalent native hook-freeze flag on non-EVM ledgers) capable of halting outflows within seconds to a few minutes (`<= 300s`).
+- **Strict Role Separation (Pause-Only Guardian vs. Offline Unpause Admin):** The hot `guardian` key (or small security-council multisig) must hold authority *strictly* to pause outflows—never to upgrade logic, mint tokens, or redirect funds. Unpausing, rotating the guardian, and deploying patches must belong to a distinct offline hardware multisig or timelocked governance body.
+- **No Unreachable Deadlocks:** Verify via live RPC calls that `paused()` returns a valid boolean, `guardian()` is non-zero, and recovery paths cannot be bricked by the pause state itself.
+
+## Gate 4: Vote-Capture & Snapshot-Relaunch Exposure
+
+Absence of a pause switch becomes doubly lethal when stolen tokens retain immediate voting weight. If an attacker drains liquid governance tokens—or hijacks `2,000+` staked host identities—and immediately uses that stake to veto, delay, or distort an emergency patch vote, on-chain governance transforms from remediation tool into <Term id="governance-theater">governance theater</Term> actively shielding the exploit.
+
+Once on-chain remediation stalls, teams almost always reach for the nuclear option: declaring the live ledger `"too compromised to save"`, shutting down infrastructure, and announcing a centralized pre-attack snapshot token relaunch. That outcome silently proves the protocol was never truly unstoppable—it merely lacked a clean, narrow, auditable circuit breaker and therefore traded a temporary pause for total state rollback.
+
+**What to verify in governance parameters:**
+- **Historical Snapshot Voting Weight:** Emergency and upgrade votes must measure voting power from a pre-incident block snapshot (or lock newly transferred tokens behind a warmup delay) so freshly stolen balances cannot vote against their own containment.
+- **Quorum vs. Single-Hook Exposure Ratio:** Compare the maximum balance drainable from any single hook or bridge contract against active voting quorum. If one unguarded contract holds more than half of typical quorum, a single exploit can capture governance outright.
+
+## Gate 5: Honest Loss-Concentration Denominator Check
+
+Skeptics must audit macro crime narratives with the same denominator discipline they apply to bullish TVL decks. Preliminary **Chainalysis 2026** crime telemetry shows global crypto theft surpassing `$10 billion` in 2026—more than doubling 2025's `~$4.34 billion` baseline—while warning that open-weight AI tooling is lowering exploit discovery and automation barriers for attackers.
+
+Before extrapolating "`$10B+` proves DeFi or DePIN exploits doubled across the board," decompose the numerator:
+- **Single-Event Concentration:** The October 29, 2026 Binance heist (`~$6.4 billion`) accounts for `~65%` of the entire annual `$10B+` total on its own.
+- **State-Actor Concentration:** North Korea-linked (DPRK) actors account for `~86%` (`~$8 billion`) of total stolen value across just `41` attacks.
+
+Disclosing that concentration does **not** excuse DePIN or bridge security—it sharpens the diagnosis. Macro theft totals are dominated by mega-custodian breaches and industrialized DPRK operations, while mid-cap protocols like Evernode (`~2.89M EVR`, `~592K XAH`) and Butter Network (`$3.2M+`) suffer total existential failure when homogeneous host bugs meet uncapped hooks and missing pause switches. Always separate custodian mega-heists from protocol-architecture failures in your risk model.
+
+## Five-Gate DePIN & Kill-Switch Audit Matrix (As-Of `2026-12-25`)
+
+| Audit Gate | Pass Verification Standard | Empirical Red Flag (`2026-12-25` Baseline) |
+| --- | --- | --- |
+| **1. Host Daemon Isolation** | Rootless, `ReadonlyRootfs: true`, `CapDrop: ["ALL"]`, non-`host` net, remote HSM signer | Homogeneous privileged daemon (`Sashimono`) exposing host keys across `2,000+` accounts (`~210K EVR`, `~592K XAH`) |
+| **2. Payout Hook Rate-Limiting** | On-chain rolling epoch cap (`<= 5%` pool/epoch) + chain-isolated bridge caps | Uncapped registry hook amplifying total EVR loss `~13.8x` (`~2.68M EVR` extra, or `~12.8x` initial host EVR; `~2.89M EVR` total) or `$3.2M+` cross-chain cascade (Butter Network) |
+| **3. Emergency Circuit Breaker** | Verified `paused()`/`pause()`/`guardian()` halting outflows in `<= 300s`; guardian != admin | Zero pause switch forcing `48h–168h` token voting while drain scripts clear balances (<Term id="governance-pause-deadlock">governance pause deadlock</Term>) |
+| **4. Vote-Capture Resistance** | Pre-incident block snapshots + single-hook exposure below `50%` of active quorum | Stolen tokens or hijacked hosts manipulating multi-day vote, forcing `"too compromised to save"` shutdown & snapshot relaunch |
+| **5. Macro Denominator Hygiene** | Decompose headline loss totals by top-1 custodian event and state-actor share | Quoting Chainalysis `$10B+` (vs. 2025 `~$4.34B`) without disclosing Oct 29 Binance (`~$6.4B` / `~65%`) and DPRK (`~$8B` / `~86%`, `41` attacks) |
+
+## Runnable Forensic Verification Suite
+
+Run both tools below against any DePIN host image and EVM payout/registry contract before risking capital or staking hardware.
+
+### Part A: POSIX `sh` + `cast` Bytecode & Guardian Circuit-Breaker Probe
+
+This strictly POSIX `sh` probe fetches deployed runtime bytecode via `cast code`, checks for `PUSH4` (`0x63`) dispatcher patterns for the exact Keccak-256 4-byte selectors `0x5c975abb` (`paused()`), `0x8456cb59` (`pause()`), and `0x452a9320` (`guardian()`), and executes live `cast call` reads to confirm an active, non-zero guardian. *(Caveats: (1) if the target address is an EIP-1967 or minimal proxy, resolve and pass its implementation address for bytecode inspection while running live `cast call` reads against the proxy; (2) shell `grep` over hex bytecode is a fast heuristic that can still match literal bytes inside `PUSH` constants or metadata—use Part B's opcode walker for instruction-aligned `PUSH4` verification and dry-run `cast call --from "$GUARDIAN" "$CONTRACT" "pause()" --rpc-url "$RPC"` to confirm live caller authorization.)*
+
+```sh
+#!/bin/sh
+set -eu
+
+CONTRACT="${1:-}"
+RPC="${2:-}"
+
+if [ -z "$CONTRACT" ] || [ -z "$RPC" ]; then
+  echo "Usage: $0 <contract_address> <rpc_url>" >&2
+  exit 1
+fi
+
+RAW_CODE="$(cast code "$CONTRACT" --rpc-url "$RPC")"
+CODE="$(printf '%s' "$RAW_CODE" | tr 'A-F' 'a-f' | sed 's/^0x//')"
+
+if [ -z "$CODE" ]; then
+  echo "FAIL: No runtime bytecode found at $CONTRACT (EOA or undeployed)." >&2
+  exit 2
+fi
+
+MISSING_SEL=0
+check_selector() {
+  SEL="$1"
+  SIG="$2"
+  if printf '%s' "$CODE" | grep -q "63$SEL"; then
+    echo "PASS PUSH4 selector 0x$SEL ($SIG) found in bytecode"
+  else
+    echo "FAIL PUSH4 selector 0x$SEL ($SIG) MISSING from bytecode" >&2
+    MISSING_SEL=1
+  fi
+}
+
+check_selector "5c975abb" "paused()"
+check_selector "8456cb59" "pause()"
+check_selector "452a9320" "guardian()"
+
+PAUSED="$(cast call "$CONTRACT" "paused()(bool)" --rpc-url "$RPC" 2>/dev/null || echo "REVERT")"
+GUARDIAN="$(cast call "$CONTRACT" "guardian()(address)" --rpc-url "$RPC" 2>/dev/null | tr 'A-F' 'a-f' || echo "REVERT")"
+
+echo "Live call paused():   $PAUSED"
+echo "Live call guardian(): $GUARDIAN"
+
+ZERO_ADDR="0x0000000000000000000000000000000000000000"
+if [ "$MISSING_SEL" -ne 0 ] || { [ "$PAUSED" != "true" ] && [ "$PAUSED" != "false" ]; } || [ "$GUARDIAN" = "REVERT" ] || [ -z "$GUARDIAN" ] || [ "$GUARDIAN" = "$ZERO_ADDR" ]; then
+  echo "RED FLAG: Missing pause selector, unreadable pause state, or unset guardian circuit breaker." >&2
+  exit 3
+fi
+
+echo "OK: Pause selectors, live pause state, and non-zero guardian verified."
+```
+
+### Part B: Self-Contained Python 3 Forensic Auditor (`stdlib` Only)
+
+Feed real `docker inspect` JSON, `cast code` / `cast call` outputs, and governance parameters into this zero-dependency Python 3 (`>= 3.9`) auditor. Running the file directly executes a deterministic self-test comparing a synthetic Evernode-class failure topology against a hardened DePIN baseline:
+
+```python
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+SELECTORS = {
+    "paused()": "5c975abb",
+    "pause()": "8456cb59",
+    "guardian()": "452a9320",
+}
+ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
+DANGEROUS_CAPS = {"SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE", "DAC_OVERRIDE", "ALL"}
+SECRET_ENV_RE = re.compile(
+    r"(PRIVATE_KEY|SECRET_KEY|SEED_PHRASE|MNEMONIC|WALLET_SEED|HOST_SECRET)",
+    re.IGNORECASE,
+)
+HEX_ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+HEX_BYTES_RE = re.compile(r"^[0-9a-f]+$")
+
+
+def audit_container_spec(inspect_json: dict[str, Any] | list[dict[str, Any]]) -> dict[str, Any]:
+    """Audit a docker/OCI inspect payload for DePIN host daemon isolation and key custody."""
+    spec = inspect_json[0] if isinstance(inspect_json, list) and inspect_json else inspect_json
+    if not isinstance(spec, dict):
+        return {
+            "passed": False,
+            "findings": ["CRITICAL: Invalid container inspect payload (expected JSON object)."],
+        }
+
+    host_cfg = spec.get("HostConfig") or {}
+    cfg = spec.get("Config") or {}
+    mounts = spec.get("Mounts") or []
+    findings: list[str] = []
+
+    if host_cfg.get("Privileged") is True:
+        findings.append("CRITICAL: Container runs with Privileged=true (trivial host escape).")
+
+    if host_cfg.get("ReadonlyRootfs") is not True:
+        findings.append("HIGH: ReadonlyRootfs is not enabled (writable rootfs aids persistence).")
+
+    cap_drop = {str(c).upper().removeprefix("CAP_") for c in (host_cfg.get("CapDrop") or [])}
+    cap_add = {str(c).upper().removeprefix("CAP_") for c in (host_cfg.get("CapAdd") or [])}
+    if "ALL" not in cap_drop:
+        findings.append("HIGH: CapDrop does not include 'ALL'.")
+    risky_added = sorted(cap_add.intersection(DANGEROUS_CAPS))
+    if risky_added:
+        findings.append(f"CRITICAL: Dangerous Linux capabilities granted via CapAdd: {risky_added}.")
+
+    if str(host_cfg.get("NetworkMode") or "").lower() == "host":
+        findings.append("HIGH: NetworkMode='host' exposes host loopback and local signing daemons.")
+
+    sec_opts = {str(opt).lower() for opt in (host_cfg.get("SecurityOpt") or [])}
+    if "no-new-privileges:true" not in sec_opts and "no-new-privileges=true" not in sec_opts:
+        findings.append("MEDIUM: Missing SecurityOpt 'no-new-privileges:true'.")
+
+    user = str(cfg.get("User") or "").strip().lower()
+    uid_part = user.split(":", 1)[0]
+    if uid_part in ("", "0", "root"):
+        findings.append("CRITICAL: Container executes as root (Config.User is unset or UID 0/root).")
+
+    for entry in cfg.get("Env") or []:
+        key = str(entry).split("=", 1)[0]
+        if SECRET_ENV_RE.search(key):
+            findings.append(f"CRITICAL: Raw key material exposed in process env var '{key}'.")
+
+    def _check_mount_pair(src: str, dst: str, read_only: bool) -> None:
+        src_l, dst_l = src.lower(), dst.lower()
+        if "docker.sock" in src_l or "docker.sock" in dst_l:
+            findings.append("CRITICAL: Host Docker socket mounted inside workload container.")
+        if any(tok in src_l or tok in dst_l for tok in ("keystore", "wallet", "privkey")):
+            mode = "read-only" if read_only else "writable"
+            findings.append(
+                f"CRITICAL: Host wallet/keystore mounted ({mode}) into runtime at '{dst}'; isolate behind remote signer."
+            )
+
+    for mount in mounts:
+        if not isinstance(mount, dict):
+            continue
+        _check_mount_pair(
+            str(mount.get("Source") or ""),
+            str(mount.get("Destination") or ""),
+            bool(mount.get("ReadOnly", False)),
+        )
+
+    for bind in host_cfg.get("Binds") or []:
+        parts = str(bind).split(":")
+        src = parts[0] if len(parts) >= 1 else ""
+        dst = parts[1] if len(parts) >= 2 else ""
+        opts = parts[2].lower().split(",") if len(parts) >= 3 else []
+        _check_mount_pair(src, dst, "ro" in opts)
+
+    return {
+        "passed": len(findings) == 0,
+        "findings": findings,
+    }
+
+
+def _extract_push4_selectors(cleaned_hex: str) -> set[str]:
+    """Walk EVM opcodes (skipping PUSH1..PUSH32 immediates) and collect PUSH4 (0x63) 4-byte immediates."""
+    raw = bytes.fromhex(cleaned_hex)
+    found: set[str] = set()
+    i, n = 0, len(raw)
+    while i < n:
+        op = raw[i]
+        if op == 0x63 and i + 4 < n:
+            found.add(raw[i + 1 : i + 5].hex())
+            i += 5
+        elif 0x60 <= op <= 0x7F:
+            i += 1 + (op - 0x5F)
+        else:
+            i += 1
+    return found
+
+
+def audit_contract_pause_selectors(
+    bytecode_hex: str,
+    paused_val: bool | None,
+    guardian_addr: str | None,
+    treasury_admin: str | None,
+) -> dict[str, Any]:
+    """Verify instruction-aligned PUSH4 pause/guardian selectors, live pause readability, and admin role separation."""
+    cleaned = bytecode_hex.strip().lower() if isinstance(bytecode_hex, str) else ""
+    if cleaned.startswith("0x"):
+        cleaned = cleaned[2:]
+
+    findings: list[str] = []
+    if not cleaned or len(cleaned) % 2 != 0 or not HEX_BYTES_RE.match(cleaned):
+        return {
+            "passed": False,
+            "selectors": {sig: False for sig in SELECTORS},
+            "currently_paused": None,
+            "role_separated": False,
+            "findings": ["CRITICAL: Empty or malformed runtime bytecode (EOA or undeployed contract)."],
+        }
+
+    push4_selectors = _extract_push4_selectors(cleaned)
+    selector_hits: dict[str, bool] = {}
+    for sig, sel in SELECTORS.items():
+        present = sel in push4_selectors
+        selector_hits[sig] = present
+        if not present:
+            findings.append(f"CRITICAL: Missing PUSH4 4-byte selector 0x{sel} for {sig}.")
+
+    if not isinstance(paused_val, bool):
+        findings.append("CRITICAL: Live paused()(bool) call reverted or returned non-boolean.")
+
+    g_norm = guardian_addr.strip().lower() if isinstance(guardian_addr, str) else ""
+    a_norm = treasury_admin.strip().lower() if isinstance(treasury_admin, str) else ""
+    g_valid = bool(HEX_ADDR_RE.match(g_norm)) and g_norm != ZERO_ADDRESS
+    a_valid = bool(HEX_ADDR_RE.match(a_norm)) and a_norm != ZERO_ADDRESS
+
+    if not g_valid:
+        findings.append("CRITICAL: Guardian address is missing, malformed, or zero address.")
+    if not a_valid:
+        findings.append("HIGH: Treasury/unpause admin address is missing, malformed, or zero address.")
+
+    role_separated = False
+    if g_valid and a_valid:
+        role_separated = g_norm != a_norm
+        if not role_separated:
+            findings.append(
+                "CRITICAL: Guardian and treasury_admin share one address (no pause/unpause separation)."
+            )
+
+    return {
+        "passed": len(findings) == 0,
+        "selectors": selector_hits,
+        "currently_paused": paused_val if isinstance(paused_val, bool) else None,
+        "role_separated": role_separated,
+        "findings": findings,
+    }
+
+
+def audit_governance_capture(
+    voting_period_hours: float,
+    timelock_hours: float,
+    emergency_pause_seconds: float | None,
+    attacker_controlled_tokens: float,
+    circulating_voting_supply: float,
+    quorum_pct: float,
+    registry_epoch_cap_pct: float | None,
+    hook_balance_pct_of_supply: float,
+) -> dict[str, Any]:
+    """Detect uncapped payout hooks, governance pause deadlocks, and stolen-token vote capture."""
+    if (
+        circulating_voting_supply <= 0
+        or quorum_pct <= 0
+        or quorum_pct > 100
+        or voting_period_hours < 0
+        or timelock_hours < 0
+        or attacker_controlled_tokens < 0
+        or hook_balance_pct_of_supply < 0
+        or (emergency_pause_seconds is not None and emergency_pause_seconds < 0)
+        or (registry_epoch_cap_pct is not None and registry_epoch_cap_pct < 0)
+    ):
+        return {
+            "passed": False,
+            "deadlock_detected": True,
+            "vote_capture_risk": True,
+            "findings": ["CRITICAL: Invalid governance parameter (out-of-range quorum, non-positive supply, or negative value)."],
+        }
+
+    findings: list[str] = []
+    gov_response_hours = voting_period_hours + timelock_hours
+    attacker_share_pct = round((attacker_controlled_tokens / circulating_voting_supply) * 100.0, 2)
+
+    if registry_epoch_cap_pct is None:
+        findings.append(
+            f"CRITICAL: Payout/registry hook is uncapped while holding {hook_balance_pct_of_supply:.2f}% of supply."
+        )
+    elif registry_epoch_cap_pct > 5.0 and hook_balance_pct_of_supply > 2.0:
+        findings.append(
+            f"HIGH: Registry epoch cap ({registry_epoch_cap_pct:.2f}%) exceeds 5.0% safe outflow threshold."
+        )
+
+    deadlock_detected = False
+    if emergency_pause_seconds is None:
+        deadlock_detected = True
+        findings.append(
+            f"CRITICAL: Governance pause deadlock — zero emergency circuit breaker; remediation requires {gov_response_hours:.1f}h vote+timelock."
+        )
+    elif emergency_pause_seconds > 300:
+        deadlock_detected = True
+        findings.append(
+            f"HIGH: Emergency pause latency ({emergency_pause_seconds:.0f}s) exceeds 300s fast-halt threshold."
+        )
+
+    single_epoch_hook_drain_pct = (
+        hook_balance_pct_of_supply
+        if registry_epoch_cap_pct is None
+        else round(hook_balance_pct_of_supply * (registry_epoch_cap_pct / 100.0), 2)
+    )
+    vote_capture_risk = False
+    if attacker_share_pct >= quorum_pct * 0.5 or attacker_share_pct >= 10.0:
+        vote_capture_risk = True
+        findings.append(
+            f"CRITICAL: Vote-capture exposure — attacker controls {attacker_share_pct:.2f}% of active voting supply against {quorum_pct:.1f}% quorum."
+        )
+    if single_epoch_hook_drain_pct >= quorum_pct * 0.5:
+        vote_capture_risk = True
+        findings.append(
+            f"CRITICAL: Single-hook quorum capture — one uncapped/wide epoch drain ({single_epoch_hook_drain_pct:.2f}% of supply) reaches >=50% of {quorum_pct:.1f}% quorum."
+        )
+
+    return {
+        "passed": len(findings) == 0,
+        "deadlock_detected": deadlock_detected,
+        "vote_capture_risk": vote_capture_risk,
+        "attacker_vote_share_pct": attacker_share_pct,
+        "governance_response_hours": round(gov_response_hours, 2),
+        "findings": findings,
+    }
+
+
+if __name__ == "__main__":
+    # Scenario 1: Synthetic Evernode-class failure topology (modeled on Dec 23, 2026 exploit
+    # mechanics: privileged host key exposure, uncapped registry hook, zero pause switch, and
+    # 2.89M stolen tokens tested against an illustrative 15M active voting supply and 96h cycle).
+    evernode_host = audit_container_spec({
+        "HostConfig": {
+            "Privileged": True,
+            "ReadonlyRootfs": False,
+            "CapDrop": [],
+            "CapAdd": ["SYS_ADMIN"],
+            "NetworkMode": "host",
+            "SecurityOpt": [],
+        },
+        "Config": {
+            "User": "root",
+            "Env": ["HOST_SECRET_KEY=example-redacted-host-seed", "NETWORK=xahau"],
+        },
+        "Mounts": [
+            {"Source": "/etc/sashimono/wallet", "Destination": "/app/wallet", "ReadOnly": False}
+        ],
+    })
+    evernode_contract = audit_contract_pause_selectors(
+        bytecode_hex="0x608060405263a9059cbb1461001f57",
+        paused_val=None,
+        guardian_addr=ZERO_ADDRESS,
+        treasury_admin=ZERO_ADDRESS,
+    )
+    evernode_gov = audit_governance_capture(
+        voting_period_hours=72.0,
+        timelock_hours=24.0,
+        emergency_pause_seconds=None,
+        attacker_controlled_tokens=2_890_000,
+        circulating_voting_supply=15_000_000,
+        quorum_pct=20.0,
+        registry_epoch_cap_pct=None,
+        hook_balance_pct_of_supply=17.9,
+    )
+
+    # Scenario 2: Hardened DePIN host + role-separated circuit breaker + rate-limited payout hook.
+    hardened_host = audit_container_spec({
+        "HostConfig": {
+            "Privileged": False,
+            "ReadonlyRootfs": True,
+            "CapDrop": ["ALL"],
+            "CapAdd": [],
+            "NetworkMode": "depin-isolated",
+            "SecurityOpt": ["no-new-privileges:true"],
+        },
+        "Config": {
+            "User": "10001:10001",
+            "Env": ["REMOTE_SIGNER_URL=https://hsm-proxy.internal:8443"],
+        },
+        "Mounts": [
+            {"Source": "/var/cache/workload", "Destination": "/tmp/cache", "ReadOnly": False}
+        ],
+    })
+    hardened_contract = audit_contract_pause_selectors(
+        bytecode_hex="0x6080604052635c975abb1461002a57638456cb59146100405763452a93201461005557",
+        paused_val=False,
+        guardian_addr="0x1111111111111111111111111111111111111111",
+        treasury_admin="0x2222222222222222222222222222222222222222",
+    )
+    hardened_gov = audit_governance_capture(
+        voting_period_hours=72.0,
+        timelock_hours=24.0,
+        emergency_pause_seconds=12.0,
+        attacker_controlled_tokens=50_000,
+        circulating_voting_supply=15_000_000,
+        quorum_pct=20.0,
+        registry_epoch_cap_pct=1.0,
+        hook_balance_pct_of_supply=12.0,
+    )
+
+    report = {
+        "evernode_class_case": {
+            "all_passed": evernode_host["passed"] and evernode_contract["passed"] and evernode_gov["passed"],
+            "host_audit": evernode_host,
+            "contract_audit": evernode_contract,
+            "governance_audit": evernode_gov,
+        },
+        "hardened_depin_case": {
+            "all_passed": hardened_host["passed"] and hardened_contract["passed"] and hardened_gov["passed"],
+            "host_audit": hardened_host,
+            "contract_audit": hardened_contract,
+            "governance_audit": hardened_gov,
+        },
+    }
+
+    assert not report["evernode_class_case"]["all_passed"], "Expected Evernode-class case to fail"
+    assert report["hardened_depin_case"]["all_passed"], "Expected hardened case to pass"
+    print(json.dumps(report, indent=2))
+```
+
+Never mistake "thousands of community nodes" for fault isolation. Until host daemons drop privileges, payout hooks cap per-epoch outflows, and role-separated circuit breakers outrun automated drains, a DePIN network without a pause button is only one command-injection bug away from a centralized snapshot relaunch.
+
+**Sources & As-Of (2026-12-25 UTC):** Evernode December 23, 2026 `Sashimono` and registry-hook post-mortem disclosures (`2,000+` accounts, `~210,000 EVR` + `~592,000 XAH` initial drain, `~2.68M EVR` registry hook, `~2.89M EVR` total, `"too compromised to save"` shutdown & snapshot relaunch, [evernode.org](https://evernode.org/)); Butter Network December 24, 2026 cross-chain exploit disclosures (`$3.2M+` total, including `$2.8M` EVM and `$372K` Tron); Chainalysis 2026 preliminary crypto crime baseline (`$10B+` vs. 2025 `~$4.34B`, Oct 29 Binance `~$6.4B` / `~65%`, DPRK `~$8B` / `~86%` across `41` attacks, open-weight AI exploit automation, [chainalysis.com](https://www.chainalysis.com/)).

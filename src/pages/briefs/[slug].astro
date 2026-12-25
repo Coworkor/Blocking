@@ -1,0 +1,200 @@
+---
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getBriefBySlug } from '../../server/db/client';
+import { renderSafeMarkdownHtml } from '../../lib/markdown';
+import { ORG_ENTITY, buildBreadcrumbList } from '../../lib/seo';
+import { buildXIntentUrl } from '../../lib/share';
+import { renderNotFoundResponse } from '../../lib/not-found';
+
+const { slug } = Astro.params;
+const runtimeEnv = env as { DB?: D1Database; ASSETS?: Fetcher };
+const db = runtimeEnv.DB;
+const brief = db && slug ? await getBriefBySlug(db, slug, false) : null;
+
+if (!brief) {
+  return await renderNotFoundResponse(Astro.request.url, runtimeEnv.ASSETS);
+}
+
+const canonicalUrl = `https://blocking.net/briefs/${brief.slug}`;
+const ogUrl = `https://blocking.net/api/og?title=${encodeURIComponent(brief.query)}&kicker=${encodeURIComponent(`AI BRIEF · ${brief.topicTag}`)}&stamp=${encodeURIComponent(brief.verdictBadge)}`;
+const xShareUrl = buildXIntentUrl({
+  kind: 'brief',
+  title: brief.query,
+  hook: `Verdict: ${brief.verdictBadge} (Sentiment ${brief.xSentimentScore}/100)`,
+  url: canonicalUrl,
+});
+
+const safeHtml = renderSafeMarkdownHtml(brief.summaryMd);
+const badgeUpper = brief.verdictBadge.toUpperCase();
+const isPositive =
+  badgeUpper.includes('SHIPPING') ||
+  badgeUpper.includes('PMF') ||
+  badgeUpper.includes('SUBSTANTIVE') ||
+  badgeUpper.includes('PROCEED');
+
+const telemetry = brief.telemetry as {
+  provider?: string;
+  fetchedAt?: string;
+  sources?: string[];
+  matchedAsset?: { name?: string; symbol?: string; priceUsd?: number; marketCapUsd?: number; fdvUsd?: number };
+  matchedChain?: string;
+  matchedChainTvlUsd?: number;
+  seeded?: boolean;
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'TechArticle',
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+      headline: brief.query.slice(0, 110),
+      description: `Max Block AI research verdict: ${brief.verdictBadge}`,
+      articleSection: brief.topicTag,
+      datePublished: brief.createdAt,
+      dateModified: brief.createdAt,
+      image: [ogUrl],
+      author: { '@type': 'Organization', name: 'BLOCKING AI Research' },
+      publisher: ORG_ENTITY,
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Public AI Briefs', url: 'https://blocking.net/briefs' },
+      { name: brief.query, url: canonicalUrl },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title={`${brief.query} | BLOCKING AI Brief`}
+  description={`Verdict: ${brief.verdictBadge}. Sentiment Estimate: ${brief.xSentimentScore}/100. AI x Blockchain diligence by Max Block.`}
+  ogImage={ogUrl}
+  ogType="article"
+  canonical={canonicalUrl}
+  jsonLd={jsonLd}
+  agentContext={{
+    title: brief.query,
+    url: canonicalUrl,
+    excerpt: brief.summaryMd,
+    kind: 'research-brief',
+    quip: `Verdict: ${brief.verdictBadge} · Sentiment ${brief.xSentimentScore}/100`,
+  }}
+>
+  <div class="px-5 sm:px-10 py-10">
+    <article class="max-w-4xl mx-auto space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-grid">
+        <div class="flex items-center gap-3 font-mono text-xs">
+          <a href="/briefs" class="text-secondary hover:text-ink">&larr; All Briefs</a>
+          <span class="text-grid">/</span>
+          <span class="text-indigo-ink font-semibold uppercase">{brief.topicTag}</span>
+        </div>
+        <span class={isPositive ? 'eth-pill-teal' : 'eth-pill-coral'}>
+          {brief.verdictBadge}
+        </span>
+      </div>
+
+      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+        {brief.query}
+      </h1>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 border border-grid divide-y sm:divide-y-0 sm:divide-x divide-grid bg-elevated/40">
+        <div class="p-4">
+          <span class="font-mono text-[10px] uppercase text-muted block">Conviction Estimate</span>
+          <span class="font-sans text-2xl font-bold text-eth-cyan tabular-nums">
+            {brief.xSentimentScore} / 100
+          </span>
+        </div>
+        <div class="p-4">
+          <span class="font-mono text-[10px] uppercase text-muted block">Provenance</span>
+          <span class="font-mono text-sm font-semibold text-ink">
+            {telemetry.seeded ? 'Editorial Curated Brief' : 'Community AI Synthesis'}
+          </span>
+        </div>
+        <div class="p-4">
+          <span class="font-mono text-[10px] uppercase text-muted block">Published</span>
+          <time class="font-mono text-sm text-ink" datetime={brief.createdAt}>
+            {brief.createdAt.slice(0, 10)}
+          </time>
+        </div>
+      </div>
+
+      <section aria-label="Telemetry & data sources" class="py-3.5 border-y border-grid space-y-2 text-xs font-mono">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-secondary">
+          <span>ENGINE: {telemetry.provider || 'blocking-editorial'}</span>
+          {telemetry.fetchedAt && <span>FETCHED: {telemetry.fetchedAt.slice(0, 16).replace('T', ' ')} UTC</span>}
+        </div>
+        {telemetry.matchedAsset && (
+          <div class="pt-2 border-t border-grid flex flex-wrap gap-4 text-ink">
+            <span>ASSET: <strong>{telemetry.matchedAsset.name}</strong> ({telemetry.matchedAsset.symbol})</span>
+            {typeof telemetry.matchedAsset.priceUsd === 'number' && (
+              <span>PRICE: ${telemetry.matchedAsset.priceUsd.toLocaleString()}</span>
+            )}
+            {typeof telemetry.matchedAsset.marketCapUsd === 'number' && (
+              <span>MCAP: ${Math.round(telemetry.matchedAsset.marketCapUsd / 1e6).toLocaleString()}M</span>
+            )}
+            {typeof telemetry.matchedAsset.fdvUsd === 'number' && (
+              <span>FDV: ${Math.round(telemetry.matchedAsset.fdvUsd / 1e6).toLocaleString()}M</span>
+            )}
+          </div>
+        )}
+        {telemetry.matchedChain && typeof telemetry.matchedChainTvlUsd === 'number' && (
+          <div class="text-ink">
+            DEFILLAMA CHAIN TVL ({telemetry.matchedChain}): ${Math.round(telemetry.matchedChainTvlUsd / 1e6).toLocaleString()}M
+          </div>
+        )}
+        {Array.isArray(telemetry.sources) && telemetry.sources.length > 0 && (
+          <p class="pt-2 border-t border-grid text-secondary leading-relaxed">
+            <span class="text-ink font-semibold me-2">SOURCES:</span>
+            {telemetry.sources.join(' · ')}
+          </p>
+        )}
+      </section>
+
+      {brief.keyRisks.length > 0 && (
+        <section aria-label="Key risks identified" class="p-5 border border-brand/45 bg-[var(--tint-vermilion-soft)] space-y-2.5">
+          <h2 class="font-mono text-xs uppercase tracking-widest text-brand-ink font-bold">
+            Critical Risk Matrix
+          </h2>
+          <ul class="space-y-1.5 text-sm text-ink list-disc ps-5">
+            {brief.keyRisks.map((risk) => (
+              <li>{risk}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div class="editorial-prose" set:html={safeHtml} />
+
+      <p class="text-xs text-muted border-t border-grid pt-4">
+        Informational synthesis only — not financial, legal, or investment advice. Verify primary on-chain data and contract audits independently.
+      </p>
+
+      <div class="pt-4 border-t border-grid flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <a
+            href={xShareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-5 py-2.5 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 transition-all"
+          >
+            Share Brief on X &nearr;
+          </a>
+          <button
+            type="button"
+            data-open-research={brief.query}
+            class="px-5 py-2.5 rounded-[2px] border border-control font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+          >
+            Run Fresh Research Update
+          </button>
+        </div>
+        <a href="https://t.me/blocking_net" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-eth-cyan hover:underline">
+          Join @blocking_net &rarr;
+        </a>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

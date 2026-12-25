@@ -1,0 +1,26 @@
+---
+export const prerender = true;
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 — Off-Chain Void | BLOCKING" noindex={true} enableAgentIsland={false}>
+  <section class="bento-matrix">
+    <div class="bento-cell-elevated p-8 sm:p-14 text-center space-y-5">
+      <span class="verdict-stamp">ERROR 404 · INVALID STATE PROOF</span>
+      <h1 class="font-serif text-[length:var(--text-hero)] leading-none tracking-tight text-ink">
+        This page evaporated faster than an L3 governance token.
+      </h1>
+      <p class="text-muted max-w-lg mx-auto">
+        The dispatch you requested does not exist on-chain or in our editorial archive. Return to the main feed or ask Max Block to research the topic directly.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <a href="/" class="px-5 py-2.5 bg-ink text-canvas font-mono text-xs font-semibold">
+          Return Home &rarr;
+        </a>
+        <a href="/signals" class="px-5 py-2.5 border border-control font-mono text-xs text-ink hover:bg-sunken">
+          Browse Daily Roasts
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

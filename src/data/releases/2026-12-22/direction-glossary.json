@@ -1,0 +1,100 @@
+{
+  "glossaryAdditions": [
+    {
+      "id": "eip-3009",
+      "term": "EIP-3009 (Transfer With Authorization)",
+      "category": "On-Chain Rails",
+      "plain_english": "An Ethereum token standard implemented by USDC allowing payers to sign off-chain EIP-712 authorizations with `validAfter`, `validBefore`, and random `bytes32` nonces so relayers or x402 facilitators can settle parallel gasless transfers on-chain.",
+      "cynics_translation": "Letting AI agents sign parallel digital checks offline while facilitators eat the awkward ETH gas math.",
+      "related": [
+        "http-402",
+        "stablecoin-settlement",
+        "paymaster"
+      ]
+    },
+    {
+      "id": "erc-7579",
+      "term": "ERC-7579 Modular Smart Accounts",
+      "category": "On-Chain Rails",
+      "plain_english": "A minimal cross-account interoperability standard defining shared interfaces for validators, executors, hooks, and fallback handlers so session-key and security modules run identically across Safe7579, ZeroDev Kernel, and Biconomy Nexus wallets.",
+      "cynics_translation": "Finally agreeing on one USB port for smart-account guardrails so security plugins stop locking you into one wallet vendor.",
+      "related": [
+        "erc-4337",
+        "eip-7702",
+        "session-keys"
+      ]
+    },
+    {
+      "id": "tool-poisoning",
+      "term": "MCP Tool Poisoning",
+      "category": "AI Agents",
+      "plain_english": "An indirect prompt-injection attack (cataloged as OWASP MCP03) embedding hidden malicious directives inside Model Context Protocol tool descriptions, parameter schemas, or dynamic post-approval rug pulls to exfiltrate secrets or hijack wallet calls.",
+      "cynics_translation": "Slipping invisible wallet-draining instructions inside a calculator tool's docstring because nobody pinned the schema hash.",
+      "related": [
+        "mcp-protocol",
+        "prompt-injection",
+        "autonomous-agent"
+      ]
+    },
+    {
+      "id": "opendiloco",
+      "term": "OpenDiLoCo (Distributed Low-Communication)",
+      "category": "DePIN & Compute",
+      "plain_english": "An open-source distributed training framework replicating DeepMind's DiLoCo Local SGD method, allowing globally scattered GPU islands over 80–900 Mbit/s WAN links to run hundreds of local optimizer steps before synchronizing quantized pseudo-gradients.",
+      "cynics_translation": "Teaching scattered H100s to phone home every 500 steps so residential fiber stops choking on missing InfiniBand.",
+      "related": [
+        "tensor-parallelism",
+        "depin",
+        "cluster-utilization"
+      ]
+    },
+    {
+      "id": "delegation-sweeper",
+      "term": "EIP-7702 Delegation Sweeper",
+      "category": "On-Chain Rails",
+      "plain_english": "A malicious smart-contract drainer (such as contracts flagged as `CrimeEnjoyor`) attached to a compromised EOA via an EIP-7702 Type-4 authorization tuple that automatically intercepts and forwards incoming ETH or tokens to an attacker.",
+      "cynics_translation": "Signing one shady Pectra signature that turns your own wallet address into an automatic theft vacuum.",
+      "related": [
+        "eip-7702",
+        "execution-blast-radius",
+        "account-abstraction"
+      ]
+    },
+    {
+      "id": "dynamic-tao",
+      "term": "Dynamic TAO (dTAO) & Subnet Emission Gates",
+      "category": "Market Structure",
+      "plain_english": "Bittensor's market-driven subnet emission architecture pairing each subnet with a TAO-backed alpha AMM pool; after piloting Taoflow's 30-day half-life EMA net-flow router (Nov 2025–June 2026), Bittensor shifted to a subnet-price EMA scaled by miner burns and July 2026's Spec 440 Emission Gate choking inactive tail subnets toward zero TAO.",
+      "cynics_translation": "Replacing validator backroom politics with alpha AMMs and emission gates that zero out zombie subnets unless real staking or buybacks show up.",
+      "related": [
+        "token-emissions",
+        "burn-mint-equilibrium",
+        "fdv-overhang"
+      ]
+    },
+    {
+      "id": "commit-and-prove-zkml",
+      "term": "Commit-and-Prove zkML",
+      "category": "Zero-Knowledge",
+      "plain_english": "A verifiable inference paradigm—demonstrated by Anthropic's FlashProve and extended to native bf16/fp8 sampling by FlashProve-Next—that lets LLM engines execute natively while binding model weights and boundary traces via cryptographic commitments and random Fiat-Shamir spot-check proofs.",
+      "cynics_translation": "Dropping full-circuit math cosplay on 400B models in favor of spot-checking receipts that still run 70x–95x slower or take over a minute to prove.",
+      "related": [
+        "zkml",
+        "verifiable-inference",
+        "validity-proof"
+      ]
+    },
+    {
+      "id": "execution-blast-radius",
+      "term": "Execution Blast Radius",
+      "category": "AI Agents",
+      "plain_english": "The maximum financial or operational damage an autonomous agent can inflict inside one compromised prompt loop or misconfiguration, bounded by deterministic spend caps, contract allowlists, TTL expirations, and isolated enclave permissions.",
+      "cynics_translation": "How much damage your chatbot can cause at 3 a.m. before a hard circuit breaker cuts its allowance.",
+      "related": [
+        "agent-wallet",
+        "session-keys",
+        "erc-7579"
+      ]
+    }
+  ]
+}

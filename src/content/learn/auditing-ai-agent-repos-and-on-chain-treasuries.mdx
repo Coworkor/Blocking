@@ -1,0 +1,67 @@
+---
+title: "Auditing AI Agent Repos, Cloud Illusions & On-Chain Treasuries"
+track: "skeptic"
+stepOrder: 3
+summary: "Forensic checks exposing single-region AWS dependencies (Oct 2025 us-east-1 15h outage & Dec 2025 Kiro Cost Explorer incident), Phala dstack RTMR3 replay, and EIP-7702 0xef0100 sweeper traps."
+duration: "9 min"
+publishedAt: "2026-12-22"
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## The "Decentralized AI" Single-Cloud Illusion
+
+Issuing an on-chain governance token does not move an AI agent off corporate servers. Two real cloud incidents from late 2025 shattered the illusion that "autonomous on-chain agents" operate free of centralized cloud failure modes and IAM misconfigurations:
+
+1. **October 19–20, 2025 AWS `us-east-1` ~15-Hour Outage:** A race condition between DynamoDB DNS planners and enactors wiped IP records from `dynamodb.us-east-1.amazonaws.com` (`aws.amazon.com/message/101925/`), cascading into EC2 `DropletWorkflow Manager` collapse, Network Load Balancer health failures, Lambda stalls, and IAM console errors for roughly **15 hours**. Dozens of supposedly "sovereign" crypto-AI agents went dark simultaneously because their reasoning loops ran inside un-attested `us-east-1` containers.
+2. **December 2025 AWS `Kiro` Cost Explorer Incident (13-Hour Outage):** Reported in February 2026 by the *Financial Times*, an engineer permitted Amazon's internal agentic coding tool **Kiro** to remediate a production issue in mainland China AWS Cost Explorer, where the tool opted to delete and recreate the environment, triggering a **13-hour disruption**. Amazon's official rebuttal (`aboutamazon.com/news/aws/aws-service-outage-ai-bot-kiro`) attributed the event to human-misconfigured elevated access controls rather than unprompted AI malice—which underscores the exact forensic lesson: an <Term id="autonomous-agent">autonomous agent</Term> holding over-broad cloud IAM credentials turns any reasoning slip or misconfiguration into a destructive <Term id="execution-blast-radius">execution blast radius</Term>.
+
+## Replaying Phala `dstack` `RTMR3` Attestations Instead of Trusting Screenshots
+
+When a team claims their agent runs trustlessly inside confidential enclaves using **Phala `dstack`** ([`docs.phala.com/dstack/getting-started`](https://docs.phala.com/dstack/getting-started)), never trust a dashboard badge. On Intel TDX hardware, `RTMR0–2` measure hardware, firmware, and OS layers, while **`RTMR3`** records the application-layer event log—Docker Compose manifest hash, `app_id`, instance config, and KMS policy. Demand the raw <Term id="attestation-quote">hardware attestation quote</Term> and event log, then replay `RTMR3` locally to confirm the exact committed container image actually runs inside the enclave (<Term id="verifiable-compute">verifiable compute</Term> via <Term id="tee-attestation">TEE remote attestation</Term>).
+
+## Catching `EIP-7702` `0xef0100` Delegation Sweepers & Treasury Loops
+
+Even if inference runs cleanly, inspect the wallet layer on-chain. Since Pectra activated <Term id="eip-7702">EIP-7702</Term>, **Wintermute Research's Dune Analytics tracking** ([`dune.com/wintermute_research/eip-7702`](https://dune.com/wintermute_research/eip-7702)) documented widespread phishing exploitation where drained EOAs get bound via signed authorization tuples to persistent **<Term id="delegation-sweeper">sweeper delegation</Term>** contracts (such as reverse-engineered `CrimeEnjoyor` contracts) that automatically sweep incoming ETH or tokens. Checking `eth_getCode` for the `0xef0100` delegation indicator exposes immediately whether an agent or treasury EOA points to an audited smart-account validator or a malicious sweeper or single-admin proxy.
+
+## Five-Point Repo & Treasury Forensics Matrix
+
+| Audit Check | Pass Evidence | Red-Flag Failure Trap |
+| --- | --- | --- |
+| **1. Hosting & Cloud Blast Radius** | Multi-region failover or verifiable TEE enclave; minimal IAM scopes. | 100% single-region `us-east-1` reliance or root cloud IAM attached to agent tool. |
+| **2. `dstack` `RTMR3` Replay** | Public `/attestation` quote + event log replaying cleanly to repo Compose hash. | Static "TEE-powered" claim with zero verifiable TDX quote or reproducible hash. |
+| **3. `EIP-7702` `0xef0100` Target** | `cast code` resolves to verified `ERC-7579` / audited module + <Term id="session-keys">session key</Term> caps. | Unexpected `0xef0100` target, unverified bytecode (`CrimeEnjoyor`), or EOA admin proxy. |
+| **4. Repo SDK & Signer Hygiene** | Verifiable inference clients; signer isolated from prompt context; pinned builds. | Hard-coded centralized OpenAI/Anthropic SDKs + `PRIVATE_KEY` read directly into LLM loop. |
+| **5. Non-Circular Treasury Flows** | Buybacks funded by diverse unaffiliated payer wallets; hardware multisig root. | Circular foundation transfers masquerading as organic revenue; <Term id="governance-theater">governance theater</Term>. |
+
+## Reproducible Verification Commands (`dstack` Quote, Repo Grep & `cast code`)
+
+Run these three deterministic inspections against any target repo, attestation endpoint, and Ethereum/Base treasury address:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 1. Repo Forensics: catch hidden centralized API wrappers & raw private-key leakage
+rg -n "(OPENAI_API_KEY|ANTHROPIC_API_KEY|api\.openai\.com|PRIVATE_KEY|Wallet\(|privateKeyToAccount)" ./agent-repo/src
+
+# 2. Phala dstack Attestation Inspection: fetch hardware TDX quote & inspect RTMR3 event log
+curl -sS "https://agent.example.com/attestation" | jq '{
+  has_quote: (.quote != null),
+  rtmr3_events: [.event_log[]? | select(.imr == 3) | {event: .event, digest: .digest}]
+}'
+# Compare replayed RTMR3 compose-hash digest against SHA-256 of the public docker-compose.yaml
+
+# 3. EIP-7702 Delegation Inspection: verify whether wallet carries 0xef0100 prefix
+TARGET_WALLET="0xYourAgentOrTreasuryAddress"
+CODE=$(cast code "$TARGET_WALLET" --rpc-url "https://mainnet.base.org")
+echo "Bytecode: $CODE"
+if [ "${CODE#0xef0100}" != "$CODE" ]; then
+  DELEGATE="0x${CODE:8:40}"
+  echo "EIP-7702 Delegated Target: $DELEGATE (Audit verified source for sweeper/proxy risk!)"
+fi
+```
+
+Until an agent's container hash replays through `RTMR3` and its on-chain `0xef0100` delegation or smart-account policy checks out, assume you are inspecting an ordinary cloud script holding a hot key.
+
+**Sources & As-Of (2026-12-22 UTC):** October 19–20, 2025 AWS `us-east-1` ~15h DynamoDB DNS outage ([AWS Post-Event Summary `101925`](https://aws.amazon.com/message/101925/)); December 2025 AWS Kiro Cost Explorer 13h incident & Amazon response ([About Amazon — AWS, Kiro, and AI](https://www.aboutamazon.com/news/aws/aws-service-outage-ai-bot-kiro)); Phala `dstack` `RTMR3` attestation verification ([Phala dstack Docs](https://docs.phala.com/dstack/getting-started)); `EIP-7702` delegation & sweeper tracking ([Wintermute Research EIP-7702 Dune](https://dune.com/wintermute_research/eip-7702), [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702)).

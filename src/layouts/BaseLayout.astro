@@ -1,0 +1,774 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import DynamicIsland from '../components/agent-island/DynamicIsland';
+import { safeJsonForScript } from '../server/security/crypto';
+import { toCanonicalUrl } from '../lib/seo';
+import { GLOSSARY_TERMS } from '../data/glossary';
+import '../styles/app.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  canonical?: string;
+  noindex?: boolean;
+  enableAgentIsland?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  agentContext?: {
+    title: string;
+    url: string;
+    excerpt: string;
+    kind?: string;
+    quip?: string;
+  };
+}
+
+const defaultCanonical = toCanonicalUrl(Astro.url.pathname);
+
+const {
+  title,
+  description = 'Autonomous AI Agent research workbench, live CoinGecko/DeFiLlama diligence, MCP JSON-RPC 2.0 endpoint, and evidence-backed AI × Web3 intelligence.',
+  ogImage = 'https://blocking.net/api/og?title=Max%20Block%20AI%20Agent%20%26%20On-Chain%20Intelligence',
+  ogType = 'website',
+  canonical = defaultCanonical,
+  noindex = false,
+  enableAgentIsland = true,
+  jsonLd,
+  agentContext,
+} = Astro.props;
+
+const resolvedCanonical = toCanonicalUrl(canonical);
+let googleSiteVerification =
+  import.meta.env.GOOGLE_SITE_VERIFICATION || import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION || '';
+try {
+  const cfWorkers = await import('cloudflare:workers');
+  const runtimeEnv = (cfWorkers as { env?: { GOOGLE_SITE_VERIFICATION?: string } }).env;
+  if (!googleSiteVerification && runtimeEnv?.GOOGLE_SITE_VERIFICATION) {
+    googleSiteVerification = runtimeEnv.GOOGLE_SITE_VERIFICATION;
+  }
+} catch {
+  // Static prerender environment without live runtime worker env
+}
+
+const fullTitle = title.includes('BLOCKING') ? title : `${title} | BLOCKING`;
+const currentPath = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/+$/, '');
+
+const navLinks = [
+  { href: '/agent/', label: 'AI Agent' },
+  { href: '/signals', label: 'Daily Roast' },
+  { href: '/reports/', label: 'Deep Dives' },
+  { href: '/learn/', label: 'Learn Hub' },
+  { href: '/briefs', label: 'AI Briefs' },
+  { href: '/glossary/', label: 'Glossary' },
+  { href: '/about/', label: 'About' },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    {googleSiteVerification && <meta name="google-site-verification" content={googleSiteVerification} />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <script is:inline data-astro-rerun>
+      (() => {
+        try {
+          const pref = localStorage.getItem('blocking-theme');
+          const resolved =
+            pref === 'light' || pref === 'dark'
+              ? pref
+              : pref === 'system'
+                ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                  ? 'dark'
+                  : 'light'
+                : 'dark';
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.dataset.themePref = pref || 'dark';
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', resolved);
+        } catch {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={resolvedCanonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- OpenGraph & X Cards -->
+    <meta property="og:site_name" content="BLOCKING" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={resolvedCanonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={fullTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@blocking_net" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Typography: Inter (Display + UI), IBM Plex Mono (Labels/Telemetry), Instrument Serif (Quotes/Plates) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Turnstile & Agent Discovery -->
+    <link rel="alternate" type="text/plain" title="LLM Index" href="/llms.txt" />
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
+    {jsonLd && (
+      <script type="application/ld+json" set:html={safeJsonForScript(jsonLd)} />
+    )}
+
+    <ClientRouter />
+  </head>
+
+  <body class="min-h-screen flex flex-col bg-canvas text-ink selection:bg-indigo/25">
+    <a
+      href="#main-content"
+      class="visually-hidden fixed top-2 left-2 z-[60] bg-ink text-canvas px-4 py-2 font-mono text-xs font-semibold rounded-full"
+    >
+      Skip to main content
+    </a>
+
+    <!-- Clean Single-Layer Swiss Masthead (Zero Multi-Layer Banner Stack) -->
+    <header class="border-b border-grid bg-canvas/92 backdrop-blur-md sticky top-0 z-40">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-5 min-w-0">
+          <a href="/" class="flex items-center gap-2.5 shrink-0 group">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 32 32"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              class="shrink-0 transition-transform duration-300 group-hover:scale-105"
+            >
+              <rect width="32" height="32" rx="7" fill="#121216" stroke="#3f3f46" />
+              <path d="M16 4.5L23.5 16L16 20.5L8.5 16L16 4.5Z" fill="#7c3aed" fill-opacity="0.9" />
+              <path d="M16 27.5L23.5 17.8L16 22.2L8.5 17.8L16 27.5Z" fill="#38bdf8" fill-opacity="0.9" />
+              <path d="M7 22.5L25 9.5" stroke="#ff4d00" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+            <span class="font-sans font-black text-lg sm:text-xl tracking-[-0.045em] text-ink">
+              BLOCKING
+            </span>
+          </a>
+
+          <nav aria-label="Primary" class="hidden lg:flex items-center gap-0.5 xl:gap-1">
+            {navLinks.map((link) => {
+              const normHref = link.href === '/' ? '/' : link.href.replace(/\/+$/, '');
+              const active = currentPath === normHref || (normHref !== '/' && currentPath.startsWith(`${normHref}/`));
+              return (
+                <a
+                  href={link.href}
+                  class={`px-2.5 xl:px-3 py-1.5 font-mono text-[12px] uppercase tracking-wide rounded-[2px] transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-ink text-canvas font-semibold'
+                      : 'text-secondary hover:text-ink hover:bg-elevated'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="header-ask-max-btn"
+            class="hidden md:inline-flex items-center gap-2 px-3.5 h-9 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span>Search &middot; Ask Max</span>
+            <kbd class="text-[10px] px-1.5 py-0.5 border border-grid rounded-[2px] bg-canvas text-secondary">⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            aria-label="Toggle color theme"
+            aria-pressed="true"
+            class="size-9 rounded-[2px] border border-control bg-elevated hover:bg-sunken text-ink inline-flex items-center justify-center cursor-pointer group transition-colors"
+          >
+            <span id="theme-toggle-label" class="visually-hidden">Light</span>
+            <svg
+              id="theme-icon-sun"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              class="group-hover:rotate-45 transition-transform duration-300"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg
+              id="theme-icon-moon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              class="hidden group-hover:-rotate-12 transition-transform duration-300"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <a
+            href="https://t.me/blocking_net"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-[2px] border border-control bg-elevated text-secondary hover:text-ink hover:border-ink font-mono text-[12px] uppercase tracking-wider transition-colors whitespace-nowrap"
+          >
+            Telegram &nearr;
+          </a>
+
+          <button
+            type="button"
+            data-open-research=""
+            class="inline-flex items-center justify-center h-9 px-4 rounded-[2px] bg-brand text-[#09090b] font-mono text-[12px] font-bold uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
+          >
+            Ask Agent
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Horizontal Nav -->
+      <nav aria-label="Mobile sections" class="lg:hidden border-t border-grid overflow-x-auto">
+        <ul class="flex items-center gap-1 px-3 py-2 w-max">
+          {navLinks.map((link) => {
+            const normHref = link.href === '/' ? '/' : link.href.replace(/\/+$/, '');
+            const active = currentPath === normHref || (normHref !== '/' && currentPath.startsWith(`${normHref}/`));
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  class={`inline-flex items-center min-h-[34px] px-3 py-1 font-mono text-[11px] uppercase tracking-wide whitespace-nowrap rounded-[2px] ${
+                    active ? 'bg-ink text-canvas font-semibold' : 'text-secondary hover:text-ink'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </header>
+
+    <!-- Swiss Architectural Frame Container -->
+    <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-[1380px] mx-auto border-x border-rail bg-canvas">
+      <slot />
+    </main>
+
+    <!-- Sanity.io Monumental Studio Footer -->
+    <footer id="site-footer" class="border-t border-grid bg-canvas">
+      <div class="max-w-[1380px] mx-auto border-x border-rail">
+        <div class="px-6 sm:px-10 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12">
+          <!-- Left: Community + Pill Newsletter Signup -->
+          <div class="lg:col-span-5 space-y-6">
+            <div class="space-y-1.5">
+              <a
+                href="https://t.me/blocking_net"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group inline-flex items-center gap-2 font-sans text-2xl sm:text-[28px] font-medium tracking-[-0.03em] text-ink hover:text-brand transition-colors"
+              >
+                <span>Join our community on Telegram</span>
+                <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">&rarr;</span>
+              </a>
+              <p class="font-sans text-2xl sm:text-[28px] font-medium tracking-[-0.03em] text-muted">
+                Subscribe to our daily dispatch
+              </p>
+            </div>
+
+            <form data-footer-subscribe-form class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-md">
+              <label for="footer-sub-email" class="visually-hidden">Email address</label>
+              <input
+                id="footer-sub-email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                required
+                placeholder="you@domain.com"
+                class="flex-1 h-[44px] rounded-[2px] border border-control bg-transparent px-4 text-sm text-ink placeholder:text-muted outline-none focus:border-brand"
+              />
+              <button
+                type="submit"
+                class="h-[44px] px-6 rounded-[2px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold uppercase tracking-wider hover:bg-transparent hover:text-ink cursor-pointer transition-colors shrink-0"
+              >
+                Subscribe
+              </button>
+            </form>
+            <p data-footer-sub-status role="status" class="font-mono text-xs text-eth-cyan min-h-[1rem]" />
+
+            <p class="text-xs text-muted max-w-md leading-relaxed">
+              Editorial satire &amp; AI research intelligence published for educational purposes only — never financial, legal, or investment advice.
+            </p>
+          </div>
+
+          <!-- Right: 4 Crisp Mono Directories -->
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-8 font-mono text-[13px]">
+            <div class="space-y-3">
+              <p class="text-[10px] uppercase tracking-widest text-muted font-semibold">Intelligence</p>
+              <ul class="space-y-2 text-secondary">
+                <li><a href="/signals" class="hover:text-ink transition-colors">Daily Roast Signals</a></li>
+                <li><a href="/reports/" class="hover:text-ink transition-colors">Deep Dive Reports</a></li>
+                <li><a href="/briefs" class="hover:text-ink transition-colors">Public AI Briefs</a></li>
+                <li><a href="/signals/480-ai-agents-predict-crypto-2027" class="hover:text-ink transition-colors">Latest Roast Plate</a></li>
+              </ul>
+            </div>
+
+            <div class="space-y-3">
+              <p class="text-[10px] uppercase tracking-widest text-muted font-semibold">Learn Hub</p>
+              <ul class="space-y-2 text-secondary">
+                <li><a href="/learn/" class="hover:text-ink transition-colors">All Learning Tracks</a></li>
+                <li><a href="/learn/#beginner" class="hover:text-ink transition-colors">01 Curious Path</a></li>
+                <li><a href="/learn/#builder" class="hover:text-ink transition-colors">02 Builder Path</a></li>
+                <li><a href="/learn/#skeptic" class="hover:text-ink transition-colors">03 Skeptic Path</a></li>
+                <li><a href="/glossary/" class="hover:text-ink transition-colors">{GLOSSARY_TERMS.length}-Term Glossary</a></li>
+              </ul>
+            </div>
+
+            <div class="space-y-3">
+              <p class="text-[10px] uppercase tracking-widest text-muted font-semibold">Agent &amp; API</p>
+              <ul class="space-y-2 text-secondary">
+                <li><a href="/agent/" class="hover:text-ink transition-colors">AI Agent Service</a></li>
+                <li>
+                  <button type="button" data-open-research="" class="hover:text-ink transition-colors cursor-pointer text-start">
+                    Launch Max Block
+                  </button>
+                </li>
+                <li><a href="/llms.txt" data-astro-prefetch="false" class="hover:text-ink transition-colors">/llms.txt</a></li>
+                <li><a href="/api/mcp" data-astro-prefetch="false" class="hover:text-ink transition-colors">MCP Endpoint</a></li>
+                <li><a href="/sitemap.xml" data-astro-prefetch="false" class="hover:text-ink transition-colors">Sitemap XML</a></li>
+              </ul>
+            </div>
+
+            <div class="space-y-3">
+              <p class="text-[10px] uppercase tracking-widest text-muted font-semibold">Trust &amp; Social</p>
+              <ul class="space-y-2 text-secondary">
+                <li><a href="/about/" class="hover:text-ink transition-colors">Methodology</a></li>
+                <li><a href="/about/" class="hover:text-ink transition-colors">Disclosures</a></li>
+                <li><a href="https://x.com/blocking_net" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">X (@blocking_net)</a></li>
+                <li><a href="https://t.me/blocking_net" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">Telegram (@blocking_net)</a></li>
+                <li><a href="mailto:ecosystem@blocking.net" class="hover:text-ink transition-colors">Partnerships</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monumental Centered Wordmark -->
+        <div class="py-10 sm:py-14 px-6 border-t border-grid/60 flex items-center justify-center overflow-hidden">
+          <div class="inline-flex items-center gap-4 sm:gap-6 select-none">
+            <svg
+              viewBox="0 0 64 64"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              class="size-12 sm:size-20 shrink-0"
+            >
+              <rect width="64" height="64" rx="14" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.16" />
+              <path d="M32 9L48 32L32 41L16 32L32 9Z" fill="#7c3aed" />
+              <path d="M32 55L48 35.5L32 44.5L16 35.5L32 55Z" fill="#38bdf8" />
+              <path d="M13 45L51 19" stroke="#ff4d00" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+            <span class="font-sans font-black tracking-[-0.055em] text-[clamp(3.25rem,9vw,7.5rem)] leading-none text-ink">
+              BLOCKING
+            </span>
+          </div>
+        </div>
+
+        <!-- Bottom Bar: Legal, System Status Pill & 3-Way Theme Toggle -->
+        <div class="border-t border-grid px-6 sm:px-10 pt-5 pb-20 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-secondary">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="text-ink font-semibold">&copy; BLOCKING 2026</span>
+            <span>07:00 UTC DAILY DISPATCH</span>
+            <a href="/about/" class="hover:text-ink transition-colors">EDITORIAL STANDARDS</a>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] border border-grid bg-elevated text-ink">
+              <span class="size-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              <span>WORKERS AI &amp; D1 ONLINE</span>
+            </span>
+
+            <!-- Sanity.io 3-Way Theme Switcher -->
+            <div
+              role="group"
+              aria-label="Theme preference"
+              class="inline-flex items-center rounded-[2px] border border-control bg-elevated p-0.5 gap-0.5"
+            >
+              <button
+                type="button"
+                data-theme-choice="light"
+                aria-label="Light theme"
+                aria-pressed="false"
+                class="size-7 rounded-[2px] inline-flex items-center justify-center text-secondary hover:text-ink cursor-pointer transition-colors"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                data-theme-choice="system"
+                aria-label="System theme"
+                aria-pressed="false"
+                class="size-7 rounded-[2px] inline-flex items-center justify-center text-secondary hover:text-ink cursor-pointer transition-colors"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect width="20" height="14" x="2" y="3" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                data-theme-choice="dark"
+                aria-label="Dark theme"
+                aria-pressed="true"
+                class="size-7 rounded-[2px] inline-flex items-center justify-center text-secondary hover:text-ink cursor-pointer transition-colors"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Context payload consumed dynamically by Max Block across View Transitions -->
+    <script
+      type="application/json"
+      id="article-context-payload"
+      set:html={safeJsonForScript(
+        agentContext ?? {
+          title: fullTitle,
+          url: canonical,
+          excerpt: description,
+          kind: 'editorial',
+          quip: 'Ask Max Block to roast hype or explain simply.',
+        }
+      )}
+    />
+
+    <!-- Persistent Cross-Page Dynamic Island -->
+    {enableAgentIsland && (
+      <div id="max-block-persist-shell" transition:persist="max-block-island">
+        <DynamicIsland client:load />
+      </div>
+    )}
+
+    <!-- Global Theme Sync, Footer Newsletter, Popover Anchor & Scrollspy -->
+    <script>
+      let tocObserver: IntersectionObserver | null = null;
+
+      function resolveTheme(pref: string | null): 'light' | 'dark' {
+        if (pref === 'light' || pref === 'dark') return pref;
+        if (pref === 'system') {
+          return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        return 'dark';
+      }
+
+      function applySavedTheme() {
+        try {
+          const pref = localStorage.getItem('blocking-theme');
+          const resolved = resolveTheme(pref);
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.dataset.themePref = pref || 'dark';
+          meta?.setAttribute('content', resolved);
+        } catch {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      }
+
+      function setThemePreference(pref: 'light' | 'dark' | 'system') {
+        try {
+          localStorage.setItem('blocking-theme', pref);
+        } catch {
+          // ignore storage errors
+        }
+        applySavedTheme();
+        syncThemeControls();
+      }
+
+      function syncThemeControls() {
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        const pref = document.documentElement.dataset.themePref || 'dark';
+        const btn = document.getElementById('theme-toggle-btn');
+        const label = document.getElementById('theme-toggle-label');
+        const sun = document.getElementById('theme-icon-sun');
+        const moon = document.getElementById('theme-icon-moon');
+
+        if (label) label.textContent = isDark ? 'Light' : 'Dark';
+        if (btn) btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+
+        for (const choice of document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')) {
+          const active = choice.dataset.themeChoice === pref;
+          choice.setAttribute('aria-pressed', active ? 'true' : 'false');
+          choice.classList.toggle('bg-ink', active);
+          choice.classList.toggle('text-canvas', active);
+          choice.classList.toggle('text-secondary', !active);
+        }
+      }
+
+      let scrollspyCleanup: (() => void) | null = null;
+
+      function initScrollspy() {
+        if (scrollspyCleanup) {
+          scrollspyCleanup();
+          scrollspyCleanup = null;
+        }
+        const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc-link[href^="#"]'));
+        if (!tocLinks.length) return;
+
+        const targetPairs = tocLinks
+          .map((link) => {
+            const slug = link.getAttribute('href')?.slice(1);
+            const heading = slug ? document.getElementById(slug) : null;
+            return heading ? { link, heading } : null;
+          })
+          .filter(Boolean) as { link: HTMLAnchorElement; heading: HTMLElement }[];
+
+        if (!targetPairs.length) return;
+
+        const activate = (id: string) => {
+          for (const pair of targetPairs) {
+            if (pair.heading.id === id) {
+              pair.link.setAttribute('aria-current', 'location');
+            } else {
+              pair.link.removeAttribute('aria-current');
+            }
+          }
+        };
+
+        let lockedTargetId: string | null = null;
+        let lockUntil = 0;
+
+        const computeActive = () => {
+          if (lockedTargetId && Date.now() < lockUntil) {
+            activate(lockedTargetId);
+            return;
+          }
+          lockedTargetId = null;
+
+          const threshold = Math.max(260, Math.round(window.innerHeight * 0.32));
+          let activeId = targetPairs[0].heading.id;
+          for (const pair of targetPairs) {
+            if (pair.heading.getBoundingClientRect().top <= threshold) {
+              activeId = pair.heading.id;
+            }
+          }
+          if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+            activeId = targetPairs[targetPairs.length - 1].heading.id;
+          }
+
+          const hashId = window.location.hash ? window.location.hash.slice(1) : '';
+          if (hashId) {
+            const hashTarget = targetPairs.find((p) => p.heading.id === hashId);
+            if (hashTarget && Math.abs(hashTarget.heading.getBoundingClientRect().top) <= threshold) {
+              activeId = hashId;
+            }
+          }
+          activate(activeId);
+        };
+
+        let ticking = false;
+        const onScroll = () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            ticking = false;
+            computeActive();
+          });
+        };
+
+        const onHashChange = () => {
+          const id = window.location.hash.slice(1);
+          if (id && targetPairs.some((p) => p.heading.id === id)) {
+            lockedTargetId = id;
+            lockUntil = Date.now() + 700;
+            activate(id);
+          }
+          requestAnimationFrame(computeActive);
+        };
+
+        const linkHandlers: Array<{ link: HTMLAnchorElement; fn: () => void }> = [];
+        for (const pair of targetPairs) {
+          const fn = () => {
+            lockedTargetId = pair.heading.id;
+            lockUntil = Date.now() + 700;
+            activate(pair.heading.id);
+          };
+          pair.link.addEventListener('click', fn);
+          linkHandlers.push({ link: pair.link, fn });
+        }
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('hashchange', onHashChange);
+        computeActive();
+
+        scrollspyCleanup = () => {
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('hashchange', onHashChange);
+          for (const item of linkHandlers) {
+            item.link.removeEventListener('click', item.fn);
+          }
+        };
+      }
+
+      function initBlockingChrome() {
+        applySavedTheme();
+        syncThemeControls();
+        initScrollspy();
+
+        const btn = document.getElementById('theme-toggle-btn');
+        const askBtn = document.getElementById('header-ask-max-btn');
+
+        if (btn && !btn.dataset.wired) {
+          btn.dataset.wired = 'true';
+          btn.addEventListener('click', () => {
+            const currentIsDark = document.documentElement.dataset.theme === 'dark';
+            setThemePreference(currentIsDark ? 'light' : 'dark');
+          });
+        }
+
+        for (const choice of document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')) {
+          if (choice.dataset.wired) continue;
+          choice.dataset.wired = 'true';
+          choice.addEventListener('click', () => {
+            const p = choice.dataset.themeChoice as 'light' | 'dark' | 'system';
+            if (p) setThemePreference(p);
+          });
+        }
+
+        if (askBtn && !askBtn.dataset.wired) {
+          askBtn.dataset.wired = 'true';
+          askBtn.addEventListener('click', () => {
+            window.dispatchEvent(new CustomEvent('blocking:ask-max', { detail: {} }));
+          });
+        }
+
+        const footerForm = document.querySelector<HTMLFormElement>('[data-footer-subscribe-form]');
+        const footerStatus = document.querySelector<HTMLElement>('[data-footer-sub-status]');
+        if (footerForm && !footerForm.dataset.wired) {
+          footerForm.dataset.wired = 'true';
+          footerForm.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const input = footerForm.querySelector('input[type="email"]') as HTMLInputElement | null;
+            if (!input?.value) return;
+            if (footerStatus) footerStatus.textContent = 'Subscribing...';
+            try {
+              const res = await fetch('/api/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ email: input.value, source: 'footer_dispatch' }),
+              });
+              const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
+              if (footerStatus) {
+                footerStatus.textContent = data.ok
+                  ? `${data.message || 'Subscribed!'} Join @blocking_net on Telegram.`
+                  : data.error || 'Could not subscribe.';
+              }
+              if (data.ok) input.value = '';
+            } catch {
+              if (footerStatus) footerStatus.textContent = 'Network error. Try again.';
+            }
+          });
+        }
+
+        for (const trigger of document.querySelectorAll('[data-term-trigger]')) {
+          const id = trigger.getAttribute('data-term-trigger');
+          const pop = id ? document.getElementById(id) : null;
+          if (pop) {
+            trigger.setAttribute('aria-expanded', pop.matches(':popover-open') ? 'true' : 'false');
+          }
+        }
+      }
+
+      function positionTermPopover(pop: HTMLElement, trigger: HTMLElement) {
+        if (window.innerWidth < 640) return;
+        const rect = trigger.getBoundingClientRect();
+        const popW = Math.min(360, window.innerWidth - 24);
+        const popH = pop.offsetHeight || 240;
+        const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12));
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const placeBelow = spaceBelow >= popH + 18 || rect.top < popH + 22;
+        const top = placeBelow
+          ? Math.min(rect.bottom + 10, window.innerHeight - popH - 12)
+          : Math.max(12, rect.top - popH - 10);
+        const arrowLeft = Math.max(18, Math.min(popW - 28, rect.left + rect.width / 2 - left - 5));
+        pop.dataset.placement = placeBelow ? 'below' : 'above';
+        pop.style.setProperty('--pop-top', `${Math.round(top)}px`);
+        pop.style.setProperty('--pop-left', `${Math.round(left)}px`);
+        pop.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
+      }
+
+      document.addEventListener('astro:after-swap', () => {
+        applySavedTheme();
+        syncThemeControls();
+      });
+      document.addEventListener('astro:page-load', initBlockingChrome);
+      document.addEventListener(
+        'toggle',
+        (ev) => {
+          const pop = ev.target as HTMLElement | null;
+          if (!pop?.id) return;
+          const isOpen = pop.matches(':popover-open');
+          const triggers = document.querySelectorAll(`[popovertarget="${CSS.escape(pop.id)}"]`);
+          for (const t of triggers) {
+            if (t.classList.contains('term-trigger')) {
+              t.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+              if (isOpen && t instanceof HTMLElement) {
+                requestAnimationFrame(() => positionTermPopover(pop, t));
+              }
+            }
+          }
+        },
+        true
+      );
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'blocking-theme') {
+          applySavedTheme();
+          syncThemeControls();
+        }
+      });
+    </script>
+  </body>
+</html>

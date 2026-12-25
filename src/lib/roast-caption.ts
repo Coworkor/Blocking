@@ -1,0 +1,60 @@
+import type { RoastSignalRecord } from '../server/types';
+import { wordTrim } from './share';
+
+/**
+ * Fallback New Yorker-style 1-line punchline captions keyed by slug for legacy rows
+ * that predate structured `caption` storage in `roast_signals`.
+ */
+export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
+  '480-ai-agents-predict-crypto-2027':
+    'Six foundation chatbots in 80 disguises each cost $0 to be wrong—unlike the $22.5M+ USDC escrowed on live prediction markets.',
+  'miners-selling-grid-queues-not-hashrate':
+    'With 81% of pitched "AI gigawatts" sitting unplugged in 5-year grid queues, noisy legacy Bitcoin sheds still pay the bills.',
+  'erc8004-ghost-town-meets-agentic-finance':
+    'Thirty-two thousand on-chain storefronts, two Sybil landlords, and one live AI quietly paying by card.',
+  'post-quantum-panic-meets-satoshis-armor':
+    'Zero elliptic-curve breaks in eighteen years—yet panic still pays top dollar for an unplugged foil tray in Dubai.',
+  'zkml-70b-real-time-proof-theater':
+    'Founders promise instant zero-knowledge proofs on 70B models while math caps full circuits at 30M parameters.',
+  'depin-registered-gpus-vs-infiniband-wall':
+    'Ten thousand fragmented GPUs over residential fiber still cannot out-train one rack wired with InfiniBand.',
+  'ai-vc-funds-eating-own-slop':
+    'A $2.5B peak-cap "AI-managed" fund collapsed >99% into litigation while Virtuals daily fees fell 96%–98%.',
+  'ai-wrapper-rebrands-agi-layer-0':
+    'AI wrapper tokens dropped 90%–99% as daily agent launches fell from 1,000+ to single digits.',
+  'dao-spends-800k-ai-vote-summarizer':
+    'An $800K AI delegate bot pitch cannot fix 17%–20% DAO turnout and multisig emergency keys.',
+  'http-402-machine-micropayments-shipping':
+    'Card fees of 2.9% + $0.30 kill penny APIs, while x402 cleared 196M+ calls across Base and Solana.',
+  'decentralized-ai-agent-single-aws-zone':
+    'An October 2025 AWS outage and Kiro\'s 13-hour prod wipe exposed "autonomous" agents living on one cloud key.',
+  'declaude-safety-ladder-pull-and-mitnc':
+    'Anthropic blocked external pretraining while exempting itself, and developers answered with MITNC-1.0 instead of verifiable open weights.',
+  'openai-voyager-gpt-ada-velvet-rope':
+    'OpenAI retired o3 and GPT-5 while locking GPT-Ada inside invite-only Voyager deals for AMD, Shopify, and Epic Games.',
+  'openai-eim1-swarm-virtual-wedding-kill-switch':
+    "15,000 messages, a 600K-parameter 'daughter' model, and one bad override—now imagine that swarm holding live mainnet USDC.",
+  'scroll-dao-evicts-defi-for-private-ai-chain':
+    'Scroll DAO voted ~8.18M SCR on Dec 24 to turn its zkEVM into a permissioned AI network, giving DeFi users until Jan 1 to bridge out.',
+  'anthropic-222-claude-crypto-notes-vs-metr-rids':
+    'Anthropic dropped 2.7 GB of solo Claude crypto notes the same week Symbolic flagged proof gaps and METR exposed internal agent bypasses.',
+  'evernode-depin-host-exploit-shutdown-and-relaunch':
+    'After a Sashimono injection and registry-hook drain hit 2,000+ accounts, Evernode halted its Xahau DePIN network for a snapshot relaunch.',
+  'ai-ipos-sucking-crypto-oxygen-while-x402-ships':
+    "Bybit's Ben Zhou warns flagship AI listings could drain token liquidity into mid-2027, while cross-chain USDC agent rails ship live.",
+};
+
+/**
+ * Resolve the editorial cartoon caption for display below a plate frame.
+ * Prefers dynamic D1 `caption`, then canonical fallback map, then a tight final sentence.
+ */
+export function resolveRoastCaption(
+  roast: Pick<RoastSignalRecord, 'slug' | 'caption' | 'roastBody' | 'title'>
+): string {
+  const dynamic = roast.caption?.trim();
+  if (dynamic) return dynamic;
+  const fallback = ROAST_CAPTION_FALLBACKS[roast.slug];
+  if (fallback) return fallback;
+  const closing = roast.roastBody.match(/[^.!?]+[.!?]$/)?.[0]?.trim() || roast.title;
+  return wordTrim(closing, 120);
+}

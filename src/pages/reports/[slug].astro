@@ -1,0 +1,184 @@
+---
+export const prerender = true;
+
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MetricsIsland from '../../components/charts/MetricsIsland';
+import { GLOSSARY_TERMS } from '../../data/glossary';
+import { ORG_ENTITY, buildBreadcrumbList, buildDefinedTermRefs } from '../../lib/seo';
+import { buildXIntentUrl } from '../../lib/share';
+
+export async function getStaticPaths() {
+  const reports = await getCollection('reports');
+  return reports.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const canonicalUrl = `https://blocking.net/reports/${entry.id}/`;
+const ogUrl = `https://blocking.net/api/og?title=${encodeURIComponent(entry.data.title)}&kicker=${encodeURIComponent(`DEEP DIVE · ${entry.data.category}`)}&stamp=${encodeURIComponent('RESEARCH REPORT')}`;
+const xShareUrl = buildXIntentUrl({
+  kind: 'report',
+  title: entry.data.title,
+  hook: entry.data.subtitle,
+  url: canonicalUrl,
+});
+
+const citedTermIds = Array.from(
+  new Set(Array.from(entry.body?.matchAll(/<Term\s+id=["']([^"']+)["']/g) ?? []).map((m) => m[1]))
+);
+const aboutTerms = buildDefinedTermRefs(citedTermIds, GLOSSARY_TERMS);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'TechArticle',
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+      headline: entry.data.title.slice(0, 110),
+      description: entry.data.subtitle,
+      articleSection: entry.data.category,
+      proficiencyLevel: 'Intermediate',
+      datePublished: entry.data.publishedAt,
+      dateModified: entry.data.publishedAt,
+      image: [ogUrl],
+      ...(aboutTerms.length ? { about: aboutTerms } : {}),
+      author: { '@type': 'Organization', name: 'BLOCKING Research' },
+      publisher: ORG_ENTITY,
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Deep Dive Reports', url: 'https://blocking.net/reports/' },
+      { name: entry.data.title, url: canonicalUrl },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title={`${entry.data.title} | BLOCKING`}
+  description={entry.data.subtitle}
+  ogImage={ogUrl}
+  ogType="article"
+  canonical={canonicalUrl}
+  jsonLd={jsonLd}
+  agentContext={{
+    title: entry.data.title,
+    url: canonicalUrl,
+    excerpt: `${entry.data.title}\n${entry.data.subtitle}\n\nKey Takeaways:\n${entry.data.keyTakeaways.join('\n')}`,
+    kind: 'deep-dive-report',
+    quip: `${entry.data.category} · ${entry.data.readingTime}`,
+  }}
+>
+  <!-- Flat Zero-Nesting Canvas Layout: Left TOC + Main Essay separated by single 1px border -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 items-start">
+    <!-- Main Report Article first in DOM for mobile ergonomics (Zero Outer Card Shell) -->
+    <article class="lg:col-span-9 lg:order-2 px-5 sm:px-10 py-10">
+      <header class="space-y-5">
+        <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
+          <span class="eth-pill-purple">
+            {entry.data.category}
+          </span>
+          <span class="text-muted">{entry.data.readingTime}</span>
+          <span class="text-muted">&middot;</span>
+          <time datetime={entry.data.publishedAt} class="text-muted">{entry.data.publishedAt}</time>
+        </div>
+
+        <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+          {entry.data.title}
+        </h1>
+
+        <p class="text-lg text-secondary leading-relaxed max-w-[65ch]">
+          {entry.data.subtitle}
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 border-t border-grid divide-y md:divide-y-0 md:divide-x divide-grid">
+          {entry.data.keyTakeaways.map((t, idx) => (
+            <div class="py-4 md:px-4 first:md:ps-0 last:md:pe-0">
+              <span class="font-mono text-[11px] font-bold text-indigo-ink block mb-1.5">
+                KEY TAKEAWAY 0{idx + 1}
+              </span>
+              <p class="text-xs text-secondary leading-relaxed">{t}</p>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      <MetricsIsland
+        client:visible
+        title={entry.data.title}
+        metrics={entry.data.metrics}
+        publishedAt={entry.data.publishedAt}
+      />
+
+      <div class="editorial-prose">
+        <Content />
+      </div>
+
+      <footer class="mt-10 pt-6 border-t border-grid space-y-3 text-xs text-muted">
+        <p class="font-mono uppercase tracking-wider text-ink font-semibold">
+          Editorial Methodology &amp; Disclosure
+        </p>
+        <p class="leading-relaxed">
+          Figures above represent BLOCKING editorial modeling and protocol architecture analysis as of {entry.data.publishedAt}. Published for technical education only — not financial or investment advice.{' '}
+          <a href="/about/" class="text-indigo-ink underline">Read full methodology &rarr;</a>
+        </p>
+      </footer>
+    </article>
+
+    <!-- Flat Sticky Scrollspy Sidebar separated by single 1px vertical hairline -->
+    <aside class="lg:col-span-3 lg:order-1 lg:sticky lg:top-16 lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-6 py-8 space-y-5">
+      <a href="/reports/" class="font-mono text-xs text-secondary hover:text-ink block">
+        &larr; All Deep Dives
+      </a>
+      <div class="border-t border-grid pt-4 space-y-2.5">
+        <p class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold">
+          Contents
+        </p>
+        <ul class="space-y-1.5 text-xs">
+          {headings
+            .filter((h) => h.depth <= 3)
+            .map((h) => (
+              <li class={h.depth === 3 ? 'ps-3' : ''}>
+                <a
+                  href={`#${h.slug}`}
+                  class="toc-link text-secondary hover:text-ink leading-snug block py-1 transition-colors"
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+        </ul>
+      </div>
+
+      <div class="border-t border-grid pt-5 space-y-2">
+        <button
+          type="button"
+          data-ask-max={`Summarize the core thesis and biggest risk in "${entry.data.title}" in 3 bullet points.`}
+          class="w-full min-h-[40px] px-4 py-2 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:brightness-110 transition-all"
+        >
+          Ask Max Block
+        </button>
+        <a
+          href={xShareUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full min-h-[40px] px-4 py-2 rounded-[2px] border border-control font-mono text-xs text-secondary hover:text-ink hover:border-ink inline-flex items-center justify-center transition-colors"
+        >
+          Share on X &nearr;
+        </a>
+        <a
+          href="https://t.me/blocking_net"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full min-h-[38px] px-3 py-2 font-mono text-xs text-eth-cyan hover:underline inline-flex items-center justify-center"
+        >
+          Discuss on Telegram &rarr;
+        </a>
+      </div>
+    </aside>
+  </div>
+</BaseLayout>

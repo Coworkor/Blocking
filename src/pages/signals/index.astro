@@ -1,0 +1,324 @@
+---
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildBreadcrumbList } from '../../lib/seo';
+import { listRoastSignals } from '../../server/db/client';
+import { wordTrim } from '../../lib/share';
+import { resolveRoastCaption } from '../../lib/roast-caption';
+
+const db = (env as { DB?: D1Database }).DB;
+const roasts = db ? await listRoastSignals(db, 30) : [];
+const leadRoast = roasts[0];
+const archiveRoasts = roasts.slice(1);
+const showInlineCtaTile = archiveRoasts.length % 3 !== 0;
+const heroImage = leadRoast?.mediaR2Key
+  ? `https://blocking.net/api/media/${leadRoast.mediaR2Key}`
+  : undefined;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': 'https://blocking.net/signals#collection',
+      name: 'BLOCKING Daily Roast & Signals',
+      url: 'https://blocking.net/signals',
+      description: 'Viral editorial cartoons, surreal visual satire, and sharp teardowns auditing AI × Blockchain hype.',
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Daily Roast & Signals', url: 'https://blocking.net/signals' },
+    ]),
+  ],
+};
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+---
+
+<BaseLayout
+  title="Daily Roast & Signals | BLOCKING"
+  description="Original editorial cartoons, viral satire visuals, and sharp teardowns auditing AI × Blockchain hype, backed by interactive Max Block verification."
+  canonical="https://blocking.net/signals"
+  ogImage={heroImage}
+  jsonLd={jsonLd}
+  agentContext={{
+    title: 'Daily Roast & Signals Archive',
+    url: 'https://blocking.net/signals',
+    excerpt: roasts.map((r) => `${r.title} [${r.verdictStamp}]`).join('\n'),
+    kind: 'signals-archive',
+    quip: `${roasts.length} satirical dispatches auditing AI x crypto theater.`,
+  }}
+>
+  <header class="border-b-2 border-ink px-5 sm:px-10 pt-10 pb-8 bg-canvas">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-6 border-b border-grid font-mono text-[11px] uppercase tracking-widest text-secondary">
+      <span>VOL. II &middot; SATIRICAL PRESS ARCHIVE</span>
+      <span class="font-editorial italic normal-case tracking-normal text-base text-ink">
+        All the narratives that fit the chain.
+      </span>
+      <span>{roasts.length} PLATES CATALOGUED</span>
+    </div>
+
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div class="space-y-3">
+        <span class="eth-pill-coral">Daily Roast &amp; Signals</span>
+        <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
+          The Daily Roast
+        </h1>
+        <p class="text-base text-secondary max-w-2xl leading-relaxed">
+          Viral visual satire dispatches paired with forensic audits of AI &times; crypto narrative arbitrage, circular DAOs, and rare genuine utility.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        data-open-research=""
+        class="self-start md:self-auto px-5 py-3 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer shrink-0 transition-all"
+      >
+        Audit a Project with Max &rarr;
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 pt-6">
+      <button
+        type="button"
+        data-signal-filter="all"
+        aria-pressed="true"
+        class="px-4 py-1.5 rounded-[2px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer transition-colors"
+      >
+        All Plates ({roasts.length})
+      </button>
+      <button
+        type="button"
+        data-signal-filter="hype"
+        aria-pressed="false"
+        class="px-4 py-1.5 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+      >
+        Hype Alerts
+      </button>
+      <button
+        type="button"
+        data-signal-filter="shipping"
+        aria-pressed="false"
+        class="px-4 py-1.5 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+      >
+        Actually Shipping
+      </button>
+    </div>
+  </header>
+
+  <section class="p-5 sm:p-10 space-y-10">
+    <!-- Lead Broadsheet Plate Showcase (1px Split Frame) -->
+    {leadRoast && (
+      <article
+        data-signal-card
+        data-verdict={leadRoast.verdictStamp.includes('SHIPPING') ? 'shipping' : 'hype'}
+        class="border border-grid grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-grid bg-canvas"
+      >
+        <div class="lg:col-span-7 min-w-0">
+          <figure class="cartoon-matting border-0 rounded-none">
+            <div class="cartoon-matting__plate">
+              <a href={`/signals/${leadRoast.slug}`} class="block group">
+                <img
+                  src={leadRoast.mediaR2Key ? `/api/media/${leadRoast.mediaR2Key}` : `/api/media/cartoons/${leadRoast.slug}.jpg`}
+                  alt={`Lead editorial satire artwork accompanying ${leadRoast.title}`}
+                  width="960"
+                  height="540"
+                  fetchpriority="high"
+                  class="w-full aspect-[16/9] object-cover block transition-transform duration-500 group-hover:scale-[1.015]"
+                />
+              </a>
+            </div>
+            <figcaption class="pt-2.5 px-1 flex items-center justify-between gap-3 text-[#18181b]">
+              <span class="font-editorial italic text-base leading-snug">
+                &ldquo;{resolveRoastCaption(leadRoast)}&rdquo;
+              </span>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-[#52525b] shrink-0">
+                PLATE LEAD
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs uppercase tracking-widest text-secondary font-semibold">
+                LEAD PLATE &middot; {leadRoast.kicker}
+              </span>
+              <span class={leadRoast.verdictStamp.includes('SHIPPING') ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                {leadRoast.verdictStamp}
+              </span>
+            </div>
+
+            <h2 class="font-sans font-extrabold text-2xl sm:text-3xl leading-[1.1] tracking-[-0.03em] text-ink">
+              <a href={`/signals/${leadRoast.slug}`} class="hover:text-brand transition-colors">
+                {leadRoast.title}
+              </a>
+            </h2>
+
+            <p class="text-sm sm:text-base text-secondary leading-relaxed">
+              {wordTrim(leadRoast.roastBody, 260)}
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-grid flex flex-wrap items-center justify-between gap-3">
+            <a
+              href={`/signals/${leadRoast.slug}`}
+              class="px-5 py-2.5 rounded-[2px] bg-ink text-canvas font-mono text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              Open Full Teardown &rarr;
+            </a>
+            <span class="font-mono text-xs text-muted">HEAT {leadRoast.xHeatScore}/100</span>
+          </div>
+        </div>
+      </article>
+    )}
+
+    <!-- Collapsed 1px Symmetrical Broadsheet Gallery -->
+    <div class="bento-matrix grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+      {archiveRoasts.map((roast) => {
+        const imgSrc = roast.mediaR2Key ? `/api/media/${roast.mediaR2Key}` : `/api/media/cartoons/${roast.slug}.jpg`;
+        const isShipping = roast.verdictStamp.includes('SHIPPING');
+        return (
+          <article
+            data-signal-card
+            data-verdict={isShipping ? 'shipping' : 'hype'}
+            class="bento-cell eth-update-card flex flex-col justify-between gap-4"
+          >
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-muted">{roast.kicker}</span>
+                <span class="font-mono text-[11px] text-secondary tabular-nums font-medium">HEAT {roast.xHeatScore}/100</span>
+              </div>
+
+              <figure class="cartoon-matting p-2.5">
+                <div class="cartoon-matting__plate">
+                  <a href={`/signals/${roast.slug}`} class="block group">
+                    <img
+                      src={imgSrc}
+                      alt={`Editorial satire artwork accompanying ${roast.title}`}
+                      width="960"
+                      height="540"
+                      loading="lazy"
+                      class="w-full aspect-[16/9] object-cover block transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                  </a>
+                </div>
+                <figcaption class="pt-2 px-1 font-editorial italic text-sm leading-snug text-[#18181b]">
+                  &ldquo;{resolveRoastCaption(roast)}&rdquo;
+                </figcaption>
+              </figure>
+
+              <h2 class="font-sans font-bold text-xl leading-snug tracking-[-0.02em] text-ink">
+                <a href={`/signals/${roast.slug}`} class="hover:text-brand transition-colors">
+                  {roast.title}
+                </a>
+              </h2>
+
+              <p class="text-sm text-secondary leading-relaxed line-clamp-3">{roast.roastBody}</p>
+            </div>
+
+            <div class="pt-3 border-t border-grid flex items-center justify-between gap-2">
+              <span class={isShipping ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                {roast.verdictStamp}
+              </span>
+              <a href={`/signals/${roast.slug}`} class="font-mono text-xs font-semibold text-ink hover:text-brand">
+                Read Issue &rarr;
+              </a>
+            </div>
+          </article>
+        );
+      })}
+
+      {showInlineCtaTile && (
+        <article
+          data-signal-card
+          data-verdict="all-only"
+          class="eth-section-wash p-6 sm:p-7 flex flex-col justify-between gap-5"
+        >
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="eth-pill-coral">Submission &amp; AI Audit</span>
+              <span class="font-mono text-[11px] text-secondary uppercase">LIVE DESK</span>
+            </div>
+
+            <h2 class="font-sans font-extrabold text-2xl sm:text-3xl leading-[1.1] tracking-[-0.03em] text-ink">
+              Pitch a narrative or audit any project with Max Block.
+            </h2>
+
+            <p class="text-sm text-secondary leading-relaxed">
+              Spotted circular AI tokenomics, vaporware benchmarks, or suspicious treasury claims on X? Run an instant Max Block dissection or send leads to our satire desk.
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-grid/70 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              data-open-research=""
+              class="px-5 py-2.5 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer transition-all"
+            >
+              Audit Any Project &rarr;
+            </button>
+            <a href="mailto:ecosystem@blocking.net" class="font-mono text-xs text-secondary hover:text-ink underline underline-offset-2">
+              Tip Desk
+            </a>
+          </div>
+        </article>
+      )}
+    </div>
+
+    {!showInlineCtaTile && (
+      <div class="border border-grid bg-elevated/35 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div class="space-y-1.5 max-w-2xl">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-brand-ink font-semibold block">
+            MAX BLOCK AUDIT DESK
+          </span>
+          <h2 class="font-sans font-bold text-xl sm:text-2xl tracking-[-0.02em] text-ink">
+            Spotted circular tokenomics or single-region cloud hype? Audit it live.
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            data-open-research=""
+            class="px-5 py-2.5 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer transition-all"
+          >
+            Run Max Block Audit &rarr;
+          </button>
+          <a href="/agent/" class="px-4 py-2.5 rounded-[2px] border border-control font-mono text-xs text-ink hover:border-ink">
+            AI Agent Service &rarr;
+          </a>
+        </div>
+      </div>
+    )}
+  </section>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-signal-filter]'));
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-signal-card]'));
+      if (!buttons.length) return;
+
+      for (const btn of buttons) {
+        if (btn.dataset.wired) continue;
+        btn.dataset.wired = 'true';
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.signalFilter || 'all';
+          for (const b of buttons) {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'px-4 py-1.5 rounded-[2px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer transition-colors'
+              : 'px-4 py-1.5 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors';
+          }
+          for (const c of cards) {
+            const v = c.dataset.verdict;
+            c.style.display = mode === 'all' || mode === v ? '' : 'none';
+          }
+        });
+      }
+    });
+  </script>
+</BaseLayout>

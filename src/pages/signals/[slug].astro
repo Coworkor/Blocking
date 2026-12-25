@@ -1,0 +1,335 @@
+---
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getRoastBySlug, listRoastSignals } from '../../server/db/client';
+import { ORG_ENTITY, buildBreadcrumbList } from '../../lib/seo';
+import { buildXIntentUrl } from '../../lib/share';
+import { resolveRoastCaption } from '../../lib/roast-caption';
+import { renderNotFoundResponse } from '../../lib/not-found';
+import { isSafeHttpsUrl } from '../../server/security/crypto';
+
+const LEGACY_SIGNAL_REDIRECTS: Record<string, string> = {
+  'depin-gpu-farm-ohio-mac-minis': '/signals/depin-registered-gpus-vs-infiniband-wall',
+  'zk-toaster-l3-seed-round': '/signals/zkml-70b-real-time-proof-theater',
+};
+
+const { slug } = Astro.params;
+if (slug && slug in LEGACY_SIGNAL_REDIRECTS) {
+  return Astro.redirect(LEGACY_SIGNAL_REDIRECTS[slug], 301);
+}
+
+const runtimeEnv = env as { DB?: D1Database; ASSETS?: Fetcher };
+const db = runtimeEnv.DB;
+const roast = db && slug ? await getRoastBySlug(db, slug, false) : null;
+
+if (!roast) {
+  return await renderNotFoundResponse(Astro.request.url, runtimeEnv.ASSETS);
+}
+
+const moreRoasts = db ? (await listRoastSignals(db, 4)).filter((r) => r.slug !== roast.slug).slice(0, 3) : [];
+const imgPath = roast.mediaR2Key ? `/api/media/${roast.mediaR2Key}` : `/api/media/cartoons/${roast.slug}.jpg`;
+const isShipping = roast.verdictStamp.includes('SHIPPING');
+const canonicalUrl = `https://blocking.net/signals/${roast.slug}`;
+const caption = resolveRoastCaption(roast);
+const xShareUrl = buildXIntentUrl({
+  kind: 'roast',
+  title: roast.title,
+  hook: caption,
+  url: canonicalUrl,
+});
+
+const ogUrl = roast.mediaR2Key
+  ? `https://blocking.net/api/media/${roast.mediaR2Key}`
+  : `https://blocking.net/api/og?title=${encodeURIComponent(roast.title)}&kicker=${encodeURIComponent(roast.kicker)}&stamp=${encodeURIComponent(roast.verdictStamp)}`;
+
+const safeSources = roast.sourceXUrls.filter(isSafeHttpsUrl);
+const factCheckPrompt = isShipping
+  ? `Summarize why "${roast.title}" actually works in production and what adoption hurdles remain.`
+  : `Fact-check "${roast.title}" and list 3 concrete red flags or mechanics readers should verify.`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'NewsArticle',
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+      headline: roast.title.slice(0, 110),
+      description: roast.roastBody.slice(0, 160),
+      articleSection: 'Daily Roasts',
+      datePublished: roast.publishedAt,
+      dateModified: roast.publishedAt,
+      image: [ogUrl],
+      author: { '@type': 'Organization', name: 'BLOCKING Editorial Desk' },
+      publisher: ORG_ENTITY,
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Daily Roast & Signals', url: 'https://blocking.net/signals' },
+      { name: roast.title, url: canonicalUrl },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title={`${roast.title} | BLOCKING`}
+  description={roast.roastBody.slice(0, 155)}
+  ogImage={ogUrl}
+  ogType="article"
+  canonical={canonicalUrl}
+  jsonLd={jsonLd}
+  agentContext={{
+    title: roast.title,
+    url: canonicalUrl,
+    excerpt: `${roast.kicker}\nVerdict: ${roast.verdictStamp}\n\n${roast.roastBody}`,
+    kind: 'daily-roast',
+    quip: `Verdict: ${roast.verdictStamp}`,
+  }}
+>
+  <div class="px-5 sm:px-10 py-10 space-y-12">
+    <article class="max-w-4xl mx-auto space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-grid">
+        <div class="flex items-center gap-3">
+          <a href="/signals" class="font-mono text-xs text-secondary hover:text-ink">&larr; All Roasts</a>
+          <span class="text-grid">/</span>
+          <span class="font-mono text-xs uppercase tracking-widest text-indigo-ink font-semibold">
+            {roast.kicker}
+          </span>
+        </div>
+        <span class={isShipping ? 'eth-pill-teal' : 'eth-pill-coral'}>
+          {roast.verdictStamp}
+        </span>
+      </div>
+
+      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+        {roast.title}
+      </h1>
+
+      <div class="flex flex-wrap items-center gap-4 font-mono text-xs text-muted">
+        <span>By BLOCKING Editorial Desk &amp; Max Block</span>
+        <span>&middot;</span>
+        <span>X Heat Index: <strong class="text-ink">{roast.xHeatScore}/100</strong></span>
+        <span>&middot;</span>
+        <time datetime={roast.publishedAt}>{roast.publishedAt.slice(0, 10)}</time>
+      </div>
+
+      <figure class="cartoon-matting">
+        <div class="cartoon-matting__plate">
+          <img
+            id="roast-cartoon-img"
+            src={imgPath}
+            alt={`Editorial satire artwork accompanying ${roast.title}`}
+            width="960"
+            height="540"
+            fetchpriority="high"
+            class="w-full aspect-[16/9] object-cover block"
+          />
+        </div>
+        <figcaption class="pt-3.5 pb-1.5 px-2 font-editorial italic text-lg sm:text-xl leading-snug text-[#111215] text-center max-w-2xl mx-auto">
+          &ldquo;{caption}&rdquo;
+        </figcaption>
+        <div class="pt-2.5 mt-2 border-t border-black/10 px-1 font-mono text-[11px] text-[#52525b] flex flex-wrap items-center justify-between gap-2">
+          <span>ARCHIVAL PRINT STAMP: {roast.verdictStamp}</span>
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              data-download-captioned-card=""
+              data-card-slug={roast.slug}
+              data-card-caption={caption}
+              data-card-stamp={roast.verdictStamp}
+              class="inline-flex items-center min-h-[28px] px-2 text-[#111215] font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111215] cursor-pointer"
+            >
+              Download Captioned Card PNG &darr;
+            </button>
+            <a
+              href={imgPath}
+              download={`${roast.slug}.jpg`}
+              class="inline-flex items-center min-h-[28px] px-1 text-[#5b21b6] font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b21b6]"
+            >
+              Raw JPG &darr;
+            </a>
+          </div>
+        </div>
+      </figure>
+
+      <div class="editorial-prose text-lg leading-relaxed">
+        <p>{roast.roastBody}</p>
+      </div>
+
+      {safeSources.length > 0 && (
+        <div class="py-4 border-y border-grid space-y-2">
+          <p class="font-mono text-xs uppercase tracking-wider text-muted font-semibold">
+            Related X Search Queries
+          </p>
+          <ul class="flex flex-wrap gap-4">
+            {safeSources.map((url, idx) => (
+              <li>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono text-xs text-indigo-ink hover:underline"
+                >
+                  Explore X Topic #{idx + 1} &nearr;
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div class="pt-5 border-t border-grid flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <a
+            href={xShareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center min-h-[42px] px-5 py-2 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 transition-all"
+          >
+            Share on X &nearr;
+          </a>
+          <button
+            type="button"
+            data-ask-max={factCheckPrompt}
+            class="inline-flex items-center min-h-[42px] px-5 py-2 rounded-[2px] border border-control font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+          >
+            {isShipping ? 'Ask Max Block for Breakdown' : 'Ask Max Block for Fact-Check'}
+          </button>
+        </div>
+        <a href="https://t.me/blocking_net" target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-eth-cyan hover:underline">
+          Discuss in Telegram @blocking_net &rarr;
+        </a>
+      </div>
+    </article>
+
+    {moreRoasts.length > 0 && (
+      <section class="max-w-4xl mx-auto space-y-4 pt-6 border-t border-grid">
+        <h2 class="font-mono text-xs uppercase tracking-widest text-muted font-semibold">
+          More From The Roast Desk
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 border border-grid divide-y md:divide-y-0 md:divide-x divide-grid bg-canvas">
+          {moreRoasts.map((item) => (
+            <a href={`/signals/${item.slug}`} class="eth-card p-5 space-y-2.5 block">
+              <span class={item.verdictStamp.includes('SHIPPING') ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                {item.verdictStamp}
+              </span>
+              <h3 class="font-sans font-bold text-lg text-ink leading-snug">{item.title}</h3>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const btn = document.querySelector<HTMLButtonElement>('[data-download-captioned-card]');
+      const img = document.getElementById('roast-cartoon-img') as HTMLImageElement | null;
+      if (!btn || !img || btn.dataset.wired) return;
+      btn.dataset.wired = 'true';
+
+      btn.addEventListener('click', async () => {
+        const slug = btn.dataset.cardSlug || 'blocking-cartoon';
+        const captionText = `“${btn.dataset.cardCaption || ''}”`;
+        const stamp = btn.dataset.cardStamp || 'DAILY ROAST';
+        const origLabel = btn.textContent || 'Download Captioned Card PNG ↓';
+        btn.disabled = true;
+        btn.textContent = 'Rendering Card…';
+
+        try {
+          if (!img.complete) {
+            await new Promise<void>((resolve, reject) => {
+              img.addEventListener('load', () => resolve(), { once: true });
+              img.addEventListener('error', () => reject(new Error('Image load failed')), { once: true });
+            });
+          }
+
+          const W = 1344;
+          const pad = 44;
+          const plateW = W - pad * 2;
+          const plateH = Math.round((plateW * 9) / 16);
+
+          const serifFont = 'italic 30px Newsreader, Georgia, "Times New Roman", serif';
+          if (document.fonts?.ready) await document.fonts.ready.catch(() => {});
+
+          const probe = document.createElement('canvas');
+          const pctx = probe.getContext('2d');
+          if (!pctx) throw new Error('2D canvas unavailable');
+          pctx.font = serifFont;
+
+          const words = captionText.split(/\s+/);
+          const lines: string[] = [];
+          let current = '';
+          for (const w of words) {
+            const next = current ? `${current} ${w}` : w;
+            if (pctx.measureText(next).width > plateW - 40 && current) {
+              lines.push(current);
+              current = w;
+            } else {
+              current = next;
+            }
+          }
+          if (current) lines.push(current);
+
+          const captionBlockH = lines.length * 40 + 62;
+          const H = pad + plateH + captionBlockH + pad;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('2D canvas unavailable');
+
+          ctx.fillStyle = '#FAF8F5';
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = '#111215';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(18, 18, W - 36, H - 36);
+
+          ctx.drawImage(img, pad, pad, plateW, plateH);
+          ctx.strokeStyle = 'rgba(17, 18, 21, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(pad, pad, plateW, plateH);
+
+          ctx.fillStyle = '#111215';
+          ctx.font = serifFont;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          lines.forEach((line, idx) => {
+            ctx.fillText(line, W / 2, pad + plateH + 22 + idx * 40);
+          });
+
+          ctx.fillStyle = '#52525b';
+          ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`BLOCKING.NET · ${stamp}`, pad, H - pad - 12);
+          ctx.textAlign = 'right';
+          ctx.fillText('blocking.net/signals', W - pad, H - pad - 12);
+
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('PNG export failed');
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `blocking-${slug}-captioned.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+          btn.textContent = 'Export Failed — Use Raw JPG';
+          setTimeout(() => {
+            btn.textContent = origLabel;
+            btn.disabled = false;
+          }, 2200);
+          return;
+        }
+
+        btn.textContent = origLabel;
+        btn.disabled = false;
+      });
+    });
+  </script>
+</BaseLayout>

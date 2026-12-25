@@ -1,0 +1,181 @@
+@layer theme {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-editorial: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+
+    --text-hero: clamp(2.65rem, 1.8rem + 3.4vw, 4.4rem);
+    --text-article-hero: clamp(2.1rem, 1.35rem + 2.4vw, 3.25rem);
+    --text-h2: clamp(1.85rem, 1.35rem + 1.8vw, 2.85rem);
+    --text-h3: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem);
+
+    --ease-out-fallback: cubic-bezier(0.22, 1, 0.36, 1);
+
+    color-scheme: light dark;
+
+    /* 90% Swiss Neutral Light Canvas (ethereum.org crisp #ffffff) */
+    --surface-canvas: #ffffff;
+    --surface-elevated: #fafafa;
+    --surface-card: #ffffff;
+    --surface-sunken: #f0f0f3;
+    --surface-stage: #111114;
+    --surface-island: #0d0d10;
+    --surface-mat: #f4f1ea;
+
+    --ink-primary: #09090b;
+    --ink-secondary: #27272a;
+    --ink-muted: #52525b;
+
+    --border-grid: #e4e4e7;
+    --border-rail: #e4e4e7;
+    --border-control: #a1a1aa;
+
+    /* Disciplined Accents: Sanity #FF4D00 + ETH #6D28D9 */
+    --accent-brand: #ff4d00;
+    --accent-brand-ink: #c2410c;
+    --accent-vermilion: #ff4d00;
+    --accent-vermilion-ink: #c2410c;
+    --accent-indigo: #6d28d9;
+    --accent-indigo-bright: #7c3aed;
+    --accent-indigo-ink: #5b21b6;
+    --accent-eth-cyan: #0369a1;
+    --accent-pulse: #7c3aed;
+    --focus-ring: #6d28d9;
+
+    --dot-color: rgba(9, 9, 11, 0.14);
+    --dash-grid-color: rgba(9, 9, 11, 0.045);
+    --wash-eth-hero: radial-gradient(
+      ellipse 70% 50% at 50% 0%,
+      rgba(124, 58, 237, 0.09) 0%,
+      rgba(255, 77, 0, 0.03) 50%,
+      transparent 100%
+    );
+    --wash-eth-section: linear-gradient(
+      180deg,
+      rgba(124, 58, 237, 0.10) 0%,
+      rgba(124, 58, 237, 0.02) 72%,
+      transparent 100%
+    );
+
+    --scrollbar-track: #f4f4f5;
+    --scrollbar-thumb: #a1a1aa;
+
+    accent-color: var(--accent-indigo);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    --tint-indigo-soft: color-mix(in oklab, var(--accent-indigo) 12%, transparent);
+    --tint-vermilion-soft: color-mix(in oklab, var(--accent-brand) 10%, transparent);
+    --tint-cyan-soft: color-mix(in oklab, var(--accent-eth-cyan) 12%, transparent);
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-canvas: #09090b;
+      --surface-elevated: #111114;
+      --surface-card: #121216;
+      --surface-sunken: #1c1c22;
+      --surface-stage: #141418;
+      --surface-mat: #ebe6da;
+
+      --ink-primary: #fafafa;
+      --ink-secondary: #e4e4e7;
+      --ink-muted: #a1a1aa;
+
+      --border-grid: #27272a;
+      --border-rail: #27272a;
+      --border-control: #52525b;
+
+      --accent-brand-ink: #ff7a45;
+      --accent-vermilion-ink: #ff7a45;
+      --accent-indigo: #7c3aed;
+      --accent-indigo-bright: #a78bfa;
+      --accent-indigo-ink: #c4b5fd;
+      --accent-eth-cyan: #38bdf8;
+      --accent-pulse: #38bdf8;
+      --focus-ring: #a78bfa;
+
+      --dot-color: rgba(255, 255, 255, 0.22);
+      --dash-grid-color: rgba(255, 255, 255, 0.045);
+      --wash-eth-hero: radial-gradient(
+        ellipse 72% 52% at 50% 0%,
+        rgba(124, 58, 237, 0.20),
+        rgba(255, 77, 0, 0.05) 55%,
+        transparent 100%
+      );
+      --wash-eth-section: linear-gradient(
+        180deg,
+        rgba(124, 58, 237, 0.17) 0%,
+        rgba(17, 17, 20, 0.55) 82%,
+        transparent 100%
+      );
+
+      --scrollbar-track: #141417;
+      --scrollbar-thumb: #52525b;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-canvas: #09090b;
+    --surface-elevated: #111114;
+    --surface-card: #121216;
+    --surface-sunken: #1c1c22;
+    --surface-stage: #141418;
+    --surface-mat: #ebe6da;
+
+    --ink-primary: #fafafa;
+    --ink-secondary: #e4e4e7;
+    --ink-muted: #a1a1aa;
+
+    --border-grid: #27272a;
+    --border-rail: #27272a;
+    --border-control: #52525b;
+
+    --accent-brand-ink: #ff7a45;
+    --accent-vermilion-ink: #ff7a45;
+    --accent-indigo: #7c3aed;
+    --accent-indigo-bright: #a78bfa;
+    --accent-indigo-ink: #c4b5fd;
+    --accent-eth-cyan: #38bdf8;
+    --accent-pulse: #38bdf8;
+    --focus-ring: #a78bfa;
+
+    --dot-color: rgba(255, 255, 255, 0.22);
+    --dash-grid-color: rgba(255, 255, 255, 0.045);
+    --wash-eth-hero: radial-gradient(
+      ellipse 72% 52% at 50% 0%,
+      rgba(124, 58, 237, 0.20),
+      rgba(255, 77, 0, 0.05) 55%,
+      transparent 100%
+    );
+    --wash-eth-section: linear-gradient(
+      180deg,
+      rgba(124, 58, 237, 0.17) 0%,
+      rgba(17, 17, 20, 0.55) 82%,
+      transparent 100%
+    );
+
+    --scrollbar-track: #141417;
+    --scrollbar-thumb: #52525b;
+  }
+
+  @media (forced-colors: active) {
+    :root {
+      --surface-canvas: Canvas;
+      --surface-elevated: Canvas;
+      --surface-card: Canvas;
+      --surface-sunken: Canvas;
+      --ink-primary: CanvasText;
+      --ink-muted: GrayText;
+      --border-grid: CanvasText;
+      --border-control: ButtonBorder;
+      --accent-indigo-ink: LinkText;
+      --focus-ring: Highlight;
+    }
+  }
+}

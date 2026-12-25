@@ -1,0 +1,264 @@
+---
+export const prerender = false;
+
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Editorial Studio | BLOCKING Admin" noindex={true}>
+  <div class="px-5 sm:px-10 py-10">
+    <section class="max-w-5xl mx-auto border border-grid p-6 sm:p-8 space-y-6">
+    <header class="pb-4 border-b border-grid flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="font-mono text-xs uppercase tracking-widest text-vermilion-ink font-semibold">
+          Internal Operations
+        </span>
+        <h1 class="font-serif text-4xl text-ink mt-1">BLOCKING Editorial Studio</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="admin-auth-badge" class="font-mono text-xs px-2.5 py-1 border border-grid bg-canvas text-muted">
+          Checking session...
+        </span>
+        <button
+          type="button"
+          id="admin-logout-btn"
+          class="hidden font-mono text-xs px-2.5 py-1 border border-control hover:bg-sunken cursor-pointer"
+        >
+          Log out
+        </button>
+      </div>
+    </header>
+
+    <div id="admin-login-box" class="max-w-md space-y-3 p-5 border border-grid bg-canvas">
+      <h2 class="font-serif text-2xl text-ink">Sign in with Admin Token</h2>
+      <p class="text-xs text-muted">
+        Enter your `ADMIN_ACCESS_TOKEN` to access live Roast + Cartoon generation, Telegram broadcast, and subscriber telemetry.
+      </p>
+      <form id="admin-login-form" class="space-y-2.5">
+        <label for="admin-token-input" class="visually-hidden">Admin Token</label>
+        <input
+          id="admin-token-input"
+          type="password"
+          required
+          placeholder="Admin Access Token"
+          class="w-full min-h-[42px] px-3 border border-control bg-elevated text-sm text-ink outline-none focus:border-indigo"
+        />
+        <button
+          type="submit"
+          class="w-full min-h-[42px] bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer"
+        >
+          Unlock Studio
+        </button>
+      </form>
+      <p id="admin-login-err" class="font-mono text-xs text-vermilion-ink" />
+    </div>
+
+    <div id="admin-workspace" class="hidden space-y-8">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="admin-kpi-grid" />
+
+      <div class="p-5 border border-grid bg-canvas space-y-4">
+        <h2 class="font-serif text-2xl text-ink">1-Click Daily Roast &amp; Cartoon Generator</h2>
+        <form id="roast-gen-form" class="flex flex-col sm:flex-row gap-2">
+          <label for="roast-topic-input" class="visually-hidden">Roast Topic</label>
+          <input
+            id="roast-topic-input"
+            type="text"
+            required
+            placeholder="Topic or X drama (e.g. Another $50M L2 for AI agents with 3 TPS)"
+            class="flex-1 min-h-[42px] px-3 border border-control bg-elevated text-sm text-ink outline-none"
+          />
+          <button
+            type="submit"
+            class="px-5 min-h-[42px] bg-vermilion text-white font-mono text-xs font-bold cursor-pointer shrink-0"
+          >
+            Generate Draft + Cartoon
+          </button>
+        </form>
+        <div id="roast-gen-status" class="font-mono text-xs text-eth-cyan" />
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-serif text-2xl text-ink">Roast Issues Queue</h2>
+          <button
+            type="button"
+            id="seed-cartoons-btn"
+            class="px-3 py-1.5 border border-control font-mono text-xs hover:bg-sunken cursor-pointer"
+          >
+            Generate Missing R2 Cartoons (Batch of 2)
+          </button>
+        </div>
+        <div id="admin-roasts-list" class="divide-y divide-grid border border-grid bg-canvas" />
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const loginBox = document.getElementById('admin-login-box');
+      const workspace = document.getElementById('admin-workspace');
+      const badge = document.getElementById('admin-auth-badge');
+      const logoutBtn = document.getElementById('admin-logout-btn');
+      const loginForm = document.getElementById('admin-login-form') as HTMLFormElement | null;
+      const tokenInput = document.getElementById('admin-token-input') as HTMLInputElement | null;
+      const loginErr = document.getElementById('admin-login-err');
+      const kpiGrid = document.getElementById('admin-kpi-grid');
+      const roastsList = document.getElementById('admin-roasts-list');
+      const genForm = document.getElementById('roast-gen-form') as HTMLFormElement | null;
+      const topicInput = document.getElementById('roast-topic-input') as HTMLInputElement | null;
+      const genStatus = document.getElementById('roast-gen-status');
+      const seedBtn = document.getElementById('seed-cartoons-btn');
+
+      async function loadStats() {
+        const res = await fetch('/api/admin/stats', { credentials: 'include' });
+        if (!res.ok) {
+          loginBox?.classList.remove('hidden');
+          workspace?.classList.add('hidden');
+          logoutBtn?.classList.add('hidden');
+          if (badge) badge.textContent = 'Locked';
+          return;
+        }
+        const data = (await res.json()) as {
+          counts: { roasts: number; briefs: number; subscribers: number; users: number };
+          providers: Record<string, boolean>;
+          roasts: Array<{ slug: string; title: string; status: string; verdictStamp: string; mediaR2Key: string | null }>;
+        };
+        loginBox?.classList.add('hidden');
+        workspace?.classList.remove('hidden');
+        logoutBtn?.classList.remove('hidden');
+        if (badge) {
+          badge.textContent = data.providers.xaiGrok || data.providers.openai
+            ? 'Authenticated · Flagship APIs Active'
+            : 'Authenticated · Workers AI Baseline';
+        }
+
+        if (kpiGrid) {
+          kpiGrid.textContent = '';
+          const items = [
+            ['Roast Issues', data.counts.roasts],
+            ['Public Briefs', data.counts.briefs],
+            ['Subscribers', data.counts.subscribers],
+            ['Unlocked Users', data.counts.users],
+          ];
+          for (const [label, val] of items) {
+            const card = document.createElement('div');
+            card.className = 'p-3.5 border border-grid bg-canvas';
+            const l = document.createElement('p');
+            l.className = 'font-mono text-[10px] uppercase text-muted';
+            l.textContent = String(label);
+            const v = document.createElement('p');
+            v.className = 'font-mono text-2xl font-bold text-ink mt-1';
+            v.textContent = String(val);
+            card.appendChild(l);
+            card.appendChild(v);
+            kpiGrid.appendChild(card);
+          }
+        }
+
+        if (roastsList) {
+          roastsList.textContent = '';
+          for (const r of data.roasts) {
+            const row = document.createElement('div');
+            row.className = 'p-3.5 flex flex-wrap items-center justify-between gap-3';
+            const left = document.createElement('div');
+            left.className = 'space-y-0.5';
+            const title = document.createElement('p');
+            title.className = 'font-medium text-sm text-ink';
+            title.textContent = r.title;
+            const meta = document.createElement('p');
+            meta.className = 'font-mono text-[11px] text-muted';
+            meta.textContent = `${r.status.toUpperCase()} · ${r.verdictStamp} · R2: ${r.mediaR2Key || 'pending'}`;
+            left.appendChild(title);
+            left.appendChild(meta);
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-2';
+            const view = document.createElement('a');
+            view.href = `/signals/${r.slug}`;
+            view.className = 'font-mono text-xs text-indigo-ink hover:underline';
+            view.textContent = 'View';
+            actions.appendChild(view);
+
+            if (r.status !== 'published') {
+              const pub = document.createElement('button');
+              pub.type = 'button';
+              pub.className = 'px-2.5 py-1 bg-ink text-canvas font-mono text-xs cursor-pointer';
+              pub.textContent = 'Publish & Broadcast';
+              pub.onclick = async () => {
+                await fetch('/api/admin/roast/publish', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
+                  body: JSON.stringify({ slug: r.slug, broadcastTelegram: true }),
+                });
+                void loadStats();
+              };
+              actions.appendChild(pub);
+            }
+            row.appendChild(left);
+            row.appendChild(actions);
+            roastsList.appendChild(row);
+          }
+        }
+      }
+
+      loginForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!tokenInput?.value) return;
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ token: tokenInput.value }),
+        });
+        if (!res.ok) {
+          if (loginErr) loginErr.textContent = 'Invalid admin token.';
+          return;
+        }
+        if (loginErr) loginErr.textContent = '';
+        void loadStats();
+      });
+
+      logoutBtn?.addEventListener('click', async () => {
+        await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
+        void loadStats();
+      });
+
+      genForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!topicInput?.value) return;
+        if (genStatus) genStatus.textContent = 'Generating satire copy + Flux cartoon into R2...';
+        const res = await fetch('/api/admin/roast/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ topic: topicInput.value, generateImage: true, publishImmediately: false }),
+        });
+        const data = (await res.json()) as { ok: boolean; roast?: { slug: string }; error?: string };
+        if (genStatus) {
+          genStatus.textContent = data.ok
+            ? `Draft created: /signals/${data.roast?.slug}`
+            : data.error || 'Generation failed.';
+        }
+        void loadStats();
+      });
+
+      seedBtn?.addEventListener('click', async () => {
+        if (genStatus) genStatus.textContent = 'Generating missing R2 cartoons via Workers AI Flux...';
+        const res = await fetch('/api/admin/seed-cartoons', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ limit: 2 }),
+        });
+        const data = (await res.json()) as { ok: boolean; generated?: unknown[] };
+        if (genStatus) {
+          genStatus.textContent = data.ok ? `Generated ${data.generated?.length || 0} R2 cartoons.` : 'Batch error.';
+        }
+        void loadStats();
+      });
+
+      void loadStats();
+    });
+  </script>
+</BaseLayout>

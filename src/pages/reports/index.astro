@@ -1,0 +1,181 @@
+---
+export const prerender = true;
+
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildBreadcrumbList } from '../../lib/seo';
+
+const reports = (await getCollection('reports')).sort((a, b) => {
+  const dateCmp = b.data.publishedAt.localeCompare(a.data.publishedAt);
+  if (dateCmp !== 0) return dateCmp;
+  return a.id === 'post-quantum-cryptography-reality-check' ? -1 : b.id === 'post-quantum-cryptography-reality-check' ? 1 : a.id.localeCompare(b.id);
+});
+const flagship = reports[0];
+const archiveReports = reports.slice(1);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': 'https://blocking.net/reports/#collection',
+      name: 'BLOCKING Deep Dive Reports',
+      url: 'https://blocking.net/reports/',
+      description:
+        'Institutional AI x Blockchain research monographs covering agent custody, tokenomics, DePIN GPU economics, intent solvers, and HTTP 402.',
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Deep Dive Reports', url: 'https://blocking.net/reports/' },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title="Deep Dive Reports | BLOCKING"
+  description="Institutional-grade research reports dissecting on-chain AI agent custody, tokenomics, DePIN GPU economics, ZK-ML vs. TEEs, ERC-7683 intent solvers, and HTTP 402."
+  canonical="https://blocking.net/reports/"
+  jsonLd={jsonLd}
+  agentContext={{
+    title: 'BLOCKING Deep Dive Reports',
+    url: 'https://blocking.net/reports/',
+    excerpt: reports.map((r) => `${r.data.title}: ${r.data.subtitle}`).join('\n'),
+    kind: 'reports-index',
+    quip: `${reports.length} flagship research papers on AI x crypto infrastructure.`,
+  }}
+>
+  <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+      <div class="lg:col-span-8 space-y-3">
+        <span class="eth-pill-purple">
+          Institutional Research &middot; {reports.length} Monographs
+        </span>
+        <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
+          Deep Dive Reports
+        </h1>
+        <p class="text-base text-secondary max-w-2xl leading-relaxed">
+          Evidence-backed architecture teardowns and unit-economics audits. Tap underlined glossary terms inside any report for inline definitions, or consult Max Block.
+        </p>
+      </div>
+
+      <div class="lg:col-span-4 grid grid-cols-2 border border-grid divide-x divide-grid bg-canvas font-mono">
+        <div class="p-4">
+          <span class="text-[10px] uppercase tracking-wider text-muted block">Research Monographs</span>
+          <span class="font-sans text-2xl font-bold text-ink mt-1 block">{reports.length}</span>
+        </div>
+        <div class="p-4">
+          <span class="text-[10px] uppercase tracking-wider text-muted block">Verified As Of</span>
+          <span class="font-sans text-2xl font-bold text-eth-cyan mt-1 block">Dec 22</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="p-5 sm:p-10 space-y-10">
+    {flagship && (
+      <article class="eth-feature-gradient p-7 sm:p-10 flex flex-col justify-between gap-6">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-white/90">
+            <span class="px-2.5 py-0.5 rounded-[2px] bg-white/15 font-semibold uppercase">
+              Featured Monograph &middot; {flagship.data.category}
+            </span>
+            <span>{flagship.data.readingTime}</span>
+            <span>&middot;</span>
+            <time datetime={flagship.data.publishedAt}>{flagship.data.publishedAt}</time>
+          </div>
+          <h2 class="font-sans font-extrabold text-3xl sm:text-4xl tracking-[-0.03em] text-white">
+            <a href={`/reports/${flagship.id}/`} class="hover:underline underline-offset-4">
+              {flagship.data.title}
+            </a>
+          </h2>
+          <p class="text-base text-white/85 max-w-3xl leading-relaxed">{flagship.data.subtitle}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/20">
+          <div class="flex flex-wrap gap-6">
+            {flagship.data.metrics.slice(0, 3).map((m) => (
+              <div>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-white/75 block">{m.label}</span>
+                <span class="font-sans text-2xl font-bold tabular-nums text-white">{m.value}</span>
+              </div>
+            ))}
+          </div>
+          <a
+            href={`/reports/${flagship.id}/`}
+            class="px-5 py-2.5 rounded-[2px] bg-white text-[#4c1d95] font-sans text-sm font-semibold hover:bg-white/90 transition-colors"
+          >
+            Read Flagship Report &rarr;
+          </a>
+        </div>
+      </article>
+    )}
+
+    <!-- Collapsed 1px Symmetrical Archive Matrix (7 Archive Reports + 1 Custom CTA = 8 Cells) -->
+    <div class="bento-matrix grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+      {archiveReports.map((report) => (
+        <article class="bento-cell p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="eth-pill-purple">{report.data.category}</span>
+              <span class="font-mono text-xs text-muted">{report.data.readingTime}</span>
+            </div>
+
+            <h2 class="font-sans font-bold text-2xl leading-tight tracking-[-0.025em] text-ink">
+              <a href={`/reports/${report.id}/`} class="hover:text-indigo-ink transition-colors">
+                {report.data.title}
+              </a>
+            </h2>
+
+            <p class="text-sm text-secondary leading-relaxed">{report.data.subtitle}</p>
+
+            <div class="grid grid-cols-2 border-y border-grid divide-x divide-grid">
+              {report.data.metrics.slice(0, 2).map((m) => (
+                <div class="py-3 px-2 first:ps-0 last:pe-0">
+                  <p class="font-mono text-[11px] uppercase text-muted">{m.label}</p>
+                  <p class="font-sans text-xl font-bold text-ink tabular-nums mt-0.5">{m.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-grid flex items-center justify-between">
+            <a
+              href={`/reports/${report.id}/`}
+              class="px-4 py-2 rounded-[2px] bg-ink text-canvas font-mono text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              Read Report &rarr;
+            </a>
+            <time class="font-mono text-xs text-muted" datetime={report.data.publishedAt}>
+              {report.data.publishedAt}
+            </time>
+          </div>
+        </article>
+      ))}
+
+      <article class="bento-cell eth-section-wash p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="space-y-4">
+          <span class="eth-pill-teal">On-Demand Synthesis</span>
+          <h2 class="font-sans font-bold text-2xl sm:text-3xl leading-tight tracking-[-0.025em] text-ink">
+            Need diligence on a specific AI &times; Web3 protocol?
+          </h2>
+          <p class="text-sm text-secondary leading-relaxed">
+            Launch Max Block to run live CoinGecko &amp; DeFiLlama telemetry checks and generate a shareable due diligence brief in seconds.
+          </p>
+        </div>
+        <div class="pt-4 border-t border-grid/70 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            data-open-research=""
+            class="px-5 py-2.5 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold cursor-pointer transition-colors"
+          >
+            Run Custom Deep Research &rarr;
+          </button>
+          <a href="/briefs" class="font-mono text-xs text-indigo-ink hover:underline font-medium">
+            Browse Public Briefs
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

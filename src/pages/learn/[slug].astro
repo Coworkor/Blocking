@@ -1,0 +1,124 @@
+---
+export const prerender = true;
+
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { GLOSSARY_TERMS } from '../../data/glossary';
+import { ORG_ENTITY, buildBreadcrumbList, buildDefinedTermRefs } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const guides = await getCollection('learn');
+  return guides.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry, allGuides: guides },
+  }));
+}
+
+const { entry, allGuides } = Astro.props;
+const { Content } = await render(entry);
+const nextGuide = allGuides.find(
+  (g) => g.data.track === entry.data.track && g.data.stepOrder === entry.data.stepOrder + 1
+);
+
+const canonicalUrl = `https://blocking.net/learn/${entry.id}/`;
+const ogUrl = `https://blocking.net/api/og?title=${encodeURIComponent(entry.data.title)}&kicker=${encodeURIComponent(`LEARN HUB · ${entry.data.track.toUpperCase()}`)}&stamp=${encodeURIComponent(entry.data.duration)}`;
+
+const citedTermIds = Array.from(
+  new Set(Array.from(entry.body?.matchAll(/<Term\s+id=["']([^"']+)["']/g) ?? []).map((m) => m[1]))
+);
+const aboutTerms = buildDefinedTermRefs(citedTermIds, GLOSSARY_TERMS);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'TechArticle',
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+      headline: entry.data.title.slice(0, 110),
+      description: entry.data.summary,
+      articleSection: `Learn Hub (${entry.data.track})`,
+      proficiencyLevel:
+        entry.data.track === 'beginner' ? 'Beginner' : entry.data.track === 'builder' ? 'Intermediate' : 'Expert',
+      datePublished: entry.data.publishedAt ?? '2026-12-16',
+      dateModified: entry.data.publishedAt ?? '2026-12-16',
+      image: [ogUrl],
+      ...(aboutTerms.length ? { about: aboutTerms } : {}),
+      publisher: ORG_ENTITY,
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Learn Hub', url: 'https://blocking.net/learn/' },
+      { name: entry.data.title, url: canonicalUrl },
+    ]),
+  ],
+};
+---
+
+<BaseLayout
+  title={`${entry.data.title} | BLOCKING Learn`}
+  description={entry.data.summary}
+  ogImage={ogUrl}
+  ogType="article"
+  canonical={canonicalUrl}
+  jsonLd={jsonLd}
+  agentContext={{
+    title: entry.data.title,
+    url: canonicalUrl,
+    excerpt: `${entry.data.title}\n${entry.data.summary}`,
+    kind: 'learn-guide',
+    quip: `Track: ${entry.data.track} · ${entry.data.duration}`,
+  }}
+>
+  <div class="px-5 sm:px-10 py-10">
+    <article class="max-w-3xl mx-auto space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-grid font-mono text-xs">
+        <a href={`/learn/#${entry.data.track}`} class="text-secondary hover:text-ink">
+          &larr; Back to {entry.data.track.toUpperCase()} Track
+        </a>
+        <span class="eth-pill-purple">
+          STEP 0{entry.data.stepOrder} &middot; {entry.data.duration}
+        </span>
+      </div>
+
+      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+        {entry.data.title}
+      </h1>
+
+      <p class="text-lg text-secondary leading-relaxed">{entry.data.summary}</p>
+
+      <div class="editorial-prose">
+        <Content />
+      </div>
+
+      <div class="pt-6 border-t border-grid flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          {nextGuide ? (
+            <a
+              href={`/learn/${nextGuide.id}/`}
+              class="px-5 py-2.5 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold transition-colors"
+            >
+              Next Lesson: Step 0{nextGuide.data.stepOrder} &rarr;
+            </a>
+          ) : (
+            <a
+              href="/reports/"
+              class="px-5 py-2.5 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold transition-colors"
+            >
+              Graduate to Deep Dives &rarr;
+            </a>
+          )}
+          <button
+            type="button"
+            data-ask-max={`Quiz me with 2 quick questions to test if I understood "${entry.data.title}".`}
+            class="px-5 py-2.5 rounded-[2px] border border-control font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+          >
+            Quiz Me with Max Block
+          </button>
+        </div>
+        <a href="/glossary/" class="font-mono text-xs text-indigo-ink hover:underline font-medium">
+          Explore Full Glossary &rarr;
+        </a>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,686 @@
+---
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BriefsTicker from '../components/editorial/BriefsTicker';
+import SignalRadar from '../components/editorial/SignalRadar';
+import StartHereTabs from '../components/editorial/StartHereTabs';
+import AgentSandbox from '../components/interactive/AgentSandbox';
+import { listPublicBriefs, listRoastSignals } from '../server/db/client';
+import { buildXIntentUrl, wordTrim } from '../lib/share';
+import { resolveRoastCaption } from '../lib/roast-caption';
+import { GLOSSARY_TERMS } from '../data/glossary';
+import {
+  AGENT_SERVICE_ENTITY,
+  AGENT_WEBAPP_ENTITY,
+  ORG_ENTITY,
+  WEBSITE_ENTITY,
+} from '../lib/seo';
+
+const db = (env as { DB?: D1Database }).DB;
+const [roasts, curatedBriefs, reports, learnEntries] = await Promise.all([
+  db ? listRoastSignals(db, 10) : Promise.resolve([]),
+  db ? listPublicBriefs(db, 8, true) : Promise.resolve([]),
+  getCollection('reports'),
+  getCollection('learn'),
+]);
+
+const heroRoast = roasts[0];
+const sortedReports = [...reports].sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
+const featuredReport = sortedReports[0];
+const secondaryReports = sortedReports.slice(1, 4);
+const latestGridRoasts = roasts.length >= 4 ? roasts.slice(1, 4) : roasts.slice(0, 3);
+
+const learnItems = learnEntries.map((e) => ({
+  slug: e.id,
+  track: e.data.track,
+  stepOrder: e.data.stepOrder,
+  title: e.data.title,
+  summary: e.data.summary,
+  duration: e.data.duration,
+}));
+
+const heroImageSrc = heroRoast?.mediaR2Key
+  ? `/api/media/${heroRoast.mediaR2Key}`
+  : heroRoast
+    ? `/api/media/cartoons/${heroRoast.slug}.jpg`
+    : '/api/media/cartoons/480-ai-agents-predict-crypto-2027.jpg';
+
+const heroOgImage = heroRoast?.mediaR2Key
+  ? `https://blocking.net/api/media/${heroRoast.mediaR2Key}`
+  : undefined;
+
+const heroPlateNumber = String(roasts.length || 1).padStart(3, '0');
+const heroCaption = heroRoast
+  ? resolveRoastCaption(heroRoast)
+  : 'Where autonomous capital meets autonomous exit liquidity.';
+const isHeroShipping = heroRoast?.verdictStamp.includes('SHIPPING');
+const xShareUrl = heroRoast
+  ? buildXIntentUrl({
+      kind: 'roast',
+      title: heroRoast.title,
+      hook: heroCaption,
+      url: `https://blocking.net/signals/${heroRoast.slug}`,
+    })
+  : 'https://x.com/blocking_net';
+
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [ORG_ENTITY, AGENT_WEBAPP_ENTITY, AGENT_SERVICE_ENTITY, WEBSITE_ENTITY],
+};
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+---
+
+<BaseLayout
+  title="BLOCKING — Autonomous AI Agent Diligence, On-Chain Audits & MCP Service"
+  description="Interactive AI × Blockchain intelligence hub featuring Max Block autonomous protocol diligence, live CoinGecko & DeFiLlama telemetry, an MCP server (/api/mcp), satirical Daily Roasts, and institutional research."
+  canonical="https://blocking.net/"
+  ogImage={heroOgImage}
+  jsonLd={homeJsonLd}
+  agentContext={{
+    title: heroRoast ? heroRoast.title : 'BLOCKING Front Page',
+    url: 'https://blocking.net/',
+    excerpt: heroRoast
+      ? `${heroRoast.title}\n\n${heroRoast.roastBody}\n\nFeatured Report: ${featuredReport?.data.title ?? ''}`
+      : 'BLOCKING AI x Blockchain intelligence & autonomous Max Block agent service.',
+    kind: 'frontpage',
+    quip: 'Autonomous AI diligence agent, MCP endpoint, and crypto-AI audits.',
+  }}
+>
+  <!-- BAND 1: Swiss Architectural Hero + Modernist Pavilion Centerpiece -->
+  <section
+    class="sanity-rail-intersections relative sanity-grid-bg border-b border-grid px-5 sm:px-10 pt-10 sm:pt-14 pb-12 sm:pb-16"
+    style="background-image: var(--wash-eth-hero), linear-gradient(to right, var(--dash-grid-color) 1px, transparent 1px), linear-gradient(to bottom, var(--dash-grid-color) 1px, transparent 1px); background-size: 100% 100%, 32px 32px, 32px 32px;"
+  >
+    <div class="max-w-4xl mx-auto text-center space-y-5">
+      <div class="flex justify-center">
+        <a
+          href={heroRoast ? `/signals/${heroRoast.slug}` : '/signals'}
+          class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-[2px] border border-control bg-card font-mono text-[11px] text-secondary hover:text-ink hover:border-ink transition-colors"
+        >
+          <span class="size-1.5 rounded-full bg-brand shrink-0" aria-hidden="true" />
+          <span class="uppercase tracking-wider font-semibold text-ink">
+            {heroRoast ? heroRoast.kicker : 'DAILY ROAST'}
+          </span>
+          <span class="hidden sm:inline text-muted">&middot; Read Today&apos;s Roast &rarr;</span>
+        </a>
+      </div>
+
+      <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[0.98] tracking-[-0.045em] text-ink text-balance">
+        Blocking the noise.
+        <span class="block text-muted">Decoding AI &times; on-chain reality.</span>
+      </h1>
+
+      <p class="text-base sm:text-lg text-secondary max-w-[640px] mx-auto leading-relaxed text-balance">
+        Satirical Daily Roasts auditing crypto-AI vaporware, institutional deep dives, interactive protocol sandboxes, and live Max Block diligence.
+      </p>
+
+      <!-- Validated Pixel-Corner Rectangular CTAs -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1 max-w-[620px] mx-auto">
+        <a
+          href={heroRoast ? `/signals/${heroRoast.slug}` : '/signals'}
+          class="sanity-pixel-btn flex-1 bg-brand text-[#09090b]"
+        >
+          <span>Read Today&apos;s Roast</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+        <a
+          href="#agent-sandbox"
+          class="sanity-pixel-btn flex-1 bg-ink text-canvas"
+        >
+          <span>Try Protocol Sandbox</span>
+        </a>
+      </div>
+
+      <!-- Twin Mono Utility Bar -->
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-xs">
+        <button
+          type="button"
+          data-copy-mcp="https://blocking.net/api/mcp"
+          class="inline-flex items-center gap-2.5 h-9 px-4 border border-grid bg-card text-secondary hover:text-ink hover:border-control cursor-pointer transition-colors"
+        >
+          <span class="text-muted">mcp</span>
+          <span class="text-ink font-medium">blocking.net/api/mcp</span>
+          <span class="text-[10px] px-1.5 py-0.5 border border-grid bg-elevated text-secondary" data-copy-mcp-label>
+            Copy
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-ask-max={
+            heroRoast
+              ? `Explain "${heroRoast.title}" simply and tell me what real risk or signal is underneath.`
+              : 'Explain the top AI x crypto narrative simply.'
+          }
+          class="inline-flex items-center gap-2 h-9 px-4 border border-grid bg-card text-secondary hover:bg-ink hover:text-canvas hover:border-ink cursor-pointer transition-colors"
+        >
+          <span class="opacity-75">ASK AGENT:</span>
+          <span class="font-semibold">TODAY&apos;S ROAST ELI5</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sharp Framed Pavilion Artwork (Zero Rounded Corners) -->
+    <div class="mt-10 max-w-5xl mx-auto border border-grid bg-[#0d0d10]">
+      <img
+        src="/images/hero-pavilion.jpg"
+        alt="Modernist obsidian-and-glass architectural pavilion courtyard illuminated by an ethereal amethyst and signal-orange geometric prism"
+        width="1280"
+        height="720"
+        fetchpriority="high"
+        class="w-full aspect-[21/9] max-h-[340px] object-cover block"
+      />
+      <div class="px-5 py-3 border-t border-white/10 bg-[#0d0d10] flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-white/80">
+        <span class="uppercase tracking-wider">EDITION ARCHIVE &middot; ZERO PAID TOKEN SHILLS</span>
+        <div class="flex flex-wrap items-center gap-4 text-white/70">
+          <span>{roasts.length} EDITORIAL ROASTS</span>
+          <span>&middot;</span>
+          <span>{sortedReports.length} DEEP DIVES</span>
+          <span>&middot;</span>
+          <a href="/agent/" class="text-[#38bdf8] hover:underline">LIVE AI AGENT + MCP</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2: Featured Daily Roast + Signal Radar (Flat Collapsed 1px Split Grid — ZERO Outer Card Shells) -->
+  <section class="sanity-rail-intersections border-b border-grid">
+    <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-grid">
+      <!-- [2A] Museum-Framed Satirical Plate directly on Canvas -->
+      <article class="lg:col-span-7 min-w-0 bg-canvas flex flex-col justify-between">
+        {heroRoast ? (
+          <>
+            <div>
+              <div class="px-5 sm:px-7 py-3.5 border-b border-grid bg-elevated flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-widest text-secondary">
+                  <span class="size-2 rounded-full bg-brand shrink-0" aria-hidden="true" />
+                  <span class="font-semibold">SATIRE SIGNAL &middot; {heroRoast.kicker}</span>
+                </div>
+                <span class={isHeroShipping ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                  {heroRoast.verdictStamp}
+                </span>
+              </div>
+
+              <figure class="cartoon-matting rounded-none border-0 border-b border-grid">
+                <div class="cartoon-matting__plate">
+                  <a href={`/signals/${heroRoast.slug}`} class="block group">
+                    <img
+                      src={heroImageSrc}
+                      alt={`Editorial satire artwork accompanying ${heroRoast.title}`}
+                      width="960"
+                      height="540"
+                      class="w-full aspect-[16/9] object-cover block transition-transform duration-500 group-hover:scale-[1.015]"
+                    />
+                  </a>
+                </div>
+                <figcaption class="pt-2.5 px-1 flex items-center justify-between gap-3 text-[#18181b]">
+                  <span class="font-editorial italic text-base leading-snug">
+                    Fig. {heroPlateNumber} &mdash; &ldquo;{heroCaption}&rdquo;
+                  </span>
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-[#52525b] shrink-0">
+                    X HEAT {heroRoast.xHeatScore}/100
+                  </span>
+                </figcaption>
+              </figure>
+
+              <div class="p-6 sm:p-8 space-y-3">
+                <h2 class="font-sans font-bold text-2xl sm:text-3xl leading-[1.12] tracking-[-0.03em] text-ink">
+                  <a href={`/signals/${heroRoast.slug}`} class="hover:text-brand transition-colors">
+                    {heroRoast.title}
+                  </a>
+                </h2>
+                <p class="text-sm sm:text-base text-secondary leading-relaxed max-w-[65ch]">
+                  {wordTrim(heroRoast.roastBody, 240)}
+                </p>
+              </div>
+            </div>
+
+            <div class="px-6 sm:px-8 py-4 border-t border-grid bg-elevated/40 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/signals/${heroRoast.slug}`}
+                  class="inline-flex items-center gap-1.5 h-10 px-5 rounded-[2px] bg-ink text-canvas font-mono text-xs font-semibold hover:opacity-90 transition-opacity"
+                >
+                  <span>Read Full Roast</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+                <button
+                  type="button"
+                  data-ask-max={`Explain "${heroRoast.title}" simply and tell me what real risk or signal is underneath.`}
+                  class="inline-flex items-center h-10 px-4 rounded-[2px] border border-control font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+                >
+                  Ask Max Block
+                </button>
+              </div>
+              <a
+                href={xShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-xs text-brand-ink hover:underline font-semibold"
+              >
+                Share on X &nearr;
+              </a>
+            </div>
+          </>
+        ) : (
+          <div class="p-8">
+            <h2 class="font-sans font-bold text-3xl text-ink">BLOCKING Daily Roast Dispatch</h2>
+          </div>
+        )}
+      </article>
+
+      <!-- [2B] Signal Radar Agent Panel -->
+      <aside class="lg:col-span-5 min-w-0">
+        <SignalRadar
+          client:idle
+          signals={roasts.map((r) => ({
+            slug: r.slug,
+            title: r.title,
+            kicker: r.kicker,
+            verdictStamp: r.verdictStamp,
+            xHeatScore: r.xHeatScore,
+          }))}
+        />
+      </aside>
+    </div>
+  </section>
+
+  <!-- BAND 3: Sanity.io Halftone Typographic Stat Band + Live Briefs Ticker -->
+  <section class="sanity-rail-intersections border-b border-grid">
+    <div class="bento-matrix grid-cols-2 lg:grid-cols-4 border-0">
+      <div class="bento-cell px-6 py-7 sm:py-9 flex flex-col justify-between gap-3">
+        <div class="sanity-halftone-plate inline-flex items-center w-fit px-3.5 py-1.5 border border-grid">
+          <span class="font-sans text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] tabular-nums text-ink leading-none">
+            {String(roasts.length).padStart(2, '0')}
+          </span>
+        </div>
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">Satirical Visuals</p>
+          <p class="font-mono text-xs text-secondary mt-0.5">Multi-Style X Narrative Audits</p>
+        </div>
+      </div>
+
+      <div class="bento-cell px-6 py-7 sm:py-9 flex flex-col justify-between gap-3">
+        <div class="sanity-halftone-plate inline-flex items-center w-fit px-3.5 py-1.5 border border-grid">
+          <span class="font-sans text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] tabular-nums text-ink leading-none">
+            {String(sortedReports.length).padStart(2, '0')}
+          </span>
+        </div>
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">Deep Dives</p>
+          <p class="font-mono text-xs text-secondary mt-0.5">Benchmarked Research Papers</p>
+        </div>
+      </div>
+
+      <div class="bento-cell px-6 py-7 sm:py-9 flex flex-col justify-between gap-3">
+        <div class="sanity-halftone-plate inline-flex items-center w-fit px-3.5 py-1.5 border border-grid">
+          <span class="font-sans text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] tabular-nums text-ink leading-none">
+            {GLOSSARY_TERMS.length}
+          </span>
+        </div>
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">Lexicon Terms</p>
+          <p class="font-mono text-xs text-secondary mt-0.5">Inline Plain-English Popovers</p>
+        </div>
+      </div>
+
+      <div class="bento-cell px-6 py-7 sm:py-9 flex flex-col justify-between gap-3">
+        <div class="sanity-halftone-plate inline-flex items-center w-fit px-3.5 py-1.5 border border-grid">
+          <span class="font-sans text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] tabular-nums text-eth-cyan leading-none">
+            24/7
+          </span>
+        </div>
+        <div>
+          <p class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">Max Block Engine</p>
+          <p class="font-mono text-xs text-secondary mt-0.5">Live Edge AI &amp; DeFiLlama</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="w-full min-w-0 max-w-full overflow-hidden">
+    <BriefsTicker
+      client:idle
+      items={curatedBriefs.map((b) => ({
+        slug: b.slug,
+        topicTag: b.topicTag,
+        query: b.query,
+        verdictBadge: b.verdictBadge,
+        xSentimentScore: b.xSentimentScore,
+      }))}
+    />
+  </div>
+
+  <!-- BAND 4: Interactive AI × On-Chain Protocol Sandbox -->
+  <section id="agent-sandbox" class="sanity-rail-intersections border-b border-grid px-5 sm:px-10 py-20 sm:py-24 space-y-10 scroll-mt-20">
+    <div class="max-w-3xl space-y-3">
+      <div>
+        <span class="eth-pill-teal">Interactive Simulator // Try In Your Browser</span>
+      </div>
+      <h2 class="font-sans font-extrabold text-[length:var(--text-h2)] leading-[1.06] tracking-[-0.035em] text-ink">
+        Try autonomous agent rails in your browser.
+      </h2>
+      <p class="text-base text-secondary leading-relaxed">
+        Step through a bounded agent payment from natural language intent to cryptographic receipt — or toggle <strong class="text-ink font-semibold">Test Attack</strong> to watch an ERC-4337 policy hook trap a prompt-injection drain before execution.
+      </p>
+    </div>
+
+    <AgentSandbox client:visible />
+  </section>
+
+  <!-- BAND 5: Institutional Research (Sharp Gradient Monolith + Collapsed 1px Secondary Matrix) -->
+  <section class="sanity-rail-intersections px-5 sm:px-10 py-20 sm:py-24 space-y-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+      <div class="space-y-3 max-w-2xl">
+        <div>
+          <span class="eth-pill-purple">Institutional Research // Deep Dives</span>
+        </div>
+        <h2 class="font-sans font-extrabold text-[length:var(--text-h2)] leading-[1.06] tracking-[-0.035em] text-ink">
+          Architecture over token theater.
+        </h2>
+      </div>
+      <a
+        href="/reports/"
+        class="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] border border-control font-mono text-xs font-semibold text-secondary hover:text-ink hover:border-ink transition-colors shrink-0"
+      >
+        <span>All {sortedReports.length} Reports</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    {featuredReport && (
+      <article class="eth-feature-gradient p-7 sm:p-10 lg:p-12 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs text-white/90">
+              <span class="px-2.5 py-0.5 rounded-[2px] bg-white/15 font-semibold uppercase">
+                Flagship Report &middot; {featuredReport.data.category}
+              </span>
+              <span>{featuredReport.data.readingTime}</span>
+            </div>
+
+            <h3 class="font-sans font-extrabold text-3xl sm:text-4xl lg:text-[42px] leading-[1.08] tracking-[-0.03em] text-white">
+              <a href={`/reports/${featuredReport.id}/`} class="hover:underline underline-offset-4">
+                {featuredReport.data.title}
+              </a>
+            </h3>
+
+            <p class="text-base sm:text-lg text-white/85 max-w-[62ch] leading-relaxed">
+              {featuredReport.data.subtitle}
+            </p>
+          </div>
+
+          <div class="lg:col-span-4 hidden lg:flex justify-center">
+            <svg width="200" height="200" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M110 26L182 68V152L110 194L38 152V68L110 26Z" stroke="white" stroke-opacity="0.35" stroke-width="1.5" />
+              <path d="M110 26V110M182 68L110 110L38 68M110 110V194" stroke="white" stroke-opacity="0.25" stroke-width="1.2" stroke-dasharray="4 4" />
+              <rect x="74" y="88" width="72" height="68" fill="white" fill-opacity="0.12" stroke="white" stroke-width="1.8" />
+              <path d="M90 88V72C90 60.9543 98.9543 52 110 52C121.046 52 130 60.9543 130 72V88" stroke="white" stroke-width="1.8" />
+              <path d="M110 106L121 122L110 128L99 122L110 106Z" fill="white" />
+              <path d="M110 142L121 126L110 132L99 126L110 142Z" fill="#38bdf8" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="mt-8 pt-7 border-t border-white/20 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {featuredReport.data.keyTakeaways.slice(0, 3).map((takeaway, idx) => (
+            <div class="space-y-1.5">
+              <span class="font-mono text-[11px] uppercase tracking-widest text-white/75 font-semibold block">
+                Takeaway 0{idx + 1}
+              </span>
+              <p class="text-sm font-medium text-white leading-relaxed">{takeaway}</p>
+            </div>
+          ))}
+        </div>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href={`/reports/${featuredReport.id}/`}
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] bg-white text-[#4c1d95] font-sans text-sm font-semibold hover:bg-white/90 transition-colors"
+          >
+            <span>Read Full Deep Dive</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <button
+            type="button"
+            data-open-research={featuredReport.data.category}
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] border border-white/40 text-white font-sans text-sm font-medium hover:bg-white/10 cursor-pointer transition-colors"
+          >
+            Run Live AI Research
+          </button>
+        </div>
+      </article>
+    )}
+
+    {secondaryReports.length > 0 && (
+      <div class="grid grid-cols-1 md:grid-cols-3 border border-grid divide-y md:divide-y-0 md:divide-x divide-grid bg-canvas">
+        {secondaryReports.map((rep) => (
+          <article class="eth-card p-6 sm:p-7 flex flex-col justify-between gap-5">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="eth-pill-purple">{rep.data.category}</span>
+                <span class="font-mono text-[11px] text-muted">{rep.data.readingTime}</span>
+              </div>
+              <h3 class="font-sans font-bold text-xl tracking-[-0.025em] leading-snug text-ink">
+                <a href={`/reports/${rep.id}/`} class="hover:text-indigo-ink transition-colors">
+                  {rep.data.title}
+                </a>
+              </h3>
+              <p class="text-sm text-secondary leading-relaxed line-clamp-3">{rep.data.subtitle}</p>
+            </div>
+
+            {rep.data.metrics[0] && (
+              <div class="pt-4 border-t border-grid flex items-end justify-between gap-2">
+                <div>
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-muted block">
+                    {rep.data.metrics[0].label}
+                  </span>
+                  <span class="font-sans text-2xl font-bold tabular-nums text-ink">
+                    {rep.data.metrics[0].value}
+                  </span>
+                </div>
+                <a href={`/reports/${rep.id}/`} class="font-mono text-xs font-semibold text-indigo-ink hover:underline">
+                  Read &rarr;
+                </a>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <!-- BAND 6: Latest Satirical Dispatches (Collapsed 1px 3-Col Hairline Matrix) -->
+  <section class="sanity-rail-intersections px-5 sm:px-10 py-20 sm:py-24 border-t border-grid space-y-10">
+    <div class="text-center space-y-2.5 max-w-2xl mx-auto">
+      <span class="eth-pill-coral">Editorial Satire &amp; Archive</span>
+      <h2 class="font-sans font-extrabold text-[length:var(--text-h2)] tracking-[-0.035em] text-ink">
+        Latest satirical dispatches
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 border border-grid divide-y md:divide-y-0 md:divide-x divide-grid bg-canvas">
+      {latestGridRoasts.map((roast) => {
+        const imgSrc = roast.mediaR2Key ? `/api/media/${roast.mediaR2Key}` : `/api/media/cartoons/${roast.slug}.jpg`;
+        const isShipping = roast.verdictStamp.includes('SHIPPING');
+        return (
+          <article class="eth-update-card flex flex-col justify-between gap-4">
+            <div class="space-y-3.5">
+              <figure class="cartoon-matting p-2.5">
+                <div class="cartoon-matting__plate">
+                  <a href={`/signals/${roast.slug}`} class="block group">
+                    <img
+                      src={imgSrc}
+                      alt={`Editorial satire artwork accompanying ${roast.title}`}
+                      width="960"
+                      height="540"
+                      loading="lazy"
+                      class="w-full aspect-[16/9] object-cover block transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                  </a>
+                </div>
+                <figcaption class="pt-2 px-1 font-editorial italic text-sm leading-snug text-[#18181b]">
+                  &ldquo;{resolveRoastCaption(roast)}&rdquo;
+                </figcaption>
+              </figure>
+
+              <h3 class="font-sans font-bold text-xl leading-snug tracking-[-0.02em] text-ink">
+                <a href={`/signals/${roast.slug}`} class="hover:text-brand transition-colors">
+                  {roast.title}
+                </a>
+              </h3>
+              <p class="font-editorial italic text-sm text-muted">
+                BLOCKING Satire Desk &middot; X Heat {roast.xHeatScore}/100
+              </p>
+              <p class="text-sm text-secondary leading-relaxed line-clamp-3">{roast.roastBody}</p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-grid/70">
+              <span class={isShipping ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                {roast.verdictStamp}
+              </span>
+              <time class="font-mono text-xs text-muted uppercase" datetime={roast.publishedAt}>
+                {roast.publishedAt.slice(0, 10)}
+              </time>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div class="flex justify-center">
+      <a
+        href="/signals"
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-sans text-sm font-semibold transition-colors"
+      >
+        <span>Explore all dispatches</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- BAND 7: Full-Bleed Architectural Lavender Wash + 3-Col Path Matrix -->
+  <section id="start-here-section" aria-label="Start Here learning tracks" class="eth-section-wash border-y border-grid px-5 sm:px-10 py-20 sm:py-24 space-y-10 scroll-mt-32">
+    <div class="text-center space-y-3 max-w-2xl mx-auto">
+      <span class="eth-pill-purple">Start Here // Guided Tracks</span>
+      <h2 class="font-sans font-extrabold text-[length:var(--text-h2)] leading-[1.08] tracking-[-0.035em] text-ink">
+        Get started on AI &times; Web3
+      </h2>
+      <p class="text-sm sm:text-base text-secondary leading-relaxed">
+        Takes 5 minutes to separate real engineering from circular tokenomics. No paid shills, every technical term explained inline.
+      </p>
+    </div>
+
+    <StartHereTabs client:idle guides={learnItems} glossaryCount={GLOSSARY_TERMS.length} />
+  </section>
+
+  <!-- BAND 8: Flush Daily Dispatch Newsletter Strip (0px Edges) -->
+  <section aria-label="Subscribe to daily dispatches" class="px-5 sm:px-10 py-14 sm:py-16 bg-elevated/40 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+    <div class="lg:col-span-6 space-y-2">
+      <span class="eth-pill-coral">07:00 UTC Daily Dispatch</span>
+      <h2 class="font-sans font-bold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+        Signal without the token-funded noise.
+      </h2>
+      <p class="text-sm text-secondary max-w-lg">
+        One satirical visual, three vetted AI &times; crypto briefs, zero paid promotions. Open Ask Max anytime to unlock Max Block companion access.
+      </p>
+    </div>
+
+    <div class="lg:col-span-6 space-y-3">
+      <form id="home-subscribe-form" class="flex flex-col sm:flex-row gap-2">
+        <label for="home-sub-email" class="visually-hidden">Email address</label>
+        <input
+          id="home-sub-email"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          required
+          placeholder="you@domain.com"
+          class="flex-1 min-h-[44px] rounded-[2px] px-4 bg-canvas border border-control text-sm text-ink placeholder:text-muted outline-none focus:border-brand"
+        />
+        <button
+          type="submit"
+          class="min-h-[44px] px-6 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer shrink-0 transition-all"
+        >
+          Subscribe Free
+        </button>
+        <a
+          href="https://t.me/blocking_net"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="min-h-[44px] px-5 rounded-[2px] border border-control inline-flex items-center justify-center font-mono text-xs font-semibold text-secondary hover:text-ink hover:border-ink shrink-0 transition-colors"
+        >
+          Telegram &nearr;
+        </a>
+      </form>
+      <p id="home-sub-status" role="status" class="font-mono text-xs min-h-[1rem]" />
+    </div>
+  </section>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const copyBtn = document.querySelector<HTMLButtonElement>('[data-copy-mcp]');
+      const copyLabel = document.querySelector<HTMLElement>('[data-copy-mcp-label]');
+      if (copyBtn && !copyBtn.dataset.wired) {
+        copyBtn.dataset.wired = 'true';
+        copyBtn.addEventListener('click', async () => {
+          const url = copyBtn.dataset.copyMcp || 'https://blocking.net/api/mcp';
+          try {
+            await navigator.clipboard.writeText(url);
+            if (copyLabel) {
+              copyLabel.textContent = 'Copied';
+              setTimeout(() => {
+                copyLabel.textContent = 'Copy';
+              }, 1600);
+            }
+          } catch {
+            // ignore clipboard failure
+          }
+        });
+      }
+
+      const form = document.getElementById('home-subscribe-form') as HTMLFormElement | null;
+      const input = document.getElementById('home-sub-email') as HTMLInputElement | null;
+      const status = document.getElementById('home-sub-status');
+      if (!form || form.dataset.wired) return;
+      form.dataset.wired = 'true';
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!input?.value) return;
+        if (status) {
+          status.className = 'font-mono text-xs text-muted min-h-[1rem]';
+          status.textContent = 'Subscribing...';
+        }
+        try {
+          const res = await fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ email: input.value, source: 'homepage_strip' }),
+          });
+          const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
+          if (status) {
+            if (data.ok) {
+              status.className = 'font-mono text-xs text-eth-cyan min-h-[1rem]';
+              status.textContent =
+                (data.message || 'Subscribed!') + ' Join @blocking_net on Telegram for instant drops.';
+            } else {
+              status.className = 'font-mono text-xs text-brand-ink min-h-[1rem]';
+              status.textContent = data.error || 'Could not subscribe.';
+            }
+          }
+          if (data.ok) input.value = '';
+        } catch {
+          if (status) {
+            status.className = 'font-mono text-xs text-brand-ink min-h-[1rem]';
+            status.textContent = 'Network error. Try again.';
+          }
+        }
+      });
+    });
+  </script>
+</BaseLayout>

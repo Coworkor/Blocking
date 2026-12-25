@@ -1,0 +1,51 @@
+{
+  "name": "blocking-net",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test tests/*.test.mjs",
+    "hono:routes": "hono routes src/server/api.ts",
+    "hono:health": "hono request -P /api/health src/server/api.ts",
+    "editorial:preflight": "node scripts/editorial-cli.mjs preflight",
+    "editorial:scaffold": "node scripts/editorial-cli.mjs scaffold",
+    "editorial:media": "node scripts/editorial-cli.mjs media",
+    "editorial:assemble": "node scripts/editorial-cli.mjs assemble",
+    "editorial:catalog": "node scripts/editorial-cli.mjs sync-catalog",
+    "editorial:verify": "node scripts/editorial-cli.mjs verify",
+    "editorial:verify:all": "node scripts/editorial-cli.mjs verify --built --api",
+    "editorial:sync": "node scripts/sync-editorial.mjs"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/react": "^7.1.10",
+    "@cloudflare/config": "^1.1.1",
+    "@hono/cli": "^1.0.1",
+    "@modelcontextprotocol/hono": "^2.0.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.3",
+    "lucide-react": "latest",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "latest",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "cf": "^1.1.0",
+    "esbuild": "latest",
+    "typescript": "~6.0.3"
+  }
+}

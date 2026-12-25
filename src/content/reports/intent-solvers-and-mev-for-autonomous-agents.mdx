@@ -1,0 +1,75 @@
+---
+title: "Intent Solvers, ERC-7683 & MEV Protection for Autonomous Agents"
+subtitle: "Why declarative CoW batch auctions, Across optimistic relayers, and Ethereum's Pectra-Fusaka-Glamsterdam roadmap shield agent capital from calldata errors and sandwich extraction"
+category: "On-Chain Rails"
+readingTime: "11 min read"
+publishedAt: "2026-12-22"
+keyTakeaways: ["Declarative intents isolate probabilistic LLMs from raw EVM router calldata and public-mempool sandwiching by delegating routing and gas volatility to competitive bonded solvers.","CoW Protocol has cleared $200B+ all-time cumulative volume—peaking near ~$87B in 2025 before cooling to ~$40.9B across Jan–Nov 2026—while Across Protocol spans $14B–$35B+ cumulative volume depending on core bridge vs. wider intent interface scope at ~2–8s median fill times.","ERC-7683 standardizes cross-chain CrossChainOrder envelopes alongside Ethereum's Pectra (EIP-7702), Fusaka (EIP-7594 PeerDAS), and Glamsterdam (EIP-7732 ePBS) upgrades."]
+metrics: [{"label":"CoW Cumulative Volume","value":"$200B+","delta":"'25 ~$87B vs 11M'26 ~$40.9B"},{"label":"Across Cumulative Volume","value":"$14B–$35B+","delta":"Core Bridge vs Intent Scope"},{"label":"Across Median Fill Latency","value":"~2–8s","delta":"Optimistic Relayer Fill"},{"label":"L1 Consensus MEV Roadmap","value":"ePBS","delta":"Glamsterdam EIP-7732"}]
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## Thesis Wedge: Denominator Clarity and Cyclical Liquidity Beneath Intent Routing
+
+Intent protocols are routinely pitched to AI agent builders as magic routing abstractions: drop a natural-language swap objective into an SDK, and solvers deliver zero-MEV execution automatically forever. That pitch blurs both the cyclical market reality and critical denominator discrepancies in reported bridge telemetry.
+
+Primary 2025–2026 data reveals a far more grounded picture. **CoW Protocol** has surpassed **$200B+ in all-time cumulative volume**, proving that batch-auction <Term id="mev-protection">MEV protection</Term> scales at institutional size—yet annual throughput is tightly coupled to on-chain spot cycles, peaking near **~$87B across 2025** before cooling to **~$40.9B over January–November 2026**. Similarly, **Across Protocol** reports cumulative cross-chain volume spanning **$14B to $35B+** depending strictly on attribution scope—whether measuring canonical core bridge transfers versus broader ecosystem and [ERC-7683](https://eips.ethereum.org/EIPS/eip-7683) intent-interface flows—while maintaining **~2–8 second median fill times** through capital-fronting relayers.
+
+The genuine architectural wedge for <Term id="autonomous-agent">autonomous agents</Term> is not perpetual volume growth; it is **failure-mode decoupling**. Even with strict <Term id="session-keys">session keys</Term>, asking an LLM to compute AMM pool ticks, cross-chain bridge calldata, and dynamic priority fees turns every stale quote into sandwichable <Term id="exit-liquidity">exit liquidity</Term>. Declarative signed intents move execution risk onto professional market makers, while Ethereum's multi-fork roadmap (`Pectra` `EIP-7702`, `Fusaka` `PeerDAS`, and `Glamsterdam` `ePBS`) continuously compresses the trust and fee floor beneath them.
+
+## Intent & Execution Architecture Matrix (Aligned Baselines)
+
+| Execution Architecture | Order / Signing Primitive | Verified Cumulative Scale & Cycle Context | MEV & Surplus Mechanism | Cross-Chain / Gas Model | Structural Bottleneck & Counterparty Risk |
+| --- | --- | --- | --- | --- | --- |
+| **Raw Public Mempool Router** | Imperative `swapExactTokensForTokens` calldata | Baseline EVM AMM routing | Exposed to public searcher front-running & sandwiches | Agent holds native gas + calculates ticks manually | LLM decimal hallucinations & stale-quote MEV extraction |
+| **CoW Protocol (`CoW Swap`)** | Signed off-chain intent (`GPv2Order`) | **`$200B+`** lifetime (`~$87B` 2025 peak vs. `~$40.9B` Jan–Nov 2026) | Peer-to-peer Coincidence of Wants + uniform clearing price | Gas abstracted from output token; solver pays L1/L2 gas | Batch auction epoch latency; relies on active bonded solver competition |
+| **Across Protocol + ERC-7683** | Unified `CrossChainOrder` (`Gasless` / `Onchain`) | **`$14B–$35B+`** cumulative (core bridge vs. broader intent scope); **`~2–8s`** median fill | Competitive relayer quoting + canonical origin escrow repayment | Origin gasless intent + relayer fronts destination capital | Relayer inventory depth during vol spikes; optimistic dispute finality window |
+| **UniswapX** | Signed `Permit2` Dutch auction order | Core EVM & cross-chain intent aggregator flows | Decaying Dutch auction price curve filled by competing market makers | Gasless signature (`Permit2`); filler covers execution gas | Winner-take-all block race dynamics if filler set narrows |
+
+## Mechanism Deep Dive
+
+### 1. Why Probabilistic Models Fail at Imperative Calldata
+
+Even when an <Term id="agent-wallet">agent wallet</Term> enforces strict `ERC-7579` spend limits, imperative transaction construction remains hostile to LLM architectures. Building raw router calldata requires encoding exact pool addresses, multi-hop fee tiers, `sqrtPriceLimitX96` tick constraints, and accurate `minAmountOut` slippage parameters calibrated to current mempool congestion.
+
+Between the moment an agent completes an inference pass and the moment its signed transaction hits a public mempool, pool reserves move. If the agent leaves `amountOutMinimum` loose to avoid reverted transactions, MEV searchers capture the entire spread via sandwich attacks. If it sets tight bounds blindly, failed transactions still burn gas while stranding multi-step workflows. <Term id="intent-execution">Intent-centric execution</Term> resolves the deadlock by letting the agent sign **what** state transition must hold rather than **how** routers traverse liquidity.
+
+### 2. CoW Protocol Uniform-Clearing Batch Auctions
+
+Documented in [CoW Protocol Docs](https://docs.cow.fi), CoW Protocol shifts order matching off-chain into discrete <Term id="solver-auction">solver auctions</Term>. Agents sign an EIP-712 intent specifying input token, output token, limit price, and expiration deadline without broadcasting executable calldata to public mempools.
+
+Inside each batch interval, competing bonded solvers perform three steps:
+1. **Peer-to-Peer Coincidence of Wants (CoW):** Solvers first net opposing user orders directly off-chain, bypassing AMM swap fees and price impact entirely.
+2. **Liquidity Aggregation & Uniform Clearing:** Residual unbalanced flow routes across AMMs, aggregators, and private market-maker inventory—subject to the invariant that every settled order for the same token pair inside one batch receives the **exact same uniform clearing price**.
+3. **Slashable Solver Bonding:** Solvers post collateral bonds and submit winning batch solutions on-chain, absorbing execution gas and revert risk.
+
+Uniform batch clearing eliminates within-batch transaction reordering exploits: a solver cannot sandwich user A ahead of user B inside the same clearing batch because both settle at one shared price. That structural defense carried CoW Protocol past **$200B+ in all-time cumulative volume**, though market cycles matter—rising to **~$87B during 2025's peak turnover** before moderating to **~$40.9B across January–November 2026** as broader DEX speculation cooled.
+
+### 3. `ERC-7683` and Across Protocol Optimistic Relayers
+
+Cross-chain treasury rebalancing historically fractured solver networks because every bridge enforced proprietary order structs and settlement callbacks. Co-authored by Across Protocol and Uniswap Labs, [ERC-7683](https://eips.ethereum.org/EIPS/eip-7683) unified cross-chain intents around two canonical Solidity structures—`GaslessCrossChainOrder` (for EIP-712 signed intents) and `OnchainCrossChainOrder`—paired with `IOriginSettler` and `IDestinationSettler` interfaces.
+
+As detailed in [Across Protocol Docs](https://docs.across.to), an agent emits a single standardized `CrossChainOrder` locking origin escrow on chain A (for example, USDC on Base) while declaring minimum destination output on chain B (such as Arbitrum) and a strict `fillDeadline`. Independent relayers monitor order flow, front their own destination liquidity onto chain B in **~2–8 second median fill times**, and subsequently settle batched proof bundles back on origin escrow to reclaim capital plus a narrow spread.
+
+Crucially, practitioners tracking Across metrics must keep scope denominators explicit: Across's cumulative historical footprint spans **$14B to $35B+** depending on whether analysts measure direct core-bridge contract settlements alone or include broader ecosystem and multi-interface intent routing powered by Across's settlement layer. Regardless of interface wrapper, fast optimistic fills rest on competitive relayer inventory and sound origin dispute verification: if a relayer attempts an invalid settlement claim, bonded challengers and canonical verification paths prevent unbacked escrow release.
+
+### 4. Ethereum Protocol Catalysts: `Pectra`, `Fusaka`, and `Glamsterdam`
+
+Three Ethereum consensus and execution upgrades shape the cost and trust perimeter of intent-driven agents across 2025–2027:
+
+* **Pectra (`EIP-7702`, May 7, 2025):** By allowing legacy EOAs to delegate via Type `0x04` authorizations ([EIP-7702](https://eips.ethereum.org/EIPS/eip-7702)), agents operating existing addresses can sign batched `Permit2` + `ERC-7683` gasless intent approvals atomically without migrating assets first.
+* **Fusaka (`PeerDAS EIP-7594`, December 3, 2025):** Distributed blob sampling expanded L2 data availability capacity, keeping origin escrow locks, cross-chain intent batch proofs, and L2 solver settlements cost-compressed even under bursty agent traffic.
+* **Glamsterdam (`EIP-7732` `ePBS` & `EIP-7928` BALs):** Targeting protocol-level MEV market hardening on late-2026 testnets ahead of early-2027 mainnet readiness, **Enshrined Proposer-Builder Separation** ([EIP-7732](https://eips.ethereum.org/EIPS/eip-7732)) brings block-building auctions and payload commitments directly into Ethereum's L1 consensus layer—paired with Block-Level Access Lists (`EIP-7928`) for parallelized state validation. Moving <Term id="epbs">ePBS</Term> in-protocol weakens reliance on trusted off-chain MEV-Boost relays, narrowing censorship and timing-game vectors for L1 solver settlement bundles.
+
+## 5-Point Practitioner Audit Checklist
+
+1. **Disambiguate Volume Scope Before Sizing Capacity:** When evaluating bridge or solver counterparties, verify whether published cumulative volume (`$14B` vs. `$35B+`) counts canonical core contract settlement or aggregated partner UI pass-through, and inspect trailing 90-day volume alongside all-time totals (`$40.9B` 11M 2026 vs. `$87B` 2025 peak).
+2. **Anchor `minAmountOut` to Independent Oracles:** Never let an LLM estimate `ERC-7683` or `CoW` limit prices from stale context windows; compute `minAmountOut` deterministically inside wallet middleware from live Pyth/Chainlink feeds plus explicit bps tolerance.
+3. **Audit Solver Set Concentration & Orderflow Kickbacks:** Check how many independent bonded solvers actively win batches or fills on your target token pair, and verify whether surplus price improvement returns to the signing agent rather than leaking through exclusive orderflow rebates.
+4. **Bound `fillDeadline` & Refund Paths on Cross-Chain Intents:** Enforce tight `openDeadline` and `fillDeadline` timestamps on `GaslessCrossChainOrder` payloads and confirm deterministic automatic origin-escrow refunds if destination relayers decline an illiquid route.
+5. **Pair Intent Signatures With `ERC-7579` Slippage Hooks:** Even gasless EIP-712 intent signatures (`CoW`, `ERC-7683`) require wallet-level validation hooks verifying signed limit thresholds against approved tokens so a prompt-injected agent cannot sign an unbounded off-market intent.
+
+---
+
+**Sources & As-Of (2026-12-22 UTC):** CoW Protocol documentation ([docs.cow.fi](https://docs.cow.fi)) and 2025–2026 protocol telemetry (`$200B+` all-time cumulative volume, `~$87B` 2025 peak vs. `~$40.9B` Jan–Nov 2026 cooling); Across Protocol documentation ([docs.across.to](https://docs.across.to)) and `ERC-7683` Cross-Chain Intents specification ([eips.ethereum.org/EIPS/eip-7683](https://eips.ethereum.org/EIPS/eip-7683); `$14B–$35B+` cumulative volume across core bridge vs. wider intent interface scope, `~2–8s` median optimistic fill latency); Ethereum `EIP-7702` ([eips.ethereum.org/EIPS/eip-7702](https://eips.ethereum.org/EIPS/eip-7702), Pectra May 7, 2025), `EIP-7594` PeerDAS ([eips.ethereum.org/EIPS/eip-7594](https://eips.ethereum.org/EIPS/eip-7594), Fusaka Dec 3, 2025), and Glamsterdam `EIP-7732` `ePBS` ([eips.ethereum.org/EIPS/eip-7732](https://eips.ethereum.org/EIPS/eip-7732)) / `EIP-7928` specifications verified as of December 22, 2026.

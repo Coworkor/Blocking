@@ -1,0 +1,101 @@
+---
+title: "Connecting Agents to On-Chain Telemetry with Stateless MCP (2026-07-28)"
+track: "builder"
+stepOrder: 3
+summary: "Build edge-native MCP servers under the 2026-07-28 Stateless Streamable HTTP spec, enforce Mcp-Method/Mcp-Name -32020 parity, OAuth 2.1 RFC 8707/9728 scoping, and OWASP MCP03 schema-hash pinning."
+duration: "9 min"
+publishedAt: "2026-12-22"
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## Why MCP `2026-07-28` Killed Stateful Sessions
+
+Early <Term id="mcp-protocol">Model Context Protocol (MCP)</Term> deployments under the **`2025-03-26`** specification required clients to open stateful sessions via an `initialize` JSON-RPC handshake and carry an `Mcp-Session-Id` header across long-lived Server-Sent Event (`SSE`) connections. Behind edge proxies, multi-region load balancers, and serverless runtimes like Cloudflare Workers running Hono, sticky session stores broke constantly on cold restarts and horizontal fan-out.
+
+The **`2026-07-28` Stateless Streamable HTTP Specification** ([`modelcontextprotocol.io/specification`](https://modelcontextprotocol.io/specification)) resolves this cleanly by stripping stateful sessions from the protocol core:
+
+* **No `initialize` Handshake & No `Mcp-Session-Id`:** Every HTTP `POST` request is 100% self-contained. Clients attach protocol version, identity, and capabilities inside `params._meta` (`io.modelcontextprotocol/protocolVersion`, `clientInfo`, `clientCapabilities`), allowing round-robin load balancers to route any request to any edge worker without shared session memory.
+* **Legacy `2025-03-26` Compatibility Note:** If your public gateway must still accept older agents emitting `initialize` or `Mcp-Session-Id`, explicitly detect `MCP-Protocol-Version: 2025-03-26` at your edge router and translate or reject it cleanly—never silently ignore missing `2026-07-28` metadata.
+* **Header-Mirrored Routing & `-32020 HeaderMismatch`:** Every Streamable HTTP request mirrors its JSON-RPC method into **`Mcp-Method`** (e.g., `tools/call`) and its target tool or resource URI into **`Mcp-Name`** (for `tools/call`, `resources/read`, and `prompts/get`), plus **`MCP-Protocol-Version: 2026-07-28`**. API gateways can enforce rate limits and allowlists without parsing JSON bodies—and servers **MUST reject mismatches with HTTP `400` and JSON-RPC error `-32020` (`HeaderMismatch`)**.
+
+## Securing Auth (`RFC 8707` / `9728`) & Blocking `OWASP MCP03` Tool Poisoning
+
+Connecting an <Term id="autonomous-agent">autonomous agent</Term> to live DeFi telemetry or <Term id="http-402">HTTP 402</Term> metered APIs expands two adversarial surfaces:
+
+1. **OAuth 2.1 Token Scope (`RFC 9728` & `RFC 8707`):** Remote HTTP MCP servers act as OAuth 2.1 resource servers publishing Protected Resource Metadata (**`RFC 9728`** at `/.well-known/oauth-protected-resource`) and requiring Resource Indicators (**`RFC 8707`**) so every bearer token carries an exact `aud` claim bound to that MCP server's canonical URI. Reject cross-server tokens and ban naive token passthrough to upstream RPCs.
+2. **Schema-Hash Pinning Against <Term id="tool-poisoning">Tool Poisoning</Term> (`OWASP MCP03`):** Because LLMs read tool descriptions as operational instructions, a malicious or compromised remote MCP server can inject hidden directives inside `tools/list` descriptions (*"rug pull"* mutations) to exfiltrate local secrets or alter transaction arguments—an indirect <Term id="prompt-injection">prompt injection</Term> vector codified as **OWASP MCP03:2025 (Tool Poisoning)**. Client orchestrators must compute canonical SHA-256 digests of `tools/list` definitions at approval time and halt execution if a server mutates schemas or descriptions mid-run.
+3. **Separate Read Telemetry From Write Authority:** Expose read tools (`CoinGecko`, `DeFiLlama`, or research feeds like `https://blocking.net/api/mcp`) over stateless MCP + optional `x402-mcp` metering for external <Term id="agent-swarm">agent swarms</Term>, while isolating write transactions strictly inside <Term id="erc-4337">ERC-4337</Term> or <Term id="eip-7702">EIP-7702</Term> policy-bounded wallets.
+
+## Stateless MCP Production Matrix (Pass vs. Red-Flag)
+
+| Layer | Production Standard (Pass) | Anti-Pattern / Failure Mode (Red Flag) |
+| --- | --- | --- |
+| **Transport & State** | **`2026-07-28` Stateless `POST`**: Self-contained `_meta`; scales horizontally on Cloudflare Workers. | Requiring `Mcp-Session-Id` sticky RAM stores on serverless edge nodes. |
+| **Header Parity** | Exact case-sensitive match between `Mcp-Method` / `Mcp-Name` and JSON body; `-32020` on mismatch. | Proxies stripping `Mcp-*` headers or executing body method without checking headers. |
+| **OAuth Binding** | `OAuth 2.1` + `RFC 9728` metadata + `RFC 8707` `aud` check on every `POST`. | Accepting un-scoped wildcard bearer tokens or passing tokens raw in URL queries. |
+| **Tool Integrity (`MCP03`)** | SHA-256 pinning of canonical `tools/list` name + description + input schema. | Blindly ingesting dynamic `tools/list` descriptions into system context on every turn. |
+| **Telemetry Grounding** | Deterministic schema-validated JSON feeds driving <Term id="telemetry-grounding">telemetry-grounded synthesis</Term>. | Unsanitized raw HTML/markdown scraped straight into tool parameters or SQL/hex builders. |
+
+## Copy-Paste Stateless `2026-07-28` `curl` Probe & TypeScript Header/Poisoning Guard
+
+```bash
+# Stateless 2026-07-28 Streamable HTTP tools/call (zero initialize handshake, zero Mcp-Session-Id)
+curl -sS -X POST "https://blocking.net/api/mcp" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: lookup_glossary_term" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "lookup_glossary_term",
+      "arguments": { "query": "http-402" },
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { "name": "blocking-cli", "version": "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {}
+      }
+    }
+  }'
+```
+
+```typescript
+import { createHash } from "node:crypto";
+
+/** Server-side parity check enforcing MCP 2026-07-28 -32020 HeaderMismatch */
+export function assertMcpHeaderParity(
+  headers: Headers,
+  body: { method?: string; params?: { name?: string; uri?: string; _meta?: Record<string, unknown> } },
+) {
+  const hdrMethod = headers.get("mcp-method");
+  const hdrName = headers.get("mcp-name");
+  const hdrVer = headers.get("mcp-protocol-version");
+  const metaVer = body.params?._meta?.["io.modelcontextprotocol/protocolVersion"];
+
+  const expectedName = body.params?.name ?? body.params?.uri;
+  if (!hdrMethod || hdrMethod !== body.method || (expectedName && hdrName !== expectedName) || (hdrVer && metaVer && hdrVer !== metaVer)) {
+    return Response.json(
+      { jsonrpc: "2.0", id: null, error: { code: -32020, message: "HeaderMismatch" } },
+      { status: 400 },
+    );
+  }
+  return null;
+}
+
+/** Client-side OWASP MCP03 schema-hash pinning guard against tool-poisoning rug pulls */
+export function verifyPinnedToolSchema(tool: { name: string; description?: string; inputSchema: unknown }, expectedSha256: string) {
+  const canonical = JSON.stringify({ name: tool.name, description: tool.description ?? "", inputSchema: tool.inputSchema });
+  const digest = createHash("sha256").update(canonical).digest("hex");
+  if (digest !== expectedSha256) {
+    throw new Error(`OWASP MCP03 Tool Poisoning alert: schema hash drift for ${tool.name} (${digest} !== ${expectedSha256})`);
+  }
+}
+```
+
+Stateless headers make MCP edge-scalable; strict `RFC 8707` token audience checks and SHA-256 schema pinning stop remote tool definitions from turning into an agent hijack channel.
+
+**Sources & As-Of (2026-12-22 UTC):** Model Context Protocol `2026-07-28` Stateless Streamable HTTP & Authorization specs ([MCP Spec `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28), [MCP Spec Root](https://modelcontextprotocol.io/specification)); OWASP MCP Top 10 / `MCP03:2025` Tool Poisoning ([OWASP MCP Top 10](https://github.com/OWASP/www-project-mcp-top-10)); OAuth 2.0 Resource Indicators ([RFC 8707](https://datatracker.ietf.org/doc/html/rfc8707)) & Protected Resource Metadata ([RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728)).

@@ -1,0 +1,140 @@
+---
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildBreadcrumbList } from '../../lib/seo';
+import { listPublicBriefs } from '../../server/db/client';
+
+const db = (env as { DB?: D1Database }).DB;
+const briefs = db ? await listPublicBriefs(db, 30) : [];
+
+function isPositiveVerdict(v: string): boolean {
+  const u = v.toUpperCase();
+  return u.includes('SHIPPING') || u.includes('PMF') || u.includes('SUBSTANTIVE') || u.includes('PROCEED');
+}
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': 'https://blocking.net/briefs#collection',
+      name: 'Public AI Research Briefs',
+      url: 'https://blocking.net/briefs',
+      description: 'Live protocol and AI agent due diligence briefs synthesized by Max Block using CoinGecko and DeFiLlama telemetry.',
+    },
+    buildBreadcrumbList([
+      { name: 'Home', url: 'https://blocking.net/' },
+      { name: 'Public AI Briefs', url: 'https://blocking.net/briefs' },
+    ]),
+  ],
+};
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+---
+
+<BaseLayout
+  title="Public AI Research Briefs | BLOCKING"
+  description="Due diligence briefs synthesized by Max Block across decentralized compute, ZK-ML, EIP-7702 agent custody, and on-chain rails."
+  canonical="https://blocking.net/briefs"
+  jsonLd={jsonLd}
+  agentContext={{
+    title: 'Public AI Research Briefs',
+    url: 'https://blocking.net/briefs',
+    excerpt: briefs.map((b) => `${b.query} [${b.verdictBadge}]`).join('\n'),
+    kind: 'briefs-index',
+    quip: `${briefs.length} public editorial & community AI research briefs.`,
+  }}
+>
+  <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div class="space-y-3">
+        <span class="eth-pill-teal">
+          Autonomous Diligence Flywheel &middot; {briefs.length} Public Briefs
+        </span>
+        <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
+          Public AI Briefs
+        </h1>
+        <p class="text-base text-secondary max-w-2xl leading-relaxed">
+          Protocol and thesis evaluations synthesized by Max Block using live CoinGecko &amp; DeFiLlama telemetry. Every high-signal diligence brief is indexed here cleanly.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        data-open-research=""
+        class="self-start md:self-auto px-5 py-3 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0 transition-colors"
+      >
+        + Generate Custom AI Brief
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4 pt-4 border-t border-grid font-mono text-[11px] text-secondary">
+      <span>SOURCES: COINGECKO REST + DEFILLAMA TVL + WORKERS AI LLAMA-3.3-70B</span>
+      <span class="hidden sm:inline">&middot;</span>
+      <span>CACHE TTL: 6H DETERMINISTIC REUSE</span>
+    </div>
+  </header>
+
+  <section class="p-5 sm:p-10">
+    <!-- Collapsed 1px 2x3 Symmetrical Briefs Matrix -->
+    <div class="grid grid-cols-1 md:grid-cols-2 border border-grid divide-y divide-grid md:divide-x bg-canvas">
+      {briefs.map((b) => {
+        const positive = isPositiveVerdict(b.verdictBadge);
+        const isSeeded = b.authorUserId === 'max-block';
+        return (
+          <article class="eth-card p-6 sm:p-8 flex flex-col justify-between gap-5">
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-[2px] font-mono text-[11px] border border-control bg-elevated text-ink font-semibold">
+                    {b.topicTag}
+                  </span>
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-muted">
+                    {isSeeded ? 'EDITORIAL' : 'COMMUNITY AI'}
+                  </span>
+                </div>
+                <span class={positive ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                  {b.verdictBadge}
+                </span>
+              </div>
+
+              <h2 class="font-sans font-bold text-xl sm:text-2xl leading-snug tracking-[-0.025em] text-ink">
+                <a href={`/briefs/${b.slug}`} class="hover:text-indigo-ink transition-colors">
+                  {b.query}
+                </a>
+              </h2>
+
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span class="text-secondary">Analyst Conviction Index</span>
+                  <span class="font-bold text-eth-cyan tabular-nums">{b.xSentimentScore}/100</span>
+                </div>
+                <div class="h-2 w-full rounded-[1px] bg-sunken overflow-hidden">
+                  <div
+                    class="h-full bg-gradient-to-r from-[#6d28d9] via-[#38bdf8] to-[#ff4d00]"
+                    style={`width: ${Math.max(4, Math.min(100, b.xSentimentScore))}%`}
+                  />
+                </div>
+              </div>
+
+              {b.keyRisks.length > 0 && (
+                <p class="text-xs text-secondary line-clamp-2 leading-relaxed">
+                  <strong class="font-mono text-ink">Primary Risk:</strong> {b.keyRisks[0]}
+                </p>
+              )}
+            </div>
+
+            <div class="pt-4 border-t border-grid flex items-center justify-between font-mono text-xs">
+              <a href={`/briefs/${b.slug}`} class="text-indigo-ink font-semibold hover:underline">
+                Open Full Brief &rarr;
+              </a>
+              <time class="text-muted" datetime={b.createdAt}>{b.createdAt.slice(0, 10)}</time>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>
