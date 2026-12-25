@@ -3,7 +3,7 @@ title: "The Skeptic's Forensic Checklist for AI Token Pitches"
 track: "skeptic"
 stepOrder: 1
 summary: "Five falsifiable forensic tests—illustrated by the Virtuals revenue crash and the ai16z/ElizaOS collapse and Burwick Law settlement—for separating token wrappers from durable cash flows."
-duration: "8 min"
+duration: "5 min"
 publishedAt: "2026-12-22"
 ---
 
@@ -13,8 +13,8 @@ import Term from "../../components/editorial/Term.astro";
 
 Every cycle wraps ordinary software in a speculative token before fundamentals show up. The 2024–2026 crypto-AI wave produced two textbook post-mortems that every skeptic should keep pinned above their terminal before reading a single pitch deck:
 
-* **`Virtuals Protocol` Revenue & Launchpad Crash:** During peak agent-launchpad mania in late 2024 and early January 2025, Virtuals cleared **`$1M+/day` in revenue** and over **`1,000+` daily agent launches**. Once speculative bonding-curve trading cooled across spring 2025, daily protocol revenue collapsed **`>96%–98%`** (sliding to tiny fractions of peak fee capture) and new agent creation plunged to **`<10` launches per day**—exposing how heavily launchpad metrics relied on speculative creation fees rather than durable external software buyers.
-* **`ai16z -> ElizaOS` Collapse & Legal Liquidation (`Doe v. Walters`):** Launched in late 2024 as an ostensibly AI-managed venture fund ("Marc AIndreessen"), the token surged near a **`~$2.5B` peak valuation** before crashing **`>99%`**. In **April 2026**, Burwick Law filed a federal class-action lawsuit in the U.S. District Court for the Southern District of New York (**`Doe v. Walters`**) alleging deceptive marketing, unauthorized branding, and covert human control. By **August 2026**, Eliza Labs settled by surrendering remaining foundation treasury funds, and founder Shaw Walters publicly declared the `ELIZAOS` token **"dead. Completely."** while continuing the open-source ElizaOS framework separately—proving token buyers held zero enforceable equity or IP claim on the underlying code.
+* **`Virtuals Protocol` Revenue & Launchpad Crash:** During peak agent-launchpad mania in late 2024 and early January 2025, Virtuals cleared **`$1M+/day` in revenue** and over **1,000+ daily agent launches**. Once speculative bonding-curve trading cooled across spring 2025, daily protocol revenue collapsed **`>96%–98%`** (sliding to tiny fractions of peak fee capture) and new agent creation plunged to **`<10` launches per day**—exposing how heavily launchpad metrics relied on speculative creation fees rather than durable external software buyers.
+* **`ai16z -> ElizaOS` Collapse & Legal Liquidation (`Doe v. Walters`):** Launched in late 2024 as an ostensibly AI-managed venture fund ("Marc AIndreessen"), the token surged near a **~$2.5B peak valuation** before crashing **`>99%`**. In **April 2026**, Burwick Law filed a federal class-action lawsuit in the U.S. District Court for the Southern District of New York (**`Doe v. Walters`**) alleging deceptive marketing, unauthorized branding, and covert human control. By **August 2026**, Eliza Labs settled by surrendering remaining foundation treasury funds, and founder Shaw Walters publicly declared the `ELIZAOS` token **"dead. Completely."** while continuing the open-source ElizaOS framework separately—proving token buyers held zero enforceable equity or IP claim on the underlying code.
 
 Run every new AI-crypto token through the five forensic gates below before committing capital.
 
@@ -32,8 +32,8 @@ Run every new AI-crypto token through the five forensic gates below before commi
 | --- | --- | --- | --- |
 | **1. USDC Subtraction** | Token secures active slashing bonds or scarce consensus utility. | Software functions identically using USDC; native token acts as forced tollbooth. | Thin prompt wrappers charging native tokens for OpenAI REST calls. |
 | **2. Float & FDV Overhang** | High circulating float (`>50%`) with modest unlock cliffs vs. real cash flows. | <Term id="fdv-float-ratio">Low-float / high-FDV structure</Term> (`<15%` float) facing multi-year VC cliffs. | Uncapped insiders dumping into retail <Term id="exit-liquidity">exit liquidity</Term>. |
-| **3. Revenue Retention** | Repeat external USDC/fiat spend surviving 90+ days with zero token rebates. | Launchpad/fee spikes collapsing `>96%–98%` once bonding-curve hype cools. | **Virtuals:** `$1M+/d` peak & `1,000+` launches/d -> `>96%–98%` crash & `<10`/d. |
-| **4. IP & Autonomy Reality** | Hardware/ZK <Term id="proof-of-compute">proof of compute</Term> + clear legal alignment with software IP. | "Autonomous AI fund" secretly steered by humans; foundation separate from Labs IP. | **`ai16z -> ElizaOS`:** `~$2.5B` peak -> `>99%` crash, Apr 2026 *Doe v. Walters*, Aug 2026 dead token. |
+| **3. Revenue Retention** | Repeat external USDC/fiat spend surviving 90+ days with zero token rebates. | Launchpad/fee spikes collapsing `>96%–98%` once bonding-curve hype cools. | **Virtuals:** `$1M+/d` peak & 1,000+ launches/d -> `>96%–98%` crash & `<10`/d. |
+| **4. IP & Autonomy Reality** | Hardware/ZK <Term id="proof-of-compute">proof of compute</Term> + clear legal alignment with software IP. | "Autonomous AI fund" secretly steered by humans; foundation separate from Labs IP. | **`ai16z -> ElizaOS`:** ~$2.5B peak -> `>99%` crash, Apr 2026 *Doe v. Walters*, Aug 2026 dead token. |
 | **5. Admin & Mint Keys** | Immutable supply or time-locked multisig with verified non-dilutive sinks. | Unverified EOA `owner()` or hidden upgradeable proxy able to drain or re-mint. | Unaudited proxy admins overriding token-holder votes. |
 
 ## Copy-Paste Supply, Float & Admin Audit Recipe (`curl` / `jq` + `cast`)
@@ -73,4 +73,9 @@ cast storage "$TOKEN_ADDR" "$EIP1967_IMPL_SLOT" --rpc-url "$RPC_URL"
 
 When a token fails USDC substitution, carries billions in locked insider supply against collapsing external revenue, or leaves real software equity inside a separate private company, passing is capital preservation.
 
-**Sources & As-Of (2026-12-22 UTC):** `ai16z -> ElizaOS` collapse (`~$2.5B` peak, `>99%` crash), *Doe v. Walters* (Apr 2026 Burwick Law SDNY suit), and Aug 2026 token termination ([The Defiant](https://thedefiant.io/eliza-labs-shaw-walters-says-ai16z-token-is-dead-after-settling-burwick-law), [Burwick Law](https://www.burwick.law/)); Virtuals Protocol revenue & launch decline (`$1M+/d` peak -> `>96%–98%` crash, `<10` launches/d) ([The Defiant](https://thedefiant.io/news/blockchains/virtuals-protocol-revenue-craters-by-95)); live telemetry endpoints ([CoinGecko API](https://www.coingecko.com/en/api), [DeFiLlama API](https://defillama.com/docs/api)).
+**Sources & As-Of (2026-12-22 UTC):** `ai16z -> ElizaOS` collapse (~$2.5B peak, `>99%` crash), *Doe v. Walters* (Apr 2026 Burwick Law SDNY suit), and Aug 2026 token termination ([The Defiant](https://thedefiant.io/eliza-labs-shaw-walters-says-ai16z-token-is-dead-after-settling-burwick-law), [Burwick Law](https://www.burwick.law/)); Virtuals Protocol revenue & launch decline (`$1M+/d` peak -> `>96%–98%` crash, `<10` launches/d) ([The Defiant](https://thedefiant.io/news/blockchains/virtuals-protocol-revenue-craters-by-95)); live telemetry endpoints ([CoinGecko API](https://www.coingecko.com/en/api), [DeFiLlama API](https://defillama.com/docs/api)).
+
+## Next Step & Related Research
+
+- **Next in Skeptic Track:** [Separating DePIN Compute Demand From Token Subsidies](/learn/separating-depin-demand-from-token-subsidies/)
+- **Deep-Dive Report:** [AI Agent Tokenomics & Value Capture](/reports/ai-agent-tokenomics-and-value-capture/)

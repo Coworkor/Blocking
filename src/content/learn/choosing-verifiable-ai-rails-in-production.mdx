@@ -3,7 +3,7 @@ title: "Choosing Verifiable AI Rails in Production: TEEs, FlashProve, EZKL & opM
 track: "builder"
 stepOrder: 2
 summary: "Hardware-verified benchmarks comparing Blackwell B200 and Hopper H100 confidential computing traps against EZKL parameter caps, FlashProve commit-and-prove zkML, and opML."
-duration: "9 min"
+duration: "4 min"
 publishedAt: "2026-12-22"
 ---
 
@@ -11,7 +11,7 @@ import Term from "../../components/editorial/Term.astro";
 
 ## Size Verification Rigor to Your Execution Blast Radius
 
-Engineering teams routinely stall production AI launches by matching a `$0.01` summarization workflow with cryptographic machinery built for billion-dollar settlement bridges. Before selecting a <Term id="verifiable-inference">verifiable inference</Term> pipeline, measure two parameters: model parameter scale and single-request <Term id="execution-blast-radius">execution blast radius</Term>.
+Engineering teams routinely stall production AI launches by matching a $0.01 summarization workflow with cryptographic machinery built for billion-dollar settlement bridges. Before selecting a <Term id="verifiable-inference">verifiable inference</Term> pipeline, measure two parameters: model parameter scale and single-request <Term id="execution-blast-radius">execution blast radius</Term>.
 
 Production architectures in late 2026 split across four concrete execution profiles—none of which gives cryptographic zero-trust guarantees at zero latency cost.
 
@@ -27,7 +27,7 @@ For 7B to frontier Mixture-of-Experts models requiring live streaming throughput
 Pure zero-knowledge verification eliminates hardware-vendor trust, but finite-field arithmetic enforces sharp parameter boundaries:
 
 * **Compact <Term id="zkml">ZK-ML</Term> (`zkonduit/ezkl`):** Compiling `.onnx` computational graphs into Halo2 <Term id="zk-snark">zk-SNARK</Term> <Term id="validity-proof">validity proofs</Term> works cleanly for compact financial risk gates, credit classifiers, and policy routers capping around **`10M–30M` parameters**. Beyond that ceiling, lookup tables for non-linear activations (`GELU`, `Softmax`) blow up prover RAM and latency.
-* **<Term id="commit-and-prove-zkml">Commit-and-Prove LLM zkML</Term> (`FlashProve`, `arXiv:2611.33741`):** Rather than compiling every transformer layer into static arithmetic circuits, `FlashProve` commits to execution traces and spot-checks layers via interactive oracle proofs with Lean 4 soundness verification. Even at that frontier, full verifiable LLM proving incurs roughly a **`~70x–95x` GPU time penalty** over unverified `vLLM` execution, and its benchmarked envelope covers **4-bit quantized weights, deterministic greedy decoding, and `1,024`-token context windows**—making it viable for high-value audit verification rather than open-ended stochastic streaming.
+* **<Term id="commit-and-prove-zkml">Commit-and-Prove LLM zkML</Term> (`FlashProve`, `arXiv:2611.33741`):** Rather than compiling every transformer layer into static arithmetic circuits, `FlashProve` commits to execution traces and spot-checks layers via interactive oracle proofs with Lean 4 soundness verification. Even at that frontier, full verifiable LLM proving incurs roughly a **`~70x–95x` GPU time penalty** over unverified `vLLM` execution, and its benchmarked envelope covers **4-bit quantized weights, deterministic greedy decoding, and 1,024-token context windows**—making it viable for high-value audit verification rather than open-ended stochastic streaming.
 
 ## Rail 3: Optimistic ML (`opML`) for Batch Windows
 
@@ -39,9 +39,9 @@ When workloads tolerate `10–30 minute` challenge windows—such as periodic or
 | --- | --- | --- | --- | --- |
 | **`B200` TEE (`TensorRT-LLM`)** | Silicon root keys (NVIDIA / Intel / AMD) | `~1%–3%` typical CC loss (`96.1%–98.2%` retained on `DeepSeek-R1`) | Sub-second streaming; 400B+ / MoE scale | Missing `%globaltimer` autotuning or synchronous D2H readbacks |
 | **`H100` TEE (PCIe CC-On)** | Silicon root keys + enclave TLS termination | `<5%` tuned vs. `30%–40%` unpatched penalty | Sub-second streaming; 7B–70B+ weights | Unpatched PCIe `AES-GCM` bounce-buffer stalls on pinned copies |
-| **Compact `ZK-ML` (`EZKL`)** | Mathematical soundness (zero hardware trust) | Practical cap `10M–30M` parameters | `2s–20m` proving; fixed-point circuit | Post-training quantization drift or pushing past `30M` params |
-| **LLM `zkML` (`FlashProve` / `arXiv:2611.33741`)** | Mathematical soundness (commit-and-prove) | `~70x–95x` GPU time vs. baseline `vLLM` | `4-bit` weights, **greedy decoding**, `1,024`-ctx (`2611.33741` adds `bf16`/`fp8`/`mxfp4` paths) | Assuming unconstrained temperature sampling or long context |
-| **`opML` (`ora-io/opml`)** | 1-of-N honest challenger + bonded stake | `~0%` live proving; fixed-point quantization / `softfloat` dispute determinism | `10–30 min` challenge finality window | Non-deterministic CUDA float ops triggering false disputes |
+| **Compact `ZK-ML` (`EZKL`)** | Mathematical soundness (zero hardware trust) | Practical cap `10M–30M` parameters | `2s–20m` proving; fixed-point circuit | Post-training quantization drift or pushing past 30M params |
+| **LLM `zkML` (`FlashProve` / `arXiv:2611.33741`)** | Mathematical soundness (commit-and-prove) | `~70x–95x` GPU time vs. baseline `vLLM` | 4-bit weights, **greedy decoding**, 1,024-ctx (2611.33741 adds `bf16`/`fp8`/`mxfp4` paths) | Assuming unconstrained temperature sampling or long context |
+| **`opML` (`ora-io/opml`)** | 1-of-N honest challenger + bonded stake | ~0% live proving; fixed-point quantization / `softfloat` dispute determinism | `10–30 min` challenge finality window | Non-deterministic CUDA float ops triggering false disputes |
 
 ## Preflight Verification Snippet: NVIDIA CC Status, Attestation & CUDA-Graph Sanity
 
@@ -83,4 +83,10 @@ PY
 
 Most high-assurance deployments pair **confidential GPU enclaves** for conversational/reasoning payloads with compact **`EZKL` `ZK-ML` circuits** guarding final capital-release thresholds—keeping latency sub-second while pinning irreversible state transitions to pure math.
 
-**Sources & As-Of (2026-12-22 UTC):** Blackwell `B200` `TensorRT-LLM` CC benchmarks (`96.1%–98.2%` retained throughput, `1.2%–4.3%` TPOT overhead, `%globaltimer` autotuning, pageable H2D / async readbacks) ([NVIDIA Technical Blog](https://developer.nvidia.com/blog/enabling-private-high-performance-production-ai-inference-with-nvidia-confidential-computing/)); NVIDIA attestation tooling ([NVIDIA/attestation-sdk](https://github.com/NVIDIA/attestation-sdk) `nvattest`, plus legacy [NVIDIA/nvtrust](https://github.com/NVIDIA/nvtrust)); `FlashProve` (`~70x–95x` GPU time penalty, 4-bit/greedy/`1,024`-ctx, Lean 4 soundness) ([github.com/anthropics/FlashProve](https://github.com/anthropics/FlashProve)) and `FlashProve-Next` (`bf16`/`fp8`/`mxfp4` proving) ([arXiv:2611.33741](https://arxiv.org/abs/2611.33741)); `EZKL` Halo2 zkML engine ([zkonduit/ezkl](https://github.com/zkonduit/ezkl)); `opML` optimistic challenge specification ([arXiv:2401.17555](https://arxiv.org/abs/2401.17555), [ora-io/opml](https://github.com/ora-io/opml)).
+**Sources & As-Of (2026-12-22 UTC):** Blackwell `B200` `TensorRT-LLM` CC benchmarks (`96.1%–98.2%` retained throughput, `1.2%–4.3%` TPOT overhead, `%globaltimer` autotuning, pageable H2D / async readbacks) ([NVIDIA Technical Blog](https://developer.nvidia.com/blog/enabling-private-high-performance-production-ai-inference-with-nvidia-confidential-computing/)); NVIDIA attestation tooling ([NVIDIA/attestation-sdk](https://github.com/NVIDIA/attestation-sdk) `nvattest`, plus legacy [NVIDIA/nvtrust](https://github.com/NVIDIA/nvtrust)); `FlashProve` (`~70x–95x` GPU time penalty, 4-bit/greedy/1,024-ctx, Lean 4 soundness) ([github.com/anthropics/FlashProve](https://github.com/anthropics/FlashProve)) and `FlashProve-Next` (`bf16`/`fp8`/`mxfp4` proving) ([arXiv:2611.33741](https://arxiv.org/abs/2611.33741)); `EZKL` Halo2 zkML engine ([zkonduit/ezkl](https://github.com/zkonduit/ezkl)); `opML` optimistic challenge specification ([arXiv:2401.17555](https://arxiv.org/abs/2401.17555), [ora-io/opml](https://github.com/ora-io/opml)).
+
+## Next Step & Related Research
+
+- **Next in Builder Track:** [Connecting Agents to On-Chain Telemetry with Stateless MCP](/learn/connecting-agents-to-on-chain-data-with-mcp/)
+- **Deep-Dive Report:** [Verifiable Inference: Confidential GPUs, Commit-and-Prove ZK-ML & Optimistic ML](/reports/verifiable-inference-zkml-vs-tee/)
+- **Research Brief:** [zkML Production Readiness](/briefs/zkml-production-readiness)

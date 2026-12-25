@@ -3,7 +3,7 @@ title: "Wallets, Keys, and Proofs Explained Without Equations"
 track: "beginner"
 stepOrder: 2
 summary: "How the Two-Lock Delegation Rule prevents hijacked AI assistants from draining your treasury, and how cryptographic receipts stop compute sellers from cheating on model quality."
-duration: "7 min"
+duration: "4 min"
 publishedAt: "2026-12-22"
 ---
 
@@ -13,7 +13,7 @@ import Term from "../../components/editorial/Term.astro";
 
 Once you let software spend real digital dollars online, your biggest danger is not slow internet—it is gullibility. Language models do not truly "understand" trust boundaries; they follow text instructions in front of them. Attackers exploit this weakness with <Term id="prompt-injection">prompt injection</Term>: hiding secret commands inside an ordinary-looking webpage, invoice memo, or customer review so the AI assistant quietly wires funds to a thief's wallet.
 
-Giving an AI assistant your personal master wallet key is like handing a brand-new summer intern your company's bank login and hoping no spam email tricks them. Even worse, telling an AI *"never spend more than `$25` a day"* inside its text instructions fails the moment a clever hidden message convinces the chatbot to ignore earlier rules.
+Giving an AI assistant your personal master wallet key is like handing a brand-new summer intern your company's bank login and hoping no spam email tricks them. Even worse, telling an AI *"never spend more than $25 a day"* inside its text instructions fails the moment a clever hidden message convinces the chatbot to ignore earlier rules.
 
 Modern <Term id="account-abstraction">smart wallets</Term> fix this by replacing fragile single-password vaults with programmable corporate expense cards. Your human master key stays safely offline in cold storage. Meanwhile, the AI assistant operates inside a dedicated <Term id="agent-wallet">allowance wallet</Term> powered by limited <Term id="session-keys">session keys</Term>—temporary permissions enforced by blockchain rules that the AI literally cannot talk its way past.
 
@@ -30,8 +30,8 @@ You never need to read a single mathematical equation to use either lock. Think 
 
 | Security Layer | Safe Pattern (Pass) | Unsafe Trap (Red Flag) | Why It Fails or Holds |
 | --- | --- | --- | --- |
-| **Wallet Key Custody** | **Allowance Card (`Session Key`)**: Human master key offline; AI holds capped, expiring key (`$25/day`, 3 approved stores). | **Master Key in Server Env**: Full wallet secret stored inside the AI container or raw single-key password file. | One hijacked prompt or leaked debug log empties 100% of treasury balances in one transaction. |
-| **Rule Enforcement** | **On-Chain Smart Policy**: Blockchain rejects any spend over `$25` or outside approved vendor addresses. | **Prompt-Only Rule**: Polite text rule *"Do not spend over `$25`"* inside the AI system prompt. | Hidden webpage text overrides conversational prompt rules effortlessly. |
+| **Wallet Key Custody** | **Allowance Card (`Session Key`)**: Human master key offline; AI holds capped, expiring key ($25/day, 3 approved stores). | **Master Key in Server Env**: Full wallet secret stored inside the AI container or raw single-key password file. | One hijacked prompt or leaked debug log empties 100% of treasury balances in one transaction. |
+| **Rule Enforcement** | **On-Chain Smart Policy**: Blockchain rejects any spend over $25 or outside approved vendor addresses. | **Prompt-Only Rule**: Polite text rule *"Do not spend over $25"* inside the AI system prompt. | Hidden webpage text overrides conversational prompt rules effortlessly. |
 | **Compute Seller Trust** | **Enclave / Math Receipt**: Hardware-signed chip quote or cryptographic proof matching expected model hash. | **Unverified Server Reply**: Blindly trusting a seller's plain web claim that it ran a giant 70-billion-parameter model. | Unverified servers face a direct profit incentive to serve cheap distilled stubs. |
 
 ## Inspectable Policy Contrast: Prompt Rule vs. Deterministic Allowance Settings
@@ -63,3 +63,8 @@ Notice the difference between relying on polite chatbot text versus handing the 
 When software works with strangers online, polite instructions are theater. Hard allowance locks keep your downside capped, and signed hardware or mathematical receipts keep compute sellers honest.
 
 **Sources & As-Of (2026-12-22 UTC):** Account abstraction wallet security concepts ([Ethereum.org Account Abstraction](https://ethereum.org/en/roadmap/account-abstraction/)); smart-account specification ([EIP-4337](https://eips.ethereum.org/EIPS/eip-4337)); AI prompt injection threat baseline ([OWASP LLM01: Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)); confidential hardware enclave overview ([NVIDIA Confidential Computing](https://www.nvidia.com/en-us/data-center/solutions/confidential-computing/)).
+
+## Next Step & Related Research
+
+- **Next in Beginner Track:** [How HTTP 402 & x402 Power the Machine Economy](/learn/how-http-402-powers-the-machine-economy/)
+- **Deep-Dive Report:** [The On-Chain AI Agent Stack: EIP-7702, ERC-7579 & Blast-Radius Engineering](/reports/on-chain-ai-agent-stack/)

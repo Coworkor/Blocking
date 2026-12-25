@@ -3,7 +3,7 @@ title: "Auditing DePIN Host Security, Payout Hooks & Governance Kill-Switches"
 track: "skeptic"
 stepOrder: 5
 summary: "A 5-gate forensic audit framework built on Evernode's Dec 23, 2026 Sashimono exploit, Butter Network's $3.2M+ cross-chain drain, and Chainalysis's $10B+ baseline—plus a runnable POSIX sh/cast selector probe and Python 3 auditor."
-duration: "11 min"
+duration: "14 min"
 publishedAt: "2026-12-25"
 ---
 
@@ -11,15 +11,15 @@ import Term from "../../components/editorial/Term.astro";
 
 ## Forensic Post-Mortem Anchor: Why Decentralized Nodes Multiply Shared-Host Bugs
 
-Decentralizing physical nodes without isolating host daemons or installing sub-block circuit breakers does not create censorship resistance—it multiplies a single command-injection bug across `2,000+` hosts while turning multi-day token voting into a <Term id="governance-pause-deadlock">governance pause deadlock</Term> that forces a centralized snapshot relaunch.
+Decentralizing physical nodes without isolating host daemons or installing sub-block circuit breakers does not create censorship resistance—it multiplies a single command-injection bug across 2,000+ hosts while turning multi-day token voting into a <Term id="governance-pause-deadlock">governance pause deadlock</Term> that forces a centralized snapshot relaunch.
 
 The December 23, 2026 collapse of **Evernode**—a <Term id="depin">DePIN</Term> smart-contract hosting network built on Xahau (an XRPL sidechain)—exposes that kill-chain end to end:
 
-1. **Stage 1 — Homogeneous Host Daemon Breach (`Sashimono`):** Attackers exploited a command-injection vulnerability inside Evernode's host software package, `Sashimono`. Because thousands of independent node operators ran the identical daemon with reachable host signing material, a single software bug compromised `2,000+` host accounts simultaneously and extracted `~210,000 EVR` alongside `~592,000 XAH`.
-2. **Stage 2 — Uncapped Payout / Registry Hook Amplification:** With compromised host keys and unguarded on-chain hook logic, the attackers escalated to Evernode's registry hook and siphoned an additional `~2.68 million EVR` (`~12.8x` the initial host-account EVR drain), pushing total unauthorized movement to `~2.89 million EVR` (`~13.8x` the initial EVR breach).
-3. **Stage 3 — Governance Pause Deadlock & Shutdown:** Evernode's on-chain contracts shipped with **zero emergency pause button**. Remediation required multi-day on-chain governance voting—which the attacker actively manipulated during the incident window. Unable to halt outflows faster than scripts could drain balances, Evernode declared the live network `"too compromised to save"`, halted operations, and moved to a pre-attack snapshot token relaunch.
+1. **Stage 1 — Homogeneous Host Daemon Breach (`Sashimono`):** Attackers exploited a command-injection vulnerability inside Evernode's host software package, `Sashimono`. Because thousands of independent node operators ran the identical daemon with reachable host signing material, a single software bug compromised 2,000+ host accounts simultaneously and extracted ~210,000 EVR alongside ~592,000 XAH.
+2. **Stage 2 — Uncapped Payout / Registry Hook Amplification:** With compromised host keys and unguarded on-chain hook logic, the attackers escalated to Evernode's registry hook and siphoned an additional ~2.68 million EVR (~12.8x the initial host-account EVR drain), pushing total unauthorized movement to ~2.89 million EVR (~13.8x the initial EVR breach).
+3. **Stage 3 — Governance Pause Deadlock & Shutdown:** Evernode's on-chain contracts shipped with **zero emergency pause button**. Remediation required multi-day on-chain governance voting—which the attacker actively manipulated during the incident window. Unable to halt outflows faster than scripts could drain balances, Evernode declared the live network "too compromised to save", halted operations, and moved to a pre-attack snapshot token relaunch.
 
-One day later, on December 24, 2026, **Butter Network** reinforced the cross-chain side of the same perimeter failure, with its exploit surpassing `$3.2M+` (`$2.8M` drained on EVM chains plus `$372K` on Tron). Different chains, identical architectural flaw: wide operational blast radius paired with slow or absent automated circuit breakers.
+One day later, on December 24, 2026, **Butter Network** reinforced the cross-chain side of the same perimeter failure, with its exploit surpassing $3.2M+ ($2.8M drained on EVM chains plus $372K on Tron). Different chains, identical architectural flaw: wide operational blast radius paired with slow or absent automated circuit breakers.
 
 Before trusting any DePIN compute, hosting, storage, or validator-hook protocol with capital or production workloads, run the five forensic gates below.
 
@@ -34,16 +34,16 @@ A DePIN fleet that asks thousands of operators to run one privileged host binary
 
 ## Gate 2: Registry & Payout Hook Rate-Limiting
 
-Even if an attacker compromises host keys or exploits a registry accounting bug, the damage should stop at one bounded payout epoch—not drain the entire reward treasury in a single sequence of calls. In Evernode's case, the secondary registry hook drain (`~2.68M EVR`) dwarfed the initial `2,000+`-account host drain (`~210,000 EVR`) by more than an order of magnitude.
+Even if an attacker compromises host keys or exploits a registry accounting bug, the damage should stop at one bounded payout epoch—not drain the entire reward treasury in a single sequence of calls. In Evernode's case, the secondary registry hook drain (~2.68M EVR) dwarfed the initial 2,000+-account host drain (~210,000 EVR) by more than an order of magnitude.
 
 **What to verify on-chain:**
-- **Per-Epoch Outflow Ceilings:** Registry, staking-reward, and cross-chain bridge payout hooks must enforce hard rolling-window outflow caps (typically under `1%` to `5%` of pool liquidity per epoch) directly in contract state—never solely in off-chain coordinator software.
+- **Per-Epoch Outflow Ceilings:** Registry, staking-reward, and cross-chain bridge payout hooks must enforce hard rolling-window outflow caps (typically under 1% to 5% of pool liquidity per epoch) directly in contract state—never solely in off-chain coordinator software.
 - **Pull-Over-Push Claim Isolation:** Rewards should accrue as individually claimable accounting balances subject to per-host epoch limits rather than allowing a single registry hook to sweep pooled reserves unconditionally.
-- **Cross-Chain Partitioning:** Multi-chain protocols (as Butter Network's `$2.8M` EVM + `$372K` Tron split demonstrated) must maintain independent chain-local outflow caps so a signing or accounting breach on one chain cannot cascade across sister deployments.
+- **Cross-Chain Partitioning:** Multi-chain protocols (as Butter Network's $2.8M EVM + $372K Tron split demonstrated) must maintain independent chain-local outflow caps so a signing or accounting breach on one chain cannot cascade across sister deployments.
 
 ## Gate 3: Emergency Circuit Breaker vs. Governance Pause Deadlock
 
-Purist "no admin keys, pure token voting" marketing sounds virtuous on a slide deck and turns catastrophic under an active exploit. Automated drain scripts execute in seconds; multi-day DAO votes resolve in `48` to `168` hours. That latency mismatch creates a <Term id="governance-pause-deadlock">governance pause deadlock</Term>: the only actors fast enough to touch contract state during the breach are the attackers themselves.
+Purist "no admin keys, pure token voting" marketing sounds virtuous on a slide deck and turns catastrophic under an active exploit. Automated drain scripts execute in seconds; multi-day DAO votes resolve in 48 to 168 hours. That latency mismatch creates a <Term id="governance-pause-deadlock">governance pause deadlock</Term>: the only actors fast enough to touch contract state during the breach are the attackers themselves.
 
 **What to verify in live contract bytecode:**
 - **Sub-Block / Fast-Halt Pause Switch:** Every stateful registry, bridge, or payout hook must expose an executable pause circuit breaker (`paused()`, `pause()`, `guardian()` on EVM deployments, or equivalent native hook-freeze flag on non-EVM ledgers) capable of halting outflows within seconds to a few minutes (`<= 300s`).
@@ -52,9 +52,9 @@ Purist "no admin keys, pure token voting" marketing sounds virtuous on a slide d
 
 ## Gate 4: Vote-Capture & Snapshot-Relaunch Exposure
 
-Absence of a pause switch becomes doubly lethal when stolen tokens retain immediate voting weight. If an attacker drains liquid governance tokens—or hijacks `2,000+` staked host identities—and immediately uses that stake to veto, delay, or distort an emergency patch vote, on-chain governance transforms from remediation tool into <Term id="governance-theater">governance theater</Term> actively shielding the exploit.
+Absence of a pause switch becomes doubly lethal when stolen tokens retain immediate voting weight. If an attacker drains liquid governance tokens—or hijacks 2,000+ staked host identities—and immediately uses that stake to veto, delay, or distort an emergency patch vote, on-chain governance transforms from remediation tool into <Term id="governance-theater">governance theater</Term> actively shielding the exploit.
 
-Once on-chain remediation stalls, teams almost always reach for the nuclear option: declaring the live ledger `"too compromised to save"`, shutting down infrastructure, and announcing a centralized pre-attack snapshot token relaunch. That outcome silently proves the protocol was never truly unstoppable—it merely lacked a clean, narrow, auditable circuit breaker and therefore traded a temporary pause for total state rollback.
+Once on-chain remediation stalls, teams almost always reach for the nuclear option: declaring the live ledger "too compromised to save", shutting down infrastructure, and announcing a centralized pre-attack snapshot token relaunch. That outcome silently proves the protocol was never truly unstoppable—it merely lacked a clean, narrow, auditable circuit breaker and therefore traded a temporary pause for total state rollback.
 
 **What to verify in governance parameters:**
 - **Historical Snapshot Voting Weight:** Emergency and upgrade votes must measure voting power from a pre-incident block snapshot (or lock newly transferred tokens behind a warmup delay) so freshly stolen balances cannot vote against their own containment.
@@ -62,23 +62,23 @@ Once on-chain remediation stalls, teams almost always reach for the nuclear opti
 
 ## Gate 5: Honest Loss-Concentration Denominator Check
 
-Skeptics must audit macro crime narratives with the same denominator discipline they apply to bullish TVL decks. Preliminary **Chainalysis 2026** crime telemetry shows global crypto theft surpassing `$10 billion` in 2026—more than doubling 2025's `~$4.34 billion` baseline—while warning that open-weight AI tooling is lowering exploit discovery and automation barriers for attackers.
+Skeptics must audit macro crime narratives with the same denominator discipline they apply to bullish TVL decks. Preliminary **Chainalysis 2026** crime telemetry shows global crypto theft surpassing $10 billion in 2026—more than doubling 2025's ~$4.34 billion baseline—while warning that open-weight AI tooling is lowering exploit discovery and automation barriers for attackers.
 
-Before extrapolating "`$10B+` proves DeFi or DePIN exploits doubled across the board," decompose the numerator:
-- **Single-Event Concentration:** The October 29, 2026 Binance heist (`~$6.4 billion`) accounts for `~65%` of the entire annual `$10B+` total on its own.
-- **State-Actor Concentration:** North Korea-linked (DPRK) actors account for `~86%` (`~$8 billion`) of total stolen value across just `41` attacks.
+Before extrapolating "$10B+ proves DeFi or DePIN exploits doubled across the board," decompose the numerator:
+- **Single-Event Concentration:** The October 29, 2026 Binance heist (~$6.4 billion) accounts for ~65% of the entire annual $10B+ total on its own.
+- **State-Actor Concentration:** North Korea-linked (DPRK) actors account for ~86% (~$8 billion) of total stolen value across just 41 attacks.
 
-Disclosing that concentration does **not** excuse DePIN or bridge security—it sharpens the diagnosis. Macro theft totals are dominated by mega-custodian breaches and industrialized DPRK operations, while mid-cap protocols like Evernode (`~2.89M EVR`, `~592K XAH`) and Butter Network (`$3.2M+`) suffer total existential failure when homogeneous host bugs meet uncapped hooks and missing pause switches. Always separate custodian mega-heists from protocol-architecture failures in your risk model.
+Disclosing that concentration does **not** excuse DePIN or bridge security—it sharpens the diagnosis. Macro theft totals are dominated by mega-custodian breaches and industrialized DPRK operations, while mid-cap protocols like Evernode (~2.89M EVR, ~592K XAH) and Butter Network ($3.2M+) suffer total existential failure when homogeneous host bugs meet uncapped hooks and missing pause switches. Always separate custodian mega-heists from protocol-architecture failures in your risk model.
 
-## Five-Gate DePIN & Kill-Switch Audit Matrix (As-Of `2026-12-25`)
+## Five-Gate DePIN & Kill-Switch Audit Matrix (As-Of 2026-12-25)
 
-| Audit Gate | Pass Verification Standard | Empirical Red Flag (`2026-12-25` Baseline) |
+| Audit Gate | Pass Verification Standard | Empirical Red Flag (2026-12-25 Baseline) |
 | --- | --- | --- |
-| **1. Host Daemon Isolation** | Rootless, `ReadonlyRootfs: true`, `CapDrop: ["ALL"]`, non-`host` net, remote HSM signer | Homogeneous privileged daemon (`Sashimono`) exposing host keys across `2,000+` accounts (`~210K EVR`, `~592K XAH`) |
-| **2. Payout Hook Rate-Limiting** | On-chain rolling epoch cap (`<= 5%` pool/epoch) + chain-isolated bridge caps | Uncapped registry hook amplifying total EVR loss `~13.8x` (`~2.68M EVR` extra, or `~12.8x` initial host EVR; `~2.89M EVR` total) or `$3.2M+` cross-chain cascade (Butter Network) |
+| **1. Host Daemon Isolation** | Rootless, `ReadonlyRootfs: true`, `CapDrop: ["ALL"]`, non-`host` net, remote HSM signer | Homogeneous privileged daemon (`Sashimono`) exposing host keys across 2,000+ accounts (~210K EVR, ~592K XAH) |
+| **2. Payout Hook Rate-Limiting** | On-chain rolling epoch cap (`<= 5%` pool/epoch) + chain-isolated bridge caps | Uncapped registry hook amplifying total EVR loss ~13.8x (~2.68M EVR extra, or ~12.8x initial host EVR; ~2.89M EVR total) or $3.2M+ cross-chain cascade (Butter Network) |
 | **3. Emergency Circuit Breaker** | Verified `paused()`/`pause()`/`guardian()` halting outflows in `<= 300s`; guardian != admin | Zero pause switch forcing `48h–168h` token voting while drain scripts clear balances (<Term id="governance-pause-deadlock">governance pause deadlock</Term>) |
-| **4. Vote-Capture Resistance** | Pre-incident block snapshots + single-hook exposure below `50%` of active quorum | Stolen tokens or hijacked hosts manipulating multi-day vote, forcing `"too compromised to save"` shutdown & snapshot relaunch |
-| **5. Macro Denominator Hygiene** | Decompose headline loss totals by top-1 custodian event and state-actor share | Quoting Chainalysis `$10B+` (vs. 2025 `~$4.34B`) without disclosing Oct 29 Binance (`~$6.4B` / `~65%`) and DPRK (`~$8B` / `~86%`, `41` attacks) |
+| **4. Vote-Capture Resistance** | Pre-incident block snapshots + single-hook exposure below 50% of active quorum | Stolen tokens or hijacked hosts manipulating multi-day vote, forcing "too compromised to save" shutdown & snapshot relaunch |
+| **5. Macro Denominator Hygiene** | Decompose headline loss totals by top-1 custodian event and state-actor share | Quoting Chainalysis $10B+ (vs. 2025 ~$4.34B) without disclosing Oct 29 Binance (~$6.4B / ~65%) and DPRK (~$8B / ~86%, 41 attacks) |
 
 ## Runnable Forensic Verification Suite
 
@@ -142,6 +142,9 @@ echo "OK: Pause selectors, live pause state, and non-zero guardian verified."
 ### Part B: Self-Contained Python 3 Forensic Auditor (`stdlib` Only)
 
 Feed real `docker inspect` JSON, `cast code` / `cast call` outputs, and governance parameters into this zero-dependency Python 3 (`>= 3.9`) auditor. Running the file directly executes a deterministic self-test comparing a synthetic Evernode-class failure topology against a hardened DePIN baseline:
+
+<details>
+<summary>Expand full runnable PYTHON reference script #1 (346 lines)</summary>
 
 ```python
 from __future__ import annotations
@@ -492,6 +495,14 @@ if __name__ == "__main__":
     print(json.dumps(report, indent=2))
 ```
 
+</details>
+
 Never mistake "thousands of community nodes" for fault isolation. Until host daemons drop privileges, payout hooks cap per-epoch outflows, and role-separated circuit breakers outrun automated drains, a DePIN network without a pause button is only one command-injection bug away from a centralized snapshot relaunch.
 
-**Sources & As-Of (2026-12-25 UTC):** Evernode December 23, 2026 `Sashimono` and registry-hook post-mortem disclosures (`2,000+` accounts, `~210,000 EVR` + `~592,000 XAH` initial drain, `~2.68M EVR` registry hook, `~2.89M EVR` total, `"too compromised to save"` shutdown & snapshot relaunch, [evernode.org](https://evernode.org/)); Butter Network December 24, 2026 cross-chain exploit disclosures (`$3.2M+` total, including `$2.8M` EVM and `$372K` Tron); Chainalysis 2026 preliminary crypto crime baseline (`$10B+` vs. 2025 `~$4.34B`, Oct 29 Binance `~$6.4B` / `~65%`, DPRK `~$8B` / `~86%` across `41` attacks, open-weight AI exploit automation, [chainalysis.com](https://www.chainalysis.com/)).
+**Sources & As-Of (2026-12-25 UTC):** Evernode December 23, 2026 `Sashimono` and registry-hook post-mortem disclosures (2,000+ accounts, ~210,000 EVR + ~592,000 XAH initial drain, ~2.68M EVR registry hook, ~2.89M EVR total, "too compromised to save" shutdown & snapshot relaunch, [evernode.org](https://evernode.org/)); Butter Network December 24, 2026 cross-chain exploit disclosures ($3.2M+ total, including $2.8M EVM and $372K Tron); Chainalysis 2026 preliminary crypto crime baseline ($10B+ vs. 2025 ~$4.34B, Oct 29 Binance ~$6.4B / ~65%, DPRK ~$8B / ~86% across 41 attacks, open-weight AI exploit automation, [chainalysis.com](https://www.chainalysis.com/)).
+
+## Next Step & Related Research
+
+- **Companion Report:** [DePIN Power Delivery, GPU Credit & Burn-Mint Reality](/reports/depin-power-delivery-and-compute-credit/)
+- **Research Brief:** [Evernode Sashimono Exploit & 2026 $10B+ Crypto Theft Reality](/briefs/evernode-sashimono-exploit-and-2026-10b-crypto-theft-reality)
+- **Daily Roast:** [No Pause Button, Multi-Day Governance, and 2.89M EVR Gone](/signals/evernode-depin-host-exploit-shutdown-and-relaunch)

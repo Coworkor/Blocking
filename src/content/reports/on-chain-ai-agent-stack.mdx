@@ -2,7 +2,7 @@
 title: "The On-Chain AI Agent Stack: EIP-7702, ERC-7579 & Blast-Radius Engineering"
 subtitle: "Why Pectra delegation and modular session hooks separate deterministic syntactic custody from semantic prompt-injection exploits"
 category: "AI Agents"
-readingTime: "12 min read"
+readingTime: "9 min read"
 publishedAt: "2026-12-22"
 keyTakeaways: ["Ethereum's May 7, 2025 Pectra upgrade (EIP-7702 Type 0x04 authorizations writing a 23-byte 0xef0100 || address designator) and December 3, 2025 Fusaka PeerDAS (EIP-7594) let legacy EOAs enforce programmable custody policies without wallet migration.","ERC-7579 unifies modular smart accounts across Safe7579, ZeroDev Kernel, Biconomy Nexus, and Rhinestone Smart Sessions through four canonical module interfaces (Validator=1, Executor=2, Fallback=3, Hook=4) that cap execution blast radius.","Wintermute Dune tracking documented that >97% of early EIP-7702 delegations pointed to identical sweeper bytecode draining leaked EOAs, underscoring why syntactic on-chain rules cannot stop semantic exploits such as MCP tool poisoning."]
 metrics: [{"label":"EIP-7702 Bytecode Prefix","value":"23 Bytes","delta":"0xef0100 || 20B addr"},{"label":"ERC-7579 Module Types","value":"4 Types","delta":"Val · Exec · Fall · Hook"},{"label":"Pectra / Fusaka Mainnet","value":"May/Dec 25","delta":"EIP-7702 & PeerDAS"},{"label":"7702 Early Sweeper Share","value":">97%","delta":"Wintermute Dune · Leaked EOAs"}]
@@ -22,7 +22,7 @@ What on-chain bytecode cannot inspect is **semantic authorization**: whether an 
 
 | Architecture Tier | Authorization Primitive | Execution Blast Radius | Semantic Injection Defense | Gas & Accounting Ergonomics | Primary Verified Failure Mode |
 | --- | --- | --- | --- | --- | --- |
-| **Raw Hot EOA** | Bare secp256k1 private key in runtime env | Unbounded (`100%` of EOA balances & approvals) | None (arbitrary calldata signed) | Requires native L1/L2 gas dust balances | Single leaked key or injected `approve(MAX)` drains treasury atomically |
+| **Raw Hot EOA** | Bare secp256k1 private key in runtime env | Unbounded (100% of EOA balances & approvals) | None (arbitrary calldata signed) | Requires native L1/L2 gas dust balances | Single leaked key or injected `approve(MAX)` drains treasury atomically |
 | **Human M-of-N Multisig** | Out-of-band threshold ECDSA / Safe signers | Bounded by human review before execution | High (manual human intent audit) | Native gas or static relayer top-ups | Operational paralysis on high-frequency machine payments |
 | **Standalone ERC-4337 Account** | `UserOperation` + `EntryPoint` + `Validator` | Capped by installed session & spend modules | Weak (on-chain rules blind to off-chain context) | USDC-settled via Paymaster gas sponsorship | Requires migrating legacy EOA liquidity to fresh contract address |
 | **EIP-7702 + ERC-7579 + Smart Sessions** | Type `0x04` (`0xef0100 + 20B addr`) + 4 modular interfaces | Capped by epoch spend, target, selector & TTL | Weak unless paired with intent/prompt pinning | Legacy EOA keeps address + Paymaster gas | Delegation sweeper risk on leaked EOAs; wildcard `chain_id=0` replay |
@@ -65,7 +65,7 @@ Even with clean `ERC-7579` custody and uncompromised keys, a structural gap rema
 
 ## 5-Point Practitioner Audit Checklist
 
-1. **Inspect Live `EIP-7702` Code Slots & Replay Scope:** Query `eth_getCode` on every operational EOA; confirm any `23-byte` `0xef0100` pointer resolves strictly to a verified `Safe7579`, `Kernel`, or `Nexus` implementation, and verify Type `0x04` authorization signatures bind a specific `chain_id` rather than wildcard `0`.
+1. **Inspect Live `EIP-7702` Code Slots & Replay Scope:** Query `eth_getCode` on every operational EOA; confirm any `23-byte` `0xef0100` pointer resolves strictly to a verified `Safe7579`, `Kernel`, or `Nexus` implementation, and verify Type `0x04` authorization signatures bind a specific `chain_id` rather than wildcard 0.
 2. **Audit `ERC-7579` Module Boundaries & Uninstall Paths:** Confirm session permissions rely on isolated `Validator=1` and `Hook=4` modules rather than overly permissive `Executor=2` contracts, and verify the root key can forcibly uninstall any compromised module even if a buggy hook reverts.
 3. **Verify Hard <Term id="execution-blast-radius">Blast-Radius</Term> Math On-Chain:** Ensure rolling epoch caps, 4-byte selector allowlists (`transfer`, `approve`, specific router `swap` selectors), and Pyth/Chainlink price-band assertions execute inside EVM state (`preCheck`/`postCheck`), never merely inside Python or TypeScript SDK middleware.
 4. **Pin MCP Schemas Against <Term id="tool-poisoning">Tool Poisoning</Term>:** Hash and allowlist external MCP tool descriptions and JSON schemas before agent runtime initialization, treating any unverified schema mutation or returned tool payload as untrusted user input isolated from wallet execution loops.
@@ -73,4 +73,10 @@ Even with clean `ERC-7579` custody and uncompromised keys, a structural gap rema
 
 ---
 
-**Sources & As-Of (2026-12-22 UTC):** Ethereum `EIP-7702` specification ([eips.ethereum.org/EIPS/eip-7702](https://eips.ethereum.org/EIPS/eip-7702), Pectra mainnet activation May 7, 2025, Type `0x04` `SET_CODE_TX_TYPE`, `23-byte` `0xef0100 || address` designator); Ethereum `EIP-7594` PeerDAS specification ([eips.ethereum.org/EIPS/eip-7594](https://eips.ethereum.org/EIPS/eip-7594), Fusaka mainnet activation Dec 3, 2025); `ERC-4337` ([eips.ethereum.org/EIPS/eip-4337](https://eips.ethereum.org/EIPS/eip-4337)) and `ERC-7579` ([eips.ethereum.org/EIPS/eip-7579](https://eips.ethereum.org/EIPS/eip-7579), module types `1–4`); Wintermute Research Dune Analytics `EIP-7702` delegation tracker (`>97%` early delegations tied to copy-pasted sweeper bytecode including `CrimeEnjoyor`); `Safe7579`, `ZeroDev Kernel`, `Biconomy Nexus`, `Rhinestone Smart Sessions`, `Coinbase AgentKit`, and OWASP MCP tool-poisoning taxonomy specifications verified as of December 22, 2026.
+**Sources & As-Of (2026-12-22 UTC):** Ethereum `EIP-7702` specification ([eips.ethereum.org/EIPS/eip-7702](https://eips.ethereum.org/EIPS/eip-7702), Pectra mainnet activation May 7, 2025, Type `0x04` `SET_CODE_TX_TYPE`, `23-byte` `0xef0100 || address` designator); Ethereum `EIP-7594` PeerDAS specification ([eips.ethereum.org/EIPS/eip-7594](https://eips.ethereum.org/EIPS/eip-7594), Fusaka mainnet activation Dec 3, 2025); `ERC-4337` ([eips.ethereum.org/EIPS/eip-4337](https://eips.ethereum.org/EIPS/eip-4337)) and `ERC-7579` ([eips.ethereum.org/EIPS/eip-7579](https://eips.ethereum.org/EIPS/eip-7579), module types 1–4); Wintermute Research Dune Analytics `EIP-7702` delegation tracker (`>97%` early delegations tied to copy-pasted sweeper bytecode including `CrimeEnjoyor`); `Safe7579`, `ZeroDev Kernel`, `Biconomy Nexus`, `Rhinestone Smart Sessions`, `Coinbase AgentKit`, and OWASP MCP tool-poisoning taxonomy specifications verified as of December 22, 2026.
+
+## Related on BLOCKING
+
+- [Architecting Guardrailed Agent Wallets (Builder #1)](/learn/architecting-guardrailed-agent-wallets/)
+- [Intent Solvers, ERC-7683 & MEV Protection](/reports/intent-solvers-and-mev-for-autonomous-agents/)
+- [EIP-7702 vs. ERC-4337 Agent Wallets Brief](/briefs/eip-7702-vs-erc-4337-agent-wallets)

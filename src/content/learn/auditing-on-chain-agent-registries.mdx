@@ -3,7 +3,7 @@ title: "Auditing On-Chain Agent Registries, Sybil Clusters & Payment Claims"
 track: "skeptic"
 stepOrder: 4
 summary: "Five forensic stress tests backed by August 2026 ERC-8004 empirical telemetry (32,602 listings, 81.6% dead, 819 Sybil clusters) plus a runnable cast + Python probe & union-find script."
-duration: "10 min"
+duration: "7 min"
 publishedAt: "2026-12-22"
 ---
 
@@ -23,7 +23,7 @@ Permissionless NFT minting hides <Term id="registry-sybil-clustering">registry S
 
 ## Test 3: Measure Six-Day Endpoint Half-Life and ML Leakage
 
-Passing endpoints rot rapidly off-chain. In `arXiv:2612.15892`, **13.9%** of validated profiles failed within **six days** despite completely unchanged on-chain URIs—classic <Term id="endpoint-liveness-drift">endpoint liveness drift</Term>. Moreover, naive listing-level machine-learning classifiers scored **0.998 PR-AUC** under random splits due to duplicate-seller leakage across train/test sets, then collapsed to **0.518 PR-AUC** when evaluated on unseen sellers (with seller-level models scoring **0.738** against a `0.300` base rate, yet top non-delivering sellers still fooled surface metadata). Always require multi-day re-probes and seller-grouped splits.
+Passing endpoints rot rapidly off-chain. In `arXiv:2612.15892`, **13.9%** of validated profiles failed within **six days** despite completely unchanged on-chain URIs—classic <Term id="endpoint-liveness-drift">endpoint liveness drift</Term>. Moreover, naive listing-level machine-learning classifiers scored **0.998 PR-AUC** under random splits due to duplicate-seller leakage across train/test sets, then collapsed to **0.518 PR-AUC** when evaluated on unseen sellers (with seller-level models scoring **0.738** against a 0.300 base rate, yet top non-delivering sellers still fooled surface metadata). Always require multi-day re-probes and seller-grouped splits.
 
 ## Test 4: Verify Whether Reputation Binds to Settled Cash Flow
 
@@ -37,11 +37,11 @@ Separate open-registry branding from the payment rail actually clearing dollars.
 
 | Test | Forensic Probe (Pass) | Empirical Red Flag (`arXiv:2612.15892` / Rail Reality) |
 | --- | --- | --- |
-| **1. Protocol Liveness** | Card JSON resolves; live MCP/A2A check passes `<10s` | `81.6%` non-functional (`20.4%` HTTP `2xx`; `18.4%` valid agent payload) |
-| **2. Union-Find Clustering** | Deduplicate by owner EOA, payout, template hash, host ASN | `32,602` listings collapse into `819` groups; top 10 hold `94%`; top 2 hold `70%` |
-| **3. Drift & Seller Split** | Re-probe Day 0 + Day 6; evaluate unseen sellers | `13.9%` 6-day failure drift; `0.998 -> 0.518` ML collapse (`0.738 / 0.300` seller) |
+| **1. Protocol Liveness** | Card JSON resolves; live MCP/A2A check passes `<10s` | 81.6% non-functional (20.4% HTTP `2xx`; 18.4% valid agent payload) |
+| **2. Union-Find Clustering** | Deduplicate by owner EOA, payout, template hash, host ASN | 32,602 listings collapse into 819 groups; top 10 hold 94%; top 2 hold 70% |
+| **3. Drift & Seller Split** | Re-probe Day 0 + Day 6; evaluate unseen sellers | 13.9% 6-day failure drift; `0.998 -> 0.518` ML collapse (`0.738 / 0.300` seller) |
 | **4. Payment-Bound Reviews** | Bind reputation score strictly to non-circular settled tx | On-chain feedback/payment fields yield zero marginal screening signal |
-| **5. Checkout Attribution** | Trace actual Stripe Link, Google Pay/AP2, or `402` USDC rails | Marketing custodial fiat cards or OAuth wrappers as live ERC-8004 traffic |
+| **5. Checkout Attribution** | Trace actual Stripe Link, Google Pay/AP2, or 402 USDC rails | Marketing custodial fiat cards or OAuth wrappers as live ERC-8004 traffic |
 
 ## Runnable `cast` + Python Probe & Union-Find Clustering Script
 
@@ -116,4 +116,10 @@ def probe_and_cluster(records: list[dict]) -> dict[str, object]:
 
 Before believing any headline "32,000+ autonomous agents live on-chain" deck, run the probe and collapse the owners: open directories scale easily; live un-clustered commerce does not.
 
-**Sources & As-Of (2026-12-22 UTC):** Mafrur et al., *Screening and Monitoring AI Agents in a Permissionless Market: Evidence from Two Snapshots of ERC-8004 on 13 Blockchains* (`32,602` listings, `20.4%` HTTP `2xx`, `18.4%` payloads, `81.6%` non-functional, `819` union-find groups, top 10 `94%`, top 2 `70%`, `95%` group outcome share, `13.9%` 6-day drift, `0.998 -> 0.518` vs `0.738 / 0.300` ML splits) ([arXiv:2612.15892](https://arxiv.org/abs/2612.15892)); ERC-8004 specification ([EIP-8004](https://eips.ethereum.org/EIPS/eip-8004)); checkout comparables: Meta Muse & Stripe Link ([Meta Newsroom](https://about.fb.com/news/2026/09/introducing-muse-the-worlds-first-personal-ai-agent-built-for-everyone/), [Stripe Newsroom](https://corporate.stripe.com/newsroom/stripe-helps-muse-metas-new-personal-ai-agent-shop-across-the-internet-with-link)), Google AP2 & FIDO ([Google Cloud Blog](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol), [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-endorses-standards-for-trusted-ai-agent-interactions/)), and Coinbase for Agents ([Coinbase Blog](https://www.coinbase.com/blog/coinbase-for-agents-your-ai-agent-can-now-trade-and-pay-with-coinbase)).
+**Sources & As-Of (2026-12-22 UTC):** Mafrur et al., *Screening and Monitoring AI Agents in a Permissionless Market: Evidence from Two Snapshots of ERC-8004 on 13 Blockchains* (32,602 listings, 20.4% HTTP `2xx`, 18.4% payloads, 81.6% non-functional, 819 union-find groups, top 10 94%, top 2 70%, 95% group outcome share, 13.9% 6-day drift, `0.998 -> 0.518` vs `0.738 / 0.300` ML splits) ([arXiv:2612.15892](https://arxiv.org/abs/2612.15892)); ERC-8004 specification ([EIP-8004](https://eips.ethereum.org/EIPS/eip-8004)); checkout comparables: Meta Muse & Stripe Link ([Meta Newsroom](https://about.fb.com/news/2026/09/introducing-muse-the-worlds-first-personal-ai-agent-built-for-everyone/), [Stripe Newsroom](https://corporate.stripe.com/newsroom/stripe-helps-muse-metas-new-personal-ai-agent-shop-across-the-internet-with-link)), Google AP2 & FIDO ([Google Cloud Blog](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol), [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-endorses-standards-for-trusted-ai-agent-interactions/)), and Coinbase for Agents ([Coinbase Blog](https://www.coinbase.com/blog/coinbase-for-agents-your-ai-agent-can-now-trade-and-pay-with-coinbase)).
+
+## Next Step & Related Research
+
+- **Next in Skeptic Track:** [Auditing DePIN Host Security, Payout Hooks & Governance Kill-Switches](/learn/auditing-depin-host-security-and-governance-kill-switches/)
+- **Research Brief:** [Coinbase Agentic Finance Pivot vs. ERC-8004 Readiness](/briefs/coinbase-agentic-finance-vs-erc8004-readiness)
+- **Daily Roast:** [Coinbase Declares Agentic Finance While 81.6% of On-Chain Agents Are Ghosts](/signals/erc8004-ghost-town-meets-agentic-finance)
