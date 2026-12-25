@@ -32,6 +32,13 @@ const BOOLEAN_FLAGS = new Set([
   'api',
   'merge-glossary',
   'stdin',
+  'deploy',
+  'notes',
+  'write-notes',
+  'check-live',
+  'skip-assemble',
+  'skip-tests',
+  'skip-check',
 ]);
 
 export function parseArgs(argv) {

@@ -13,10 +13,22 @@ Read [Site Contracts](./references/site-contracts.md) whenever modifying frontma
 ## Modular CLI Map (`scripts/editorial/`)
 
 - `scripts/editorial-cli.mjs` / `scripts/sync-editorial.mjs` — thin backward-compatible entrypoints
-- `scripts/editorial/lib/` — `config.mjs`, `args.mjs`, `fs-utils.mjs`, `frontmatter.mjs`, `content-refs.mjs`, `inventory-index.mjs`, `markdown-checks.mjs`, `cf-exec.mjs` (retry-safe `cf`)
+- `scripts/editorial/lib/` — `config.mjs`, `args.mjs`, `fs-utils.mjs`, `frontmatter.mjs`, `content-refs.mjs`, `inventory-index.mjs`, `markdown-checks.mjs`, `cf-exec.mjs` (retry-safe `cf`), `d1-migrate.mjs`, `release-notes.mjs`, `release-checks.mjs`
 - `scripts/editorial/stores/` — `mdx-store.mjs` (`report`/`learn`), `editorial-store.mjs` (`roast`/`brief`), `glossary-store.mjs` (`glossary`)
-- `scripts/editorial/commands/` — `preflight.mjs`, `inventory.mjs`, `content.mjs`, `scaffold.mjs`, `media.mjs`, `assemble.mjs`, `catalog.mjs`, `sync.mjs`
+- `scripts/editorial/commands/` — `preflight.mjs`, `inventory.mjs`, `content.mjs`, `scaffold.mjs`, `media.mjs`, `assemble.mjs`, `catalog.mjs`, `sync.mjs`, `release.mjs`
 - `scripts/editorial/verifiers/` — `glossary.mjs`, `mdx-content.mjs`, `release-bundle.mjs`, `site-shell.mjs`, `built-output.mjs`, `api-mcp.mjs`
+
+## One-Command Release, Auto-Migration & Release Notes
+
+Prefer the unified orchestrator for repeatable releases (keeps `d1-migrate.mjs` idempotent column migrations, contract checks, post-deploy D1/R2 parity checks, and `RELEASE-NOTES.md` in sync):
+
+```bash
+pnpm run editorial:notes -- --date YYYY-MM-DD --write           # Generate RELEASE-NOTES.md + X/Telegram dispatch
+pnpm run editorial:release -- --date YYYY-MM-DD --dry-run       # Preview steps & diff (zero writes/deploys)
+pnpm run editorial:release -- --date YYYY-MM-DD --notes         # Full local rehearsal (test/check/tsc/sync/build/verify)
+pnpm run editorial:release -- --date YYYY-MM-DD --deploy        # Ship live (remote sync + cf deploy + live check + notes)
+pnpm run editorial:release -- --date YYYY-MM-DD --check-live --remote  # Read-only production D1/R2 parity smoke check
+```
 
 ## Content CRUD Reference (`editorial:content`)
 

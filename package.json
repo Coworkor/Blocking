@@ -20,6 +20,8 @@
     "editorial:catalog": "node scripts/editorial-cli.mjs sync-catalog",
     "editorial:verify": "node scripts/editorial-cli.mjs verify",
     "editorial:verify:all": "node scripts/editorial-cli.mjs verify --built --api",
+    "editorial:notes": "node scripts/editorial-cli.mjs notes",
+    "editorial:release": "node scripts/editorial-cli.mjs release",
     "editorial:sync": "node scripts/sync-editorial.mjs"
   },
   "dependencies": {

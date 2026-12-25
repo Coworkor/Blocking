@@ -13,6 +13,7 @@ import { cmdSyncCatalog } from './editorial/commands/catalog.mjs';
 import { cmdContent } from './editorial/commands/content.mjs';
 import { cmdInventory } from './editorial/commands/inventory.mjs';
 import { cmdSync } from './editorial/commands/sync.mjs';
+import { cmdRelease, cmdReleaseNotes } from './editorial/commands/release.mjs';
 import { cmdVerify } from './editorial/verifiers/index.mjs';
 
 function printHelp() {
@@ -28,6 +29,8 @@ Commands:
   assemble --date <YYYY-MM-DD> [--merge-glossary]
   sync-catalog [--write]
   sync [--file src/data/editorial-YYYY-MM-DD.json] [--dry-run] [--remote] [--skip-d1] [--skip-media] [--prune] [--allow-empty-prune] [--force-prune]
+  notes [--date YYYY-MM-DD] [--prev YYYY-MM-DD] [--write] [--out <path>] [--json]
+  release [--date YYYY-MM-DD] [--dry-run] [--deploy] [--notes] [--skip-media] [--skip-assemble] [--skip-tests] [--skip-check] [--merge-glossary] [--check-live] [--remote] [--message "..."] [--json]
   verify [--date YYYY-MM-DD] [--built] [--api]
 `);
 }
@@ -46,6 +49,8 @@ const COMMANDS = {
   assemble: (_, flags) => cmdAssemble(flags),
   'sync-catalog': (_, flags) => cmdSyncCatalog(flags),
   sync: (_, flags) => cmdSync(flags),
+  notes: (_, flags) => cmdReleaseNotes(flags),
+  release: (_, flags) => cmdRelease(flags),
   verify: (_, flags) => cmdVerify(flags),
 };
 

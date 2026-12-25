@@ -49,10 +49,10 @@ Phase 4: Dedicated Site Packaging & Whole-Site Shell Gate (`blocking-site-publis
    └─> CLI compresses media (`editorial:media`), merges shards (`editorial:assemble`),
        regenerates catalog (`editorial:catalog -- --write`), and validates contracts (`editorial:verify`)
 
-Phase 5: Sync, Build, Automated Regression & Owner Rollout
-   ├─> Local D1/R2 sync (`editorial:sync -- --file ... --prune`), `pnpm run build`, `editorial:verify:all`
-   ├─> Confirm `pnpm exec tsc --noEmit` adds zero new errors
-   └─> If `cf auth whoami` reports authenticated: `--remote --prune` sync + `pnpm exec cf deploy`
+Phase 5: One-Command Release, Notes & Live Verification (`editorial:release`, `editorial:notes`)
+   ├─> Rehearse locally (`editorial:release -- --date YYYY-MM-DD --notes`) with auto D1 migration & verify:all
+   ├─> Generate `RELEASE-NOTES.md` (+ X/Telegram dispatch) from release diff
+   └─> If `cf auth whoami` reports authenticated: `--deploy` runs remote sync, `cf deploy` & live D1/R2 parity check
 ```
 
 ## 3. Subagent Routing & Concurrency Guardrails
@@ -80,5 +80,9 @@ pnpm run editorial:media /path/to/raw.jpg --slug <roast-slug>
 pnpm run editorial:assemble -- --date YYYY-MM-DD --merge-glossary
 pnpm run editorial:catalog -- --write
 pnpm run editorial:sync -- --file src/data/editorial-YYYY-MM-DD.json --prune
+pnpm run editorial:notes -- --date YYYY-MM-DD --write
+pnpm run editorial:release -- --date YYYY-MM-DD --dry-run
+pnpm run editorial:release -- --date YYYY-MM-DD --deploy
+pnpm run editorial:release -- --date YYYY-MM-DD --check-live --remote
 pnpm run build && pnpm run editorial:verify:all -- --date YYYY-MM-DD
 ```

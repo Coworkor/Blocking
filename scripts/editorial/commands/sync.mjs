@@ -3,6 +3,7 @@ import path from 'node:path';
 import { CARTOONS_DIR, D1_ID, R2_BUCKET, ROOT, SCHEMA_SQL_PATH } from '../lib/config.mjs';
 import { findLatestEditorialJson } from '../lib/fs-utils.mjs';
 import { extractJsonFromOutput, runCfWithRetry } from '../lib/cf-exec.mjs';
+import { ensureD1SchemaUpToDate } from '../lib/d1-migrate.mjs';
 
 function sqlLit(val) {
   if (val === null || val === undefined) return 'NULL';
@@ -319,8 +320,8 @@ export function cmdSync(flags) {
 
   if (!skipD1) {
     const schemaSql = fs.readFileSync(SCHEMA_SQL_PATH, 'utf8');
-    console.log(`Applying schema.sql to D1 (${useRemote ? 'remote' : 'local'})...`);
-    runCfWithRetry(['d1', 'raw', D1_ID, ...targetArgs, '--sql', schemaSql], { label: 'D1 schema' });
+    console.log(`Applying schema.sql & checking migrations on D1 (${useRemote ? 'remote' : 'local'})...`);
+    ensureD1SchemaUpToDate({ targetArgs, schemaSql, dryRun: false, useRemote });
 
     const batchStatements = buildD1BatchStatements(roasts, briefs);
     console.log(`Applying ${batchStatements.length} D1 statements (${useRemote ? 'remote' : 'local'})...`);
