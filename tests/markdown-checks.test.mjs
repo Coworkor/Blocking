@@ -1,9 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  countInternalArticleLinks,
+  estimateReadingMinutes,
+  findExcessiveBacktickNumbers,
   findForbiddenUrls,
   findMdxProseHazards,
+  findNestedTermLinks,
   findPlainJsxMarkdownLeaks,
+  findRedundantSourceUrls,
+  findRootOnlyExternalLinks,
   hasUnconvertedMarkers,
   stripInlineCode,
 } from '../scripts/editorial/lib/markdown-checks.mjs';
@@ -50,5 +56,60 @@ describe('markdown-checks', () => {
       1
     );
     assert.equal(findForbiddenUrls('https://blocking.net/reports/').length, 0);
+  });
+
+  it('detects root-domain-only external links while allowing canonical single-page roots and deep links', () => {
+    const md =
+      'See [Home](https://metr.org/), [Letter](https://cryptography-letter.ai/), [x402](https://www.x402.org/), and [Spec](https://csrc.nist.gov/pubs/fips/204/final).';
+    assert.deepEqual(findRootOnlyExternalLinks(md), ['https://metr.org/']);
+  });
+
+  it('flags nested <Term> inside Markdown links while allowing separated citations', () => {
+    assert.equal(
+      findNestedTermLinks('[<Term id="erc-7683">ERC-7683</Term>](https://eips.ethereum.org/EIPS/eip-7683)').length,
+      1
+    );
+    assert.equal(
+      findNestedTermLinks('<Term id="erc-7683">ERC-7683</Term> ([EIP-7683](https://eips.ethereum.org/EIPS/eip-7683))').length,
+      0
+    );
+  });
+
+  it('flags plain numeric, unit-quantity, and quoted-prose backticks while preserving code tokens', () => {
+    const md =
+      'We saw `0` breaks, `~99%` yes, `$10B+`, `~210,000 EVR`, `$30 billion`, `"Code Red"`, but keep `<5%`, `0x5c975abb`, `EIP-3009`, and `"5000"`.';
+    assert.deepEqual(findExcessiveBacktickNumbers(md), ['0', '~99%', '$10B+', '~210,000 EVR', '$30 billion', '"Code Red"']);
+  });
+
+  it('estimates reading time from prose words and code lines', () => {
+    const prose = Array.from({ length: 630 }, () => 'word').join(' ');
+    const md = `${prose}\n\`\`\`ts\n${Array.from({ length: 100 }, () => 'const x = 1;').join('\n')}\n\`\`\`\n`;
+    const est = estimateReadingMinutes(md);
+    assert.equal(est.proseWords, 630);
+    assert.equal(est.codeLines, 100);
+    assert.equal(est.minutes, 6);
+  });
+
+  it('counts internal article cross-links excluding glossary links', () => {
+    const md = 'Read [Report](/reports/http-402-machine-commerce/) and [Term](/glossary/#http-402).';
+    assert.equal(countInternalArticleLinks(md), 1);
+  });
+
+  it('flags duplicate and redundant same-host root URLs in sourceXUrls', () => {
+    assert.deepEqual(
+      findRedundantSourceUrls(['https://forum.scroll.io/t/proposal/832', 'https://forum.scroll.io/']),
+      ["redundant root URL 'https://forum.scroll.io/' already covered by deeper URL on same host"]
+    );
+    assert.deepEqual(findRedundantSourceUrls(['https://evernode.org/', 'https://evernode.org/']), [
+      "duplicate URL 'https://evernode.org/'",
+    ]);
+    assert.deepEqual(
+      findRedundantSourceUrls(['https://www.x402.org/', 'https://github.com/coinbase/x402']),
+      []
+    );
+    assert.deepEqual(
+      findRedundantSourceUrls(['https://evernode.org/', 'https://www.chainalysis.com/']),
+      []
+    );
   });
 });

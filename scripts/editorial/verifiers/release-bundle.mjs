@@ -10,8 +10,12 @@ import {
   ROOT,
 } from '../lib/config.mjs';
 import {
+  countInternalArticleLinks,
+  findExcessiveBacktickNumbers,
   findForbiddenUrls,
   findPlainJsxMarkdownLeaks,
+  findRedundantSourceUrls,
+  findRootOnlyExternalLinks,
   hasUnconvertedMarkers,
 } from '../lib/markdown-checks.mjs';
 
@@ -83,6 +87,13 @@ export function verifyReleaseBundle(ctx) {
     for (const urlErr of findForbiddenUrls(`${r.roastBody || ''} ${(r.sourceXUrls || []).join(' ')}`)) {
       errors.push(`Roast '${r.slug}': ${urlErr}`);
     }
+    if (!Array.isArray(r.sourceXUrls) || r.sourceXUrls.length === 0) {
+      warnings.push(`Roast '${r.slug}' has empty sourceXUrls (add primary source URL when available)`);
+    } else {
+      for (const issue of findRedundantSourceUrls(r.sourceXUrls)) {
+        warnings.push(`Roast '${r.slug}' sourceXUrls: ${issue}`);
+      }
+    }
     checkBannedTokensInRecord(r, `Roast '${r.slug || r.id}'`, ledger, errors);
   }
 
@@ -140,6 +151,21 @@ export function verifyReleaseBundle(ctx) {
     }
     for (const urlErr of findForbiddenUrls(b.summaryMd)) {
       errors.push(`Brief '${b.slug}': ${urlErr}`);
+    }
+    const briefRootLinks = findRootOnlyExternalLinks(b.summaryMd);
+    if (briefRootLinks.length) {
+      warnings.push(
+        `Brief '${b.slug}' has ${briefRootLinks.length} root-domain-only external link(s) (prefer verified deep primary URL if available; never guess paths)`
+      );
+    }
+    const briefBtNums = findExcessiveBacktickNumbers(b.summaryMd);
+    if (briefBtNums.length > 5) {
+      warnings.push(
+        `Brief '${b.slug}' wraps ${briefBtNums.length} plain prose numbers/quotes in backticks (e.g. ${briefBtNums.slice(0, 3).map((x) => `\`${x}\``).join(', ')})`
+      );
+    }
+    if (countInternalArticleLinks(b.summaryMd) === 0) {
+      warnings.push(`Brief '${b.slug}' has 0 internal cross-links to /reports/, /learn/, or /signals/`);
     }
     checkBannedTokensInRecord(b, `Brief '${b.slug || b.id}'`, ledger, errors);
   }

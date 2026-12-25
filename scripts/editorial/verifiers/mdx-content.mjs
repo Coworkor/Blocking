@@ -1,8 +1,13 @@
 import { LIMITS, TRACK_ORDER } from '../lib/config.mjs';
 import { parseFrontmatter } from '../lib/fs-utils.mjs';
 import {
+  countInternalArticleLinks,
+  estimateReadingMinutes,
+  findExcessiveBacktickNumbers,
   findForbiddenUrls,
   findMdxProseHazards,
+  findNestedTermLinks,
+  findRootOnlyExternalLinks,
   hasUnconvertedMarkers,
 } from '../lib/markdown-checks.mjs';
 
@@ -52,10 +57,36 @@ export function verifyMdxContent(ctx) {
       for (const hz of findMdxProseHazards(body)) {
         errors.push(`Report ${r.file} MDX hazard — ${hz}`);
       }
+      for (const nt of findNestedTermLinks(body)) {
+        errors.push(`Report ${r.file} contains <Term> nested inside a Markdown link (invalid nested interactive HTML — separate them): ${nt}`);
+      }
       for (const urlErr of findForbiddenUrls(body)) {
         errors.push(`Report ${r.file}: ${urlErr}`);
       }
       checkBannedTokens(r.raw, `Report ${r.file}`, ledger, errors);
+
+      const rootLinks = findRootOnlyExternalLinks(body);
+      if (rootLinks.length) {
+        warnings.push(
+          `Report ${r.file} has ${rootLinks.length} root-domain-only external link(s) (prefer verified deep primary URL if available; never guess paths): ${[...new Set(rootLinks)].slice(0, 3).join(', ')}`
+        );
+      }
+      const btNums = findExcessiveBacktickNumbers(body);
+      if (btNums.length > 5) {
+        warnings.push(
+          `Report ${r.file} wraps ${btNums.length} plain prose numbers in backticks (e.g. ${btNums.slice(0, 3).map((x) => `\`${x}\``).join(', ')})`
+        );
+      }
+      const claimedMin = Number.parseInt(String(data.readingTime || ''), 10);
+      const est = estimateReadingMinutes(body);
+      if (Number.isFinite(claimedMin) && Math.abs(claimedMin - est.minutes) >= 3) {
+        warnings.push(
+          `Report ${r.file} readingTime '${data.readingTime}' drifts from estimated ~${est.minutes} min (${est.proseWords} prose words)`
+        );
+      }
+      if (countInternalArticleLinks(body) === 0) {
+        warnings.push(`Report ${r.file} has 0 internal cross-links to other /reports/, /learn/, /briefs/, or /signals/`);
+      }
     } catch (e) {
       errors.push(e.message);
     }
@@ -81,10 +112,36 @@ export function verifyMdxContent(ctx) {
       for (const hz of findMdxProseHazards(body)) {
         errors.push(`Learn ${l.file} MDX hazard — ${hz}`);
       }
+      for (const nt of findNestedTermLinks(body)) {
+        errors.push(`Learn ${l.file} contains <Term> nested inside a Markdown link (invalid nested interactive HTML — separate them): ${nt}`);
+      }
       for (const urlErr of findForbiddenUrls(body)) {
         errors.push(`Learn ${l.file}: ${urlErr}`);
       }
       checkBannedTokens(l.raw, `Learn ${l.file}`, ledger, errors);
+
+      const rootLinks = findRootOnlyExternalLinks(body);
+      if (rootLinks.length) {
+        warnings.push(
+          `Learn ${l.file} has ${rootLinks.length} root-domain-only external link(s) (prefer verified deep primary URL if available; never guess paths): ${[...new Set(rootLinks)].slice(0, 3).join(', ')}`
+        );
+      }
+      const btNums = findExcessiveBacktickNumbers(body);
+      if (btNums.length > 5) {
+        warnings.push(
+          `Learn ${l.file} wraps ${btNums.length} plain prose numbers in backticks (e.g. ${btNums.slice(0, 3).map((x) => `\`${x}\``).join(', ')})`
+        );
+      }
+      const claimedMin = Number.parseInt(String(data.duration || ''), 10);
+      const est = estimateReadingMinutes(body);
+      if (Number.isFinite(claimedMin) && Math.abs(claimedMin - est.minutes) >= 3) {
+        warnings.push(
+          `Learn ${l.file} duration '${data.duration}' drifts from estimated ~${est.minutes} min (${est.proseWords} prose words, ${est.codeLines} code lines)`
+        );
+      }
+      if (countInternalArticleLinks(body) === 0) {
+        warnings.push(`Learn ${l.file} has 0 internal cross-links to other /reports/, /learn/, /briefs/, or /signals/`);
+      }
     } catch (e) {
       errors.push(e.message);
     }

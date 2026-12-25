@@ -12,6 +12,8 @@
     "hono:routes": "hono routes src/server/api.ts",
     "hono:health": "hono request -P /api/health src/server/api.ts",
     "editorial:preflight": "node scripts/editorial-cli.mjs preflight",
+    "editorial:content": "node scripts/editorial-cli.mjs content",
+    "editorial:inventory": "node scripts/editorial-cli.mjs inventory",
     "editorial:scaffold": "node scripts/editorial-cli.mjs scaffold",
     "editorial:media": "node scripts/editorial-cli.mjs media",
     "editorial:assemble": "node scripts/editorial-cli.mjs assemble",

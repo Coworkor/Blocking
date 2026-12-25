@@ -10,6 +10,8 @@ Maintained by the Coordinator from Phase 0 through Phase 3 so parallel authors n
 - `bannedLegacyTokens[]`: Retired synthetic KPIs, stale branding strings, or unverified citations enforced automatically by `editorial:verify`.
 - `visualStyleSlots`: `{ "<roast-slug>": "<Assigned Visual Medium & Color Mood>" }` — pre-locked by Coordinator before spawning parallel Visual Directors.
 
+Run `pnpm run editorial:inventory -- --check "<topic>"` during Phase 0.5 scouting and Phase 1 outlining to supply verified internal cross-link targets and series-continuity anchors (next Learn `stepOrder`, related Reports/Signals/Briefs, and orphan glossary terms) alongside `canonicalFacts` and `approvedGlossaryIds`.
+
 ## 2. Creative Track Outputs
 
 1. **Approved Manuscripts** (`src/data/releases/<YYYY-MM-DD>/manuscripts/<name>.md`):

@@ -2,15 +2,18 @@ import fs from 'node:fs';
 import { CATALOG_PATH, LEARN_DIR, REPORTS_DIR, TRACK_ORDER } from '../lib/config.mjs';
 import { listMdxFiles, parseFrontmatter } from '../lib/fs-utils.mjs';
 
-export function readExpectedCatalogData() {
+export function readExpectedCatalogData(opts = {}) {
+  const reportsDir = opts.reportsDir ?? REPORTS_DIR;
+  const learnDir = opts.learnDir ?? LEARN_DIR;
+  const catalogPath = opts.catalogPath ?? CATALOG_PATH;
   const existingOrder = new Map();
-  if (fs.existsSync(CATALOG_PATH)) {
-    const current = fs.readFileSync(CATALOG_PATH, 'utf8');
+  if (fs.existsSync(catalogPath)) {
+    const current = fs.readFileSync(catalogPath, 'utf8');
     const matches = [...current.matchAll(/slug:\s*'([^']+)'/g)].map((m) => m[1]);
     matches.forEach((slug, idx) => existingOrder.set(slug, idx));
   }
 
-  const reports = listMdxFiles(REPORTS_DIR).map((entry) => {
+  const reports = listMdxFiles(reportsDir).map((entry) => {
     const { data } = parseFrontmatter(entry.raw, entry.file);
     return {
       slug: entry.slug,
@@ -29,7 +32,7 @@ export function readExpectedCatalogData() {
     return ai !== bi ? ai - bi : a.slug.localeCompare(b.slug);
   });
 
-  const learn = listMdxFiles(LEARN_DIR).map((entry) => {
+  const learn = listMdxFiles(learnDir).map((entry) => {
     const { data } = parseFrontmatter(entry.raw, entry.file);
     return {
       slug: entry.slug,

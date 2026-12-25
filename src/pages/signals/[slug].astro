@@ -45,6 +45,27 @@ const ogUrl = roast.mediaR2Key
   : `https://blocking.net/api/og?title=${encodeURIComponent(roast.title)}&kicker=${encodeURIComponent(roast.kicker)}&stamp=${encodeURIComponent(roast.verdictStamp)}`;
 
 const safeSources = roast.sourceXUrls.filter(isSafeHttpsUrl);
+
+const X_RESERVED_SEGMENTS = new Set(['i', 'search', 'hashtag', 'explore', 'home', 'intent', 'share', 'compose']);
+
+function formatSourceLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+    const cleanPath = parsed.pathname.replace(/\/+$/, '');
+    if (host === 'x.com' || host === 'twitter.com') {
+      const firstSeg = cleanPath.replace(/^\/+/, '').split('/')[0] || '';
+      if (firstSeg && !X_RESERVED_SEGMENTS.has(firstSeg.toLowerCase())) {
+        return `@${firstSeg}`;
+      }
+      return 'x.com';
+    }
+    const full = cleanPath ? `${host}${cleanPath}` : host;
+    return full.length > 36 ? `${full.slice(0, 35)}…` : full;
+  } catch {
+    return 'Source';
+  }
+}
 const factCheckPrompt = isShipping
   ? `Summarize why "${roast.title}" actually works in production and what adoption hurdles remain.`
   : `Fact-check "${roast.title}" and list 3 concrete red flags or mechanics readers should verify.`;
@@ -161,10 +182,10 @@ const jsonLd = {
       {safeSources.length > 0 && (
         <div class="py-4 border-y border-grid space-y-2">
           <p class="font-mono text-xs uppercase tracking-wider text-muted font-semibold">
-            Related X Search Queries
+            Primary Sources &amp; References
           </p>
-          <ul class="flex flex-wrap gap-4">
-            {safeSources.map((url, idx) => (
+          <ul class="flex flex-wrap gap-x-5 gap-y-2">
+            {safeSources.map((url) => (
               <li>
                 <a
                   href={url}
@@ -172,7 +193,7 @@ const jsonLd = {
                   rel="noopener noreferrer"
                   class="font-mono text-xs text-indigo-ink hover:underline"
                 >
-                  Explore X Topic #{idx + 1} &nearr;
+                  {formatSourceLabel(url)} &nearr;
                 </a>
               </li>
             ))}

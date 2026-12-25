@@ -13,9 +13,27 @@ Read [Site Contracts](./references/site-contracts.md) whenever modifying frontma
 ## Modular CLI Map (`scripts/editorial/`)
 
 - `scripts/editorial-cli.mjs` / `scripts/sync-editorial.mjs` — thin backward-compatible entrypoints
-- `scripts/editorial/lib/` — `config.mjs`, `args.mjs`, `fs-utils.mjs`, `markdown-checks.mjs`, `cf-exec.mjs` (retry-safe `cf`)
-- `scripts/editorial/commands/` — `preflight.mjs`, `scaffold.mjs`, `media.mjs`, `assemble.mjs`, `catalog.mjs`, `sync.mjs`
+- `scripts/editorial/lib/` — `config.mjs`, `args.mjs`, `fs-utils.mjs`, `frontmatter.mjs`, `content-refs.mjs`, `inventory-index.mjs`, `markdown-checks.mjs`, `cf-exec.mjs` (retry-safe `cf`)
+- `scripts/editorial/stores/` — `mdx-store.mjs` (`report`/`learn`), `editorial-store.mjs` (`roast`/`brief`), `glossary-store.mjs` (`glossary`)
+- `scripts/editorial/commands/` — `preflight.mjs`, `inventory.mjs`, `content.mjs`, `scaffold.mjs`, `media.mjs`, `assemble.mjs`, `catalog.mjs`, `sync.mjs`
 - `scripts/editorial/verifiers/` — `glossary.mjs`, `mdx-content.mjs`, `release-bundle.mjs`, `site-shell.mjs`, `built-output.mjs`, `api-mcp.mjs`
+
+## Content CRUD Reference (`editorial:content`)
+
+Manage all 5 collections (`report`, `learn`, `roast`, `brief`, `glossary`) atomically with `--dry-run`, `--json`, schema validation, inbound-reference delete guards, and automatic `catalog.ts` / `roast-caption.ts` sync:
+
+```bash
+pnpm run editorial:content -- report list --sort date --limit 5
+pnpm run editorial:content -- learn get <slug> --with-body
+pnpm run editorial:content -- brief create --input brief.json --convert-markers --dry-run
+pnpm run editorial:content -- roast update <slug> --caption "..." --sync-shards
+pnpm run editorial:content -- learn delete <slug> --reindex --dry-run
+pnpm run editorial:content -- roast delete <slug> --with-media --sync-shards --dry-run
+pnpm run editorial:content -- glossary create --id <id> --term "<Term>" --category "<Cat>" --plain-english "..." --cynics-translation "..." --related a,b --bidirectional --dry-run
+pnpm run editorial:content -- glossary delete <id> --clean-related --dry-run
+```
+
+Direct shortcuts also work: `node scripts/editorial-cli.mjs <report|learn|roast|brief|glossary> <list|get|create|update|delete> ...`
 
 ## Step-by-Step Packaging Runbook
 
