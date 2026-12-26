@@ -10,7 +10,8 @@
         "autonomous-agent",
         "agent-swarm",
         "agent-goal-drift",
-        "execution-blast-radius"
+        "execution-blast-radius",
+        "anti-contamination-harness"
       ]
     },
     {
@@ -23,7 +24,9 @@
         "validity-proof",
         "zk-snark",
         "ml-dsa-44",
-        "cryptographic-agility"
+        "cryptographic-agility",
+        "anti-contamination-harness",
+        "pairing-curve-degradation"
       ]
     },
     {
@@ -49,7 +52,8 @@
         "http-402",
         "intent-execution",
         "solver-auction",
-        "stablecoin-settlement"
+        "stablecoin-settlement",
+        "stablecoin-freeze-paradox"
       ]
     }
   ]

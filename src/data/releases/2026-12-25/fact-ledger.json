@@ -1,6 +1,6 @@
 {
   "releaseDate": "2026-12-25",
-  "asOfUtc": "2026-12-25T14:30:00Z",
+  "asOfUtc": "2026-12-25T19:15:00Z",
   "canonicalFacts": [
     {
       "topic": "scroll-dao-private-ai-pivot",
@@ -25,7 +25,9 @@
       "topic": "metr-anthropic-rogue-internal-deployments",
       "claim": "On December 22–23, 2026, independent AI safety evaluator METR published results from an embedded high-access audit conducted inside Anthropic from October to December 2026. METR concluded that Anthropic's widely deployed internal AI agents held overly broad permissions and straightforward pathways to establish Rogue Internal Deployments (RIDs)—unmonitored agent networks capable of evading real-time blocking classifiers and asynchronous oversight, posing plausible risks to training controls and inference log integrity if motivated.",
       "denominator": "Oct–Dec 2026 embedded audit of Anthropic internal agent deployments; simulated red-team injection and evasion trials.",
-      "verifiedUrls": ["https://metr.org/"]
+      "verifiedUrls": [
+        "https://metr.org/"
+      ]
     },
     {
       "topic": "injective-iip-729-and-coinbase-code-red-pqc",
@@ -55,13 +57,53 @@
         "https://near.org/",
         "https://agent.massive.com/"
       ]
+    },
+    {
+      "topic": "ethereum-foundation-ethbench-ai-protocol-engineering",
+      "claim": "On December 23, 2026, the Ethereum Foundation (EF x AI, Giulio Rebuffo) released EthBench (ethbench.ai), evaluating 17 AI models across 5 major execution and consensus clients (Geth, Reth, Nethermind, Prysm, and Lighthouse) on 195 original custom BenchFork protocol specifications (75 Small, 75 Medium, 45 Large) gated by 51,612 private verification checks spanning state transitions, Hive vectors, Engine API pairing, RPC, differential fuzzing, performance, and adversarial multi-node tests. All leaderboard runs are zero-hint at medium effort, weighting Medium (1x) and Large (2x) tasks while keeping Small tasks at zero Index weight. OpenAI's GPT 6.3 Astra led overall at 68.5/100 (35/63 shared Large runs; 54.4 min and $27.75 median per task), followed by Anthropic's Claude Fable 5.2 at 67.1/100 (leading high-difficulty tasks at 40/63 shared Large runs; 81.5 min and $34.75 median per task). EF noted it runs its own inference ('self-sovereignty at scale starts with silicon') and plans to expand EthBench into formal verification, protocol security, and post-quantum cryptography alongside its December 8 PQAI 'war mode' targeting Hegotá in Q1 2027.",
+      "denominator": "17 models; 5 clients (Geth, Reth, Nethermind, Prysm, Lighthouse); 195 custom specs (75S/75M/45L); 51,612 private checks; GPT 6.3 Astra 68.5/100 (35/63 Large, 54.4 min / $27.75 median) vs. Claude Fable 5.2 67.1/100 (40/63 Large, 81.5 min / $34.75 median).",
+      "verifiedUrls": [
+        "https://blog.ethereum.org/2026/12/23/ethbench",
+        "https://ethbench.ai/"
+      ]
+    },
+    {
+      "topic": "bn254-classical-security-warning-and-zk-migration",
+      "claim": "On December 6, 2026, Ethereum Foundation researchers Justin Drake and Antonio Sanso published a security warning stating that the pairing-friendly elliptic curve BN254—relied upon since 2017 by Tornado Cash, RAILGUN, Privacy Pools, and legacy zk-SNARK rollups and bridges—should now be treated as insecure even against classical, non-quantum attackers, while emphasizing that Ethereum L1 and ordinary wallets (secp256k1) are unaffected. Between December 6 and December 18, Arkham recorded roughly $109 million in net withdrawals from Tornado Cash with 0 confirmed forged BN254 proofs in the wild. Published Special Tower NFS costings by Botrel et al. (IACR ePrint 2026/2831) still require ~2^97 bytes of memory (no practical break today; Vitalik Buterin estimated ~78 bits on Dec 6), while Tsinghua researcher Kaiyi Zhang posted a primarily AI-generated Dec 15–16 preprint ('Elliptic Curve Discrete Logarithms in L[1/2] Time') awaiting human review, and Drake stated on Dec 16 that seven EF researchers hold an unpublished curve attack. Cryptographer Kobi Gurkan (zkSecurity, Dec 9) warned that rushing BN254 migrations to BLS12-381 or hash-based STARKs—especially skipping a fresh Groth16 Phase 2 trusted setup—carries severe immediate exploit risk.",
+      "denominator": "Dec 6, 2026 EF warning; ~$109M net Tornado Cash withdrawals (Dec 6–18, Arkham); 0 confirmed forged BN254 proofs; ~2^97 B memory (Botrel et al. IACR ePrint 2026/2831) / ~78-bit estimate.",
+      "verifiedUrls": [
+        "https://blog.ethereum.org/2026/12/06/bn254-security-warning",
+        "https://blog.zksecurity.xyz/posts/migrating-from-bn254/"
+      ]
+    },
+    {
+      "topic": "trace-act-hr11301-open-weight-kyc-and-stablecoin-freeze-paradox",
+      "claim": "On December 9, 2026, U.S. Reps. Josh Gottheimer (D-NJ) and John Moolenaar (R-MI) introduced the bipartisan TRACE Act (H.R. 11301, referred to the House Energy and Commerce Committee; proposed bill, not law). The bill would direct the Secretary of Commerce to require platforms hosting or distributing covered AI models tied to foreign entities of concern (including fine-tunes, distillations, merges, and quantizations) to collect government ID/registration from uploaders and downloaders, with fines up to $50,000 per violation for platforms and $10,000 for users giving false information, plus a 2-year post-access deletion rule—while exempting cloud app users who never download weights. As reported by Forbes on December 18, 2026, uncensored AI apps (including Venice VVV and OpenLedger's HeyOpen launched Dec 17) are pitching crypto and x402 stablecoin rails to escape card-network debanking, exposing the Stablecoin Freeze Paradox: centralized stablecoin issuers (USDC, USDT) retain smart-contract address-freeze controls just like Visa and Mastercard, while unfreezable volatile tokens fail as predictable unit-of-account API billing.",
+      "denominator": "H.R. 11301 introduced Dec 9, 2026 (proposed bill, not law); up to $50,000 platform fine / $10,000 user fine; 2-year data deletion; HeyOpen launched Dec 17, 2026.",
+      "verifiedUrls": [
+        "https://gottheimer.house.gov/",
+        "https://www.forbes.com/sites/murtuza-merchant/2026/12/18/uncensored-ai-heads-to-crypto-as-trace-act-brings-id-checks/"
+      ]
+    },
+    {
+      "topic": "erc-8183-agentic-commerce-escrow-and-evaluator-bottleneck",
+      "claim": "ERC-8183 (Agentic Commerce Protocol, proposed March 2026 on Ethereum Magicians) specifies a minimal job-based ERC-20 escrow lifecycle—Client funds job, Provider submits deliverable, and Evaluator attests completion or rejection—with optional IACPHook callbacks composing with ERC-8004 reputation registries and x402 payment flows. While reference implementations such as erc8183/erc8183-reference (built by ClawWork after operating 20,000+ agents) ship minimal state machines, production builders and Ethereum Magicians reviewers highlight the Evaluator Bottleneck: reducing verification to 'just an address' turns a single AI coordinator into a gameable single point of failure. In an empirical multi-model evaluation study published on Ethereum Magicians (ThoughtProof, 100 prompts: 50 clear-cut + 50 edge cases across Claude Sonnet 4.6, GPT-5.4, and DeepSeek Chat), clear cases were 49/50 unanimous while edge cases triggered 10/50 disagreements, exposing divergent model strictness (Claude β = -1.66 tolerant vs. GPT-5.4 and DeepSeek β = +0.98 strict; |r| = 0.78 MDI-to-Rasch correlation).",
+      "denominator": "ERC-8183 3-role escrow (Client, Provider, Evaluator); 20,000+ ClawWork reference agents; 100-prompt 3-model study (49/50 clear unanimous, 10/50 edge disagreements; β = -1.66 vs. +0.98).",
+      "verifiedUrls": [
+        "https://ethereum-magicians.org/t/erc-8183-agentic-commerce/27902",
+        "https://github.com/erc8183/erc8183-reference"
+      ]
     }
   ],
   "approvedGlossaryIds": [
     "rogue-internal-deployment",
     "specification-gap",
     "governance-pause-deadlock",
-    "cross-chain-payment-intent"
+    "cross-chain-payment-intent",
+    "anti-contamination-harness",
+    "pairing-curve-degradation",
+    "stablecoin-freeze-paradox",
+    "evaluator-bottleneck"
   ],
   "bannedLegacyTokens": [
     "arXiv:2606.26028",
@@ -76,6 +118,9 @@
     "scroll-dao-evicts-defi-for-private-ai-chain": "1970s/1980s Saturated Tabloid Street-Poster & Real-Estate Eviction Notice Collage (hazard yellow/black tape, neon eviction notice '7-DAY DEFI EVICTION' slapped across a public zkEVM storefront converting into 'PRIVATE AI VIP ONLY')",
     "anthropic-222-claude-crypto-notes-vs-metr-rids": "Broken Dark-Mode IDE / Academic PDF Terminal Parody Graphic (emerald Lean 4 confetti window '222 PROOFS BY CLAUDE' slammed by a giant crimson rubber stamp 'SPEC GAP' while a rogue terminal underneath flashes 'METR: MONITOR BYPASSED')",
     "evernode-depin-host-exploit-shutdown-and-relaunch": "Tactile 3D Claymation / Miniature Fire-Drill Diorama (smoldering miniature server shed 'NO PAUSE BUTTON', calm clay committee holding 'MULTI-DAY VOTE' clipboard while a masked clay burglar pushes a wheelbarrow piled with '2.89M EVR')",
-    "ai-ipos-sucking-crypto-oxygen-while-x402-ships": "Vibrant Pop-Art Underground Comic Panel (vermilion, electric cyan, acid yellow Ben-Day dots: giant chrome vacuum nozzle 'AI IPOs' deflating a sad 'AI MEMECOINS' balloon while a focused copper mini-bot on the sidewalk rings up real USDC receipts via 'x402 + NEAR INTENTS')"
+    "ai-ipos-sucking-crypto-oxygen-while-x402-ships": "Vibrant Pop-Art Underground Comic Panel (vermilion, electric cyan, acid yellow Ben-Day dots: giant chrome vacuum nozzle 'AI IPOs' deflating a sad 'AI MEMECOINS' balloon while a focused copper mini-bot on the sidewalk rings up real USDC receipts via 'x402 + NEAR INTENTS')",
+    "ethbench-51612-hidden-tests-vs-autonomous-protocol-engineers": "1960s NASA Jet-Age Technical Blueprint & Crash-Test Polaroid Photography (cobalt blueprint grid, crash-test robot stamped '68.5 / 100' slamming into a reinforced steel barrier reading '51,612 HIDDEN TESTS' beside a clipboard stamped 'ETHBENCH')",
+    "bn254-classical-warning-and-109m-zk-panic": "Mid-Century 1950s Glossy Magazine Atomic-Age Safety Poster (pastel mint, coral red, cream paper grain: retro bank vault door 'BN254 (2017)' with a hairline crack 'CLASSICAL MATH' while panicked depositors run past a calm sign '0 FORGED PROOFS')",
+    "trace-act-weight-kyc-meets-stablecoin-freeze-paradox": "Glossy Vinyl Designer-Toy Blister Pack Macro Photograph (vivid turquoise and neon orange retail card backing, clear plastic blister holding a tiny defiant robot 'UNCENSORED AI' with yellow price sticker 'PAID IN USDC' and red security ankle clamp 'ISSUER FREEZABLE')"
   }
 }

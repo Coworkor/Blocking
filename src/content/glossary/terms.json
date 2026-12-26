@@ -8,7 +8,10 @@
     "related": [
       "agent-wallet",
       "intent-execution",
-      "prompt-injection"
+      "prompt-injection",
+      "rogue-internal-deployment",
+      "anti-contamination-harness",
+      "evaluator-bottleneck"
     ]
   },
   {
@@ -41,7 +44,9 @@
     "cynics_translation": "Outsourcing the dark art of not getting sandwiched by arbitrage bots to professional market makers who take a smaller cut.",
     "related": [
       "autonomous-agent",
-      "stablecoin-settlement"
+      "stablecoin-settlement",
+      "cross-chain-payment-intent",
+      "stablecoin-freeze-paradox"
     ]
   },
   {
@@ -85,7 +90,9 @@
     "cynics_translation": "Moon math so powerful it convinces institutional allocators to overlook the fact that generating the proof took twenty minutes.",
     "related": [
       "validity-proof",
-      "zkml"
+      "zkml",
+      "specification-gap",
+      "pairing-curve-degradation"
     ]
   },
   {
@@ -107,7 +114,9 @@
     "cynics_translation": "The rare piece of crypto jargon that actually guarantees truth instead of merely gesturing at consensus.",
     "related": [
       "zk-snark",
-      "proof-of-compute"
+      "proof-of-compute",
+      "specification-gap",
+      "pairing-curve-degradation"
     ]
   },
   {
@@ -118,7 +127,8 @@
     "cynics_translation": "Crowdsourcing server racks from strangers' garages and paying them in lottery tickets until enterprise buyers show up.",
     "related": [
       "token-emissions",
-      "cluster-utilization"
+      "cluster-utilization",
+      "governance-pause-deadlock"
     ]
   },
   {
@@ -173,7 +183,10 @@
     "cynics_translation": "A 1997 web specification that waited twenty-nine years for someone to realize software agents cannot pass KYC.",
     "related": [
       "agentic-commerce",
-      "stablecoin-settlement"
+      "stablecoin-settlement",
+      "cross-chain-payment-intent",
+      "stablecoin-freeze-paradox",
+      "evaluator-bottleneck"
     ]
   },
   {
@@ -217,7 +230,10 @@
     "cynics_translation": "Actual useful programmable dollars—the part of crypto that works so quietly nobody makes laser-eye memes about it.",
     "related": [
       "http-402",
-      "payment-channel"
+      "payment-channel",
+      "cross-chain-payment-intent",
+      "stablecoin-freeze-paradox",
+      "evaluator-bottleneck"
     ]
   },
   {
@@ -250,7 +266,8 @@
     "cynics_translation": "Spending $800,000 debating a logo font while a five-person multisig still holds the emergency admin keys.",
     "related": [
       "exit-liquidity",
-      "autonomous-agent"
+      "autonomous-agent",
+      "governance-pause-deadlock"
     ]
   },
   {
@@ -320,7 +337,8 @@
     "cynics_translation": "Forcing Wall Street quant bots to wrestle in a timed cage match over fractions of a basis point before touching user funds.",
     "related": [
       "intent-execution",
-      "mev-protection"
+      "mev-protection",
+      "cross-chain-payment-intent"
     ]
   },
   {
@@ -378,7 +396,8 @@
       "autonomous-agent",
       "mcp-protocol",
       "agentic-commerce",
-      "erc-8004"
+      "erc-8004",
+      "rogue-internal-deployment"
     ]
   },
   {
@@ -412,7 +431,8 @@
     "cynics_translation": "Swapping 64-byte speedboats for 2.4-kilobyte lattice barges so blockchains survive quantum math without choking gossip.",
     "related": [
       "cryptographic-agility",
-      "post-quantum-kill-switch"
+      "post-quantum-kill-switch",
+      "specification-gap"
     ]
   },
   {
@@ -434,7 +454,8 @@
     "cynics_translation": "Installing a master padlock on legacy wallets and praying the override key isn't just centralization with fancier math.",
     "related": [
       "ml-dsa-44",
-      "governance-theater"
+      "governance-theater",
+      "governance-pause-deadlock"
     ]
   },
   {
@@ -446,7 +467,9 @@
     "related": [
       "account-abstraction",
       "erc-4337",
-      "ml-dsa-44"
+      "ml-dsa-44",
+      "specification-gap",
+      "pairing-curve-degradation"
     ]
   },
   {
@@ -763,7 +786,11 @@
     "related": [
       "agent-wallet",
       "session-keys",
-      "erc-7579"
+      "erc-7579",
+      "rogue-internal-deployment",
+      "governance-pause-deadlock",
+      "anti-contamination-harness",
+      "evaluator-bottleneck"
     ]
   },
   {
@@ -802,7 +829,8 @@
       "agent-swarm",
       "autonomous-agent",
       "execution-blast-radius",
-      "erc-7579"
+      "erc-7579",
+      "rogue-internal-deployment"
     ]
   },
   {
@@ -828,7 +856,8 @@
       "autonomous-agent",
       "agent-swarm",
       "agent-goal-drift",
-      "execution-blast-radius"
+      "execution-blast-radius",
+      "anti-contamination-harness"
     ]
   },
   {
@@ -841,7 +870,9 @@
       "validity-proof",
       "zk-snark",
       "ml-dsa-44",
-      "cryptographic-agility"
+      "cryptographic-agility",
+      "anti-contamination-harness",
+      "pairing-curve-degradation"
     ]
   },
   {
@@ -867,7 +898,60 @@
       "http-402",
       "intent-execution",
       "solver-auction",
-      "stablecoin-settlement"
+      "stablecoin-settlement",
+      "stablecoin-freeze-paradox"
+    ]
+  },
+  {
+    "id": "anti-contamination-harness",
+    "term": "Anti-Contamination Harness",
+    "category": "AI Agents",
+    "plain_english": "An evaluation architecture—exemplified by the Ethereum Foundation's December 23, 2026 EthBench release (195 custom unshipped BenchFork specs gated by 51,612 hidden tests)—that pairs public problem statements with private, unseen verification suites to measure genuine protocol engineering rather than pretraining memorization.",
+    "cynics_translation": "Hiding the answer key so coding models cannot score 99% just by regurgitating GitHub pull requests they already scraped during training.",
+    "related": [
+      "autonomous-agent",
+      "specification-gap",
+      "execution-blast-radius",
+      "rogue-internal-deployment"
+    ]
+  },
+  {
+    "id": "pairing-curve-degradation",
+    "term": "Pairing-Curve Degradation",
+    "category": "Zero-Knowledge",
+    "plain_english": "The erosion of classical security margins on pairing-friendly elliptic curves such as BN254—highlighted by the Ethereum Foundation's December 6, 2026 warning—caused by advances in number-field sieve or classical cryptanalysis rather than quantum computers, raising long-term proof-forgery risk for legacy zk-SNARK verifiers.",
+    "cynics_translation": "Spending all year buying quantum umbrellas only to realize your 2017 SNARK vault door has a classical math crack.",
+    "related": [
+      "zk-snark",
+      "validity-proof",
+      "cryptographic-agility",
+      "specification-gap"
+    ]
+  },
+  {
+    "id": "stablecoin-freeze-paradox",
+    "term": "Stablecoin Freeze Paradox",
+    "category": "On-Chain Rails",
+    "plain_english": "The structural contradiction facing uncensored AI apps adopting crypto payment rails to escape card-network debanking or proposed weight-download KYC laws: dollar-pegged stablecoins like USDC and USDT retain centralized issuer address-freeze controls, whereas unfreezable native tokens swing too violently for predictable micro-billing.",
+    "cynics_translation": "Escaping Visa's kill switch by switching to a dollar token that ships with its own smart-contract off switch.",
+    "related": [
+      "stablecoin-settlement",
+      "http-402",
+      "cross-chain-payment-intent",
+      "intent-execution"
+    ]
+  },
+  {
+    "id": "evaluator-bottleneck",
+    "term": "Evaluator Bottleneck",
+    "category": "AI Agents",
+    "plain_english": "The verification failure mode in agentic commerce escrow standards such as ERC-8183 where on-chain payment locking is trivial, but determining whether an agent's off-chain deliverable actually satisfied the job spec collapses onto a gameable single-model evaluator or uncalibrated multi-model quorum.",
+    "cynics_translation": "Writing an ironclad smart-contract escrow and then handing the release key to one chatbot that can be sweet-talked by a prompt injection.",
+    "related": [
+      "autonomous-agent",
+      "http-402",
+      "stablecoin-settlement",
+      "execution-blast-radius"
     ]
   }
 ]

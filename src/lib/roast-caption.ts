@@ -42,6 +42,12 @@ export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
     'After a Sashimono injection and registry-hook drain hit 2,000+ accounts, Evernode halted its Xahau DePIN network for a snapshot relaunch.',
   'ai-ipos-sucking-crypto-oxygen-while-x402-ships':
     "Bybit's Ben Zhou warns flagship AI listings could drain token liquidity into mid-2027, while cross-chain USDC agent rails ship live.",
+  'ethbench-51612-hidden-tests-vs-autonomous-protocol-engineers':
+    "EF's EthBench tested 17 models on 195 unseen specs and 51,612 private checks: GPT 6.3 Astra hit 68.5/100 and Claude Fable 5.2 hit 67.1.",
+  'bn254-classical-warning-and-109m-zk-panic':
+    "EF's Dec 6 classical warning on BN254 triggered ~$109M in Tornado Cash exits despite 0 forged proofs and ~2^97 B public attack memory.",
+  'trace-act-weight-kyc-meets-stablecoin-freeze-paradox':
+    'Proposed U.S. H.R. 11301 pushes uncensored AI apps toward crypto rails, but USDC/USDT issuers still hold smart-contract freeze buttons.',
 };
 
 /**

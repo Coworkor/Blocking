@@ -26,6 +26,14 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     url: 'https://blocking.net/reports/ai-authored-cryptography-lean4-illusions-and-pqc-reality/',
   },
   {
+    slug: 'ethbench-and-autonomous-protocol-engineering-limits',
+    title: 'EthBench & The Ceiling of Autonomous Protocol Engineering',
+    category: 'AI Agents',
+    readingTime: '12 min read',
+    publishedAt: '2026-12-25',
+    url: 'https://blocking.net/reports/ethbench-and-autonomous-protocol-engineering-limits/',
+  },
+  {
     slug: 'post-quantum-cryptography-reality-check',
     title: 'Post-Quantum Panic vs. Lattice Math Reality',
     category: 'Post-Quantum Security',
@@ -107,6 +115,7 @@ export const LEARN_CATALOG: readonly LearnCatalogItem[] = [
   { slug: 'choosing-verifiable-ai-rails-in-production', track: 'builder', stepOrder: 2, title: 'Choosing Verifiable AI Rails in Production: TEEs, FlashProve, EZKL & opML', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/choosing-verifiable-ai-rails-in-production/' },
   { slug: 'connecting-agents-to-on-chain-data-with-mcp', track: 'builder', stepOrder: 3, title: 'Connecting Agents to On-Chain Telemetry with Stateless MCP (2026-07-28)', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/connecting-agents-to-on-chain-data-with-mcp/' },
   { slug: 'containing-multi-agent-goal-drift-and-kill-switches', track: 'builder', stepOrder: 4, title: 'Containing Multi-Agent Goal Drift: Sandbox Guards, Dual-Sign Monitors & On-Chain Kill-Switches', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/containing-multi-agent-goal-drift-and-kill-switches/' },
+  { slug: 'architecting-erc-8183-agentic-commerce-escrows', track: 'builder', stepOrder: 5, title: 'Architecting ERC-8183 Agentic Commerce Escrows & Multi-Model Evaluators', publishedAt: '2026-12-25', url: 'https://blocking.net/learn/architecting-erc-8183-agentic-commerce-escrows/' },
   { slug: 'forensic-checklist-for-ai-token-pitches', track: 'skeptic', stepOrder: 1, title: "The Skeptic's Forensic Checklist for AI Token Pitches", publishedAt: '2026-12-22', url: 'https://blocking.net/learn/forensic-checklist-for-ai-token-pitches/' },
   { slug: 'separating-depin-demand-from-token-subsidies', track: 'skeptic', stepOrder: 2, title: 'Separating DePIN Compute Demand From Token Subsidies', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/separating-depin-demand-from-token-subsidies/' },
   { slug: 'auditing-ai-agent-repos-and-on-chain-treasuries', track: 'skeptic', stepOrder: 3, title: 'Auditing AI Agent Repos, Cloud Illusions & On-Chain Treasuries', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/auditing-ai-agent-repos-and-on-chain-treasuries/' },
