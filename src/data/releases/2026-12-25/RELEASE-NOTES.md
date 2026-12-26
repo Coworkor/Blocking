@@ -1,10 +1,10 @@
 # BLOCKING Release 2026-12-25
 
 - **Baseline:** 2026-12-22
-- **Generated UTC:** 2026-12-26T08:06:34Z
+- **Generated UTC:** 2026-12-26T14:18:00Z
 - **Live Site:** https://blocking.net
-- **Worker Version ID:** `8038ca3d-41d5-4090-96f4-e09d87c66951`
-- **Git Commit:** `dd1b655`
+- **Worker Version ID:** `30c139f7-1bd2-4695-bf41-b2629bbaeca3`
+- **Git Commit:** `7601dcf`
 
 ## Corpus Totals
 
