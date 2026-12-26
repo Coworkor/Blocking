@@ -25,7 +25,7 @@ Commands:
   report|learn|roast|brief|glossary <list|get|create|update|delete> [slug|id] [flags]
   inventory [--show <slug|id>] [--check "<pitch>"] [--query "<kw>"] [--links] [--type <all|report|learn|roast|brief|glossary>] [--category <substr>] [--track <track>] [--since YYYY-MM-DD] [--orphan] [--sort <field>] [--order <asc|desc>] [--offset <n>] [--limit <n>] [--date YYYY-MM-DD] [--json]
   scaffold --kind <fact-ledger|release-shard|manuscript|cartoon-prompt|report|learn> ...
-  media <source-image-path> --slug <roast-slug> [--out public/images/cartoons]
+  media <source-image-path> --slug <roast-slug> [--quality 88] [--lossless] [--to-jpg] [--out public/images/cartoons]
   assemble --date <YYYY-MM-DD> [--merge-glossary]
   sync-catalog [--write]
   sync [--file src/data/editorial-YYYY-MM-DD.json] [--dry-run] [--remote] [--skip-d1] [--skip-media] [--prune] [--allow-empty-prune] [--force-prune]

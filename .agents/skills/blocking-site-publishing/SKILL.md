@@ -69,10 +69,10 @@ Whenever content direction, visual style, or documented API behavior shifts acro
 - `src/styles/app.css`: Confirm prose elements used by new content (e.g., `.editorial-prose pre` for fenced code blocks) have explicit styling.
 - `src/server/api.ts`: If guides document live `blocking.net` endpoints (e.g., `/api/mcp` `2026-07-28`), verify backend implementation matches documented behavior.
 
-### 3. Lossless Cartoon Compression, Shard Assembly & Catalog Sync
+### 3. Perceptually Lossless Cartoon Compression (`Q88` MozJPEG), Shard Assembly & Catalog Sync
 
 ```bash
-pnpm run editorial:media /path/to/raw.jpg --slug <roast-slug>
+pnpm run editorial:media /path/to/raw.jpg --slug <roast-slug>              # Default MozJPEG Q88 (~65–72% smaller; pass --lossless for jpegtran or --to-jpg for PNG->JPG)
 pnpm run editorial:assemble -- --date YYYY-MM-DD --merge-glossary
 pnpm run editorial:catalog -- --write
 ```
