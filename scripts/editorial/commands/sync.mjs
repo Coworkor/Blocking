@@ -272,6 +272,74 @@ function pruneOrphanedR2Cartoons(roasts, { targetArgs, dryRun, useRemote, allowE
   }
 }
 
+function preflightPruneThresholds(roasts, briefs, { targetArgs, skipD1, skipMedia, allowEmptyPrune, forcePrune }) {
+  const activeRoastSlugs = new Set(roasts.map((r) => r.slug));
+  const activeBriefSlugs = new Set(briefs.map((b) => b.slug));
+  const activeKeys = new Set(roasts.map((r) => r.mediaR2Key).filter(Boolean));
+
+  if (!allowEmptyPrune) {
+    if (!skipMedia && activeKeys.size === 0) {
+      throw new Error('Refusing --prune media sync with zero roast mediaR2Key entries (pass --allow-empty-prune to override).');
+    }
+    if (!skipD1 && activeRoastSlugs.size === 0) {
+      throw new Error('Refusing to prune all roast_signals from an empty bundle (pass --allow-empty-prune to override).');
+    }
+    if (!skipD1 && activeBriefSlugs.size === 0) {
+      throw new Error('Refusing to prune all max-block research_briefs from an empty bundle (pass --allow-empty-prune to override).');
+    }
+  }
+
+  if (forcePrune) return;
+
+  if (!skipD1) {
+    let parsed = null;
+    try {
+      const inspectBatch = [
+        { sql: 'SELECT slug FROM roast_signals' },
+        { sql: "SELECT slug FROM research_briefs WHERE author_user_id = 'max-block'" },
+      ];
+      const out = runCfWithRetry(
+        ['d1', 'raw', D1_ID, ...targetArgs, '--batch', JSON.stringify(inspectBatch)],
+        { label: 'D1 prune preflight' }
+      );
+      parsed = extractJsonFromOutput(out);
+    } catch {
+      // Fresh uninitialized DB prior to schema creation has 0 rows to prune
+      parsed = null;
+    }
+    if (Array.isArray(parsed) && parsed.length >= 2) {
+      const existingRoasts = (parsed[0]?.results?.rows || []).map((row) => row[0]);
+      const existingBriefs = (parsed[1]?.results?.rows || []).map((row) => row[0]);
+      const retiredRoasts = existingRoasts.filter((s) => !activeRoastSlugs.has(s));
+      const retiredBriefs = existingBriefs.filter((s) => !activeBriefSlugs.has(s));
+      if (
+        (existingRoasts.length > 0 && retiredRoasts.length / existingRoasts.length > 0.5) ||
+        (existingBriefs.length > 0 && retiredBriefs.length / existingBriefs.length > 0.5)
+      ) {
+        throw new Error(
+          `Refusing mass D1 prune (>50% removal: ${retiredRoasts.length}/${existingRoasts.length} roasts, ${retiredBriefs.length}/${existingBriefs.length} briefs). Confirm this bundle is full-site, or pass --force-prune.`
+        );
+      }
+    }
+  }
+
+  if (!skipMedia) {
+    try {
+      const objects = listAllR2Cartoons(targetArgs);
+      if (Array.isArray(objects) && objects.length > 0) {
+        const orphans = objects.map((o) => o.key).filter((k) => k && !activeKeys.has(k));
+        if (orphans.length / objects.length > 0.5) {
+          throw new Error(
+            `Refusing mass R2 prune (>50% removal: ${orphans.length}/${objects.length} objects). Pass --force-prune to confirm.`
+          );
+        }
+      }
+    } catch (err) {
+      if (String(err?.message || '').includes('Refusing mass R2 prune')) throw err;
+    }
+  }
+}
+
 export function cmdSync(flags) {
   const useRemote = Boolean(flags.remote);
   const dryRun = Boolean(flags['dry-run']);
@@ -308,11 +376,14 @@ export function cmdSync(flags) {
     return;
   }
 
-  if (!dryRun && !skipMedia && prune && !allowEmptyPrune) {
-    const keysCheck = roasts.map((r) => r.mediaR2Key).filter(Boolean);
-    if (keysCheck.length === 0) {
-      throw new Error('Refusing --prune media sync with zero roast mediaR2Key entries (pass --allow-empty-prune to override).');
-    }
+  if (!dryRun && prune) {
+    preflightPruneThresholds(roasts, briefs, {
+      targetArgs,
+      skipD1,
+      skipMedia,
+      allowEmptyPrune,
+      forcePrune,
+    });
   }
 
   fs.writeFileSync(outSqlPath, buildSeedSql(releaseDate, roasts, briefs), 'utf8');

@@ -104,6 +104,8 @@ describe('sync safety guards', () => {
       assert.equal(fs.existsSync(seedPath), false);
       assert.throws(() => cmdSync({ file: tmpJson, 'skip-d1': true, prune: true }), /Refusing --prune media sync/);
       assert.equal(fs.existsSync(seedPath), false);
+      assert.throws(() => cmdSync({ file: tmpJson, 'skip-media': true, prune: true }), /Refusing to prune all roast_signals/);
+      assert.equal(fs.existsSync(seedPath), false);
     } finally {
       fs.rmSync(tmpJson, { force: true });
       fs.rmSync(seedPath, { force: true });
