@@ -4,6 +4,7 @@ import {
   countInternalArticleLinks,
   estimateReadingMinutes,
   findExcessiveBacktickNumbers,
+  findFencedCodeSyntaxErrors,
   findForbiddenUrls,
   findMdxProseHazards,
   findNestedTermLinks,
@@ -56,6 +57,9 @@ export function verifyMdxContent(ctx) {
       }
       for (const hz of findMdxProseHazards(body)) {
         errors.push(`Report ${r.file} MDX hazard — ${hz}`);
+      }
+      for (const ce of findFencedCodeSyntaxErrors(body)) {
+        errors.push(`Report ${r.file} code-fence syntax error — ${ce}`);
       }
       for (const nt of findNestedTermLinks(body)) {
         errors.push(`Report ${r.file} contains <Term> nested inside a Markdown link (invalid nested interactive HTML — separate them): ${nt}`);
@@ -111,6 +115,9 @@ export function verifyMdxContent(ctx) {
       }
       for (const hz of findMdxProseHazards(body)) {
         errors.push(`Learn ${l.file} MDX hazard — ${hz}`);
+      }
+      for (const ce of findFencedCodeSyntaxErrors(body)) {
+        errors.push(`Learn ${l.file} code-fence syntax error — ${ce}`);
       }
       for (const nt of findNestedTermLinks(body)) {
         errors.push(`Learn ${l.file} contains <Term> nested inside a Markdown link (invalid nested interactive HTML — separate them): ${nt}`);

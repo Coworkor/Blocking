@@ -4,6 +4,7 @@ import {
   countInternalArticleLinks,
   estimateReadingMinutes,
   findExcessiveBacktickNumbers,
+  findFencedCodeSyntaxErrors,
   findForbiddenUrls,
   findMdxProseHazards,
   findNestedTermLinks,
@@ -111,5 +112,73 @@ describe('markdown-checks', () => {
       findRedundantSourceUrls(['https://evernode.org/', 'https://www.chainalysis.com/']),
       []
     );
+  });
+
+  it('syntax-checks fenced JS/TS, JSON, sh/bash, Python, and Solidity blocks without executing code', () => {
+    const validMd = [
+      '```javascript',
+      'import { pathToFileURL } from "node:url";',
+      'export const ok = (x) => pathToFileURL(String(x)).href;',
+      '```',
+      '```typescript',
+      'import { type Address } from "viem";',
+      'export const addr: Address = "0x0000000000000000000000000000000000000001";',
+      '```',
+      '```json',
+      '{"ok": true, "count": 3}',
+      '```',
+      '```sh',
+      'if [ -n "$HOME" ]; then echo ok; fi',
+      '```',
+      '```bash',
+      'if [[ "$CODE" == 0x* ]]; then echo ok; fi',
+      '```',
+      '```python',
+      'def check(x: int) -> bool:',
+      '    return x > 0',
+      '```',
+      '```solidity',
+      'pragma solidity ^0.8.24;',
+      'contract ValidHook is IACPHook {',
+      '    function supportsInterface(bytes4 id) external pure returns (bool) { return id != bytes4(0); }',
+      '}',
+      '```',
+    ].join('\n');
+    assert.deepEqual(findFencedCodeSyntaxErrors(validMd), []);
+
+    // Catches duplicate ES module import (e.g. repeated pathToFileURL)
+    const dupImportMd = [
+      '```javascript',
+      'import { pathToFileURL } from "node:url";',
+      'import { pathToFileURL } from "node:url";',
+      '```',
+    ].join('\n');
+    assert.equal(findFencedCodeSyntaxErrors(dupImportMd).length, 1);
+
+    // Catches malformed JSON, unclosed POSIX sh, broken Python, and IACPHook missing supportsInterface
+    const brokenMd = [
+      '```json',
+      '{"trailing": 1,}',
+      '```',
+      '```sh',
+      'if [ -z "$X" ]; then echo missing_fi',
+      '```',
+      '```python',
+      'def broken(:',
+      '    pass',
+      '```',
+      '```solidity',
+      'pragma solidity ^0.8.24;',
+      'contract BrokenHook is IACPHook {',
+      '    function beforeAction(uint256, bytes4, bytes calldata) external {}',
+      '}',
+      '```',
+    ].join('\n');
+    const errs = findFencedCodeSyntaxErrors(brokenMd);
+    assert.equal(errs.length, 4);
+    assert.ok(errs.some((e) => e.includes('```json')));
+    assert.ok(errs.some((e) => e.includes('```sh')));
+    assert.ok(errs.some((e) => e.includes('```python')));
+    assert.ok(errs.some((e) => e.includes('supportsInterface')));
   });
 });

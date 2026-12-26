@@ -4,6 +4,9 @@
  * native bash `[[ ... ]]`, JSX/TypeScript snippets, or `$VAR` never false-positive.
  */
 
+import { spawnSync } from 'node:child_process';
+import esbuild from 'esbuild';
+
 const ALLOWED_MDX_TAGS = new Set([
   'Term',
   'a',
@@ -306,4 +309,212 @@ export function countInternalArticleLinks(md) {
   const prose = stripInlineCode(stripHtmlComments(stripFencedCodeBlocks(md)));
   const matches = prose.match(/\[[^\]]+\]\(\/(?:reports|learn|briefs|signals)\/[^)\s]+\)/g);
   return matches ? matches.length : 0;
+}
+
+const ESBUILD_FENCE_LOADERS = {
+  js: 'js',
+  javascript: 'js',
+  mjs: 'js',
+  cjs: 'js',
+  jsx: 'jsx',
+  ts: 'ts',
+  typescript: 'ts',
+  mts: 'ts',
+  cts: 'ts',
+  tsx: 'tsx',
+};
+
+const SHELL_FENCE_BINS = {
+  sh: 'sh',
+  shell: 'sh',
+  bash: 'bash',
+  zsh: 'zsh',
+};
+
+/**
+ * Extracts fenced code blocks (` ``` ` or `~~~`) with 1-based opening line numbers.
+ */
+export function extractFencedCodeBlocks(md) {
+  const lines = md.split(/\r?\n/);
+  const blocks = [];
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
+  let lang = '';
+  let startLine = 0;
+  let buf = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const openMatch = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (!inFence && openMatch) {
+      inFence = true;
+      fenceChar = openMatch[1][0];
+      fenceLen = openMatch[1].length;
+      lang = openMatch[2].trim().split(/\s+/)[0].toLowerCase();
+      startLine = i + 1;
+      buf = [];
+      continue;
+    }
+    if (inFence) {
+      const closeRe = new RegExp(`^\\s*${fenceChar}{${fenceLen},}\\s*$`);
+      if (closeRe.test(line)) {
+        blocks.push({ lang, startLine, code: buf.join('\n') });
+        inFence = false;
+        fenceChar = '';
+        fenceLen = 0;
+        lang = '';
+        buf = [];
+        continue;
+      }
+      buf.push(line);
+    }
+  }
+  return blocks;
+}
+
+function validateSolidityFence(code) {
+  const seenImports = new Set();
+  for (const m of code.matchAll(/^\s*(import\s+[^;\n]+;)/gm)) {
+    const norm = m[1].replace(/\s+/g, ' ').trim();
+    if (seenImports.has(norm)) {
+      return `Duplicate Solidity import '${norm}'`;
+    }
+    seenImports.add(norm);
+  }
+
+  // Strip comments and string literals while checking bracket balance
+  const stack = [];
+  const pairs = { '{': '}', '(': ')', '[': ']' };
+  const closers = new Set(['}', ')', ']']);
+  let stripped = '';
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    const next = code[i + 1];
+    if (ch === '/' && next === '/') {
+      while (i < code.length && code[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) i++;
+      if (i >= code.length) return 'Unclosed Solidity block comment (/* ... */)';
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i++;
+      while (i < code.length && code[i] !== quote) {
+        if (code[i] === '\\') i += 2;
+        else if (code[i] === '\n') return `Unclosed Solidity string literal (${quote})`;
+        else i++;
+      }
+      if (i >= code.length) return `Unclosed Solidity string literal (${quote})`;
+      i++;
+      stripped += '""';
+      continue;
+    }
+    stripped += ch;
+    if (pairs[ch]) {
+      stack.push(pairs[ch]);
+    } else if (closers.has(ch)) {
+      const expected = stack.pop();
+      if (expected !== ch) {
+        return `Mismatched Solidity delimiter '${ch}' (expected '${expected || 'none'}')`;
+      }
+    }
+    i++;
+  }
+  if (stack.length > 0) {
+    return `Unclosed Solidity delimiter (expected '${stack[stack.length - 1]}')`;
+  }
+  if (/\b(?:contract|interface|library)\s+[A-Za-z_]/.test(stripped) && !/\bpragma\s+solidity\b/.test(stripped)) {
+    return "Solidity definition missing 'pragma solidity' declaration";
+  }
+  if (
+    /\bcontract\s+[A-Za-z0-9_]+\s+is\s+[^{]*\bIACPHook\b/.test(stripped) &&
+    !/\bfunction\s+supportsInterface\s*\(/.test(stripped)
+  ) {
+    return "ERC-8183 IACPHook implementation missing ERC-165 'supportsInterface(bytes4)'";
+  }
+  return null;
+}
+
+/**
+ * Deterministically syntax-checks fenced code blocks inside MDX/Markdown bodies
+ * without executing user code:
+ * - JS/TS/JSX/TSX via esbuild.transformSync (catches duplicate imports & syntax errors)
+ * - JSON via JSON.parse
+ * - POSIX sh/bash/zsh via `<shell> -n` parse-only mode
+ * - Python via `python3` `ast.parse`
+ * - Solidity via structural delimiter, pragma, duplicate-import & ERC-165 hook checks
+ */
+export function findFencedCodeSyntaxErrors(md) {
+  const blocks = extractFencedCodeBlocks(md);
+  const errors = [];
+
+  for (const block of blocks) {
+    const { lang, startLine, code } = block;
+    if (!lang || !code.trim()) continue;
+
+    if (Object.hasOwn(ESBUILD_FENCE_LOADERS, lang)) {
+      try {
+        esbuild.transformSync(code, {
+          loader: ESBUILD_FENCE_LOADERS[lang],
+          format: 'esm',
+          target: 'esnext',
+          logLevel: 'silent',
+        });
+      } catch (err) {
+        const first = err?.errors?.[0];
+        const errLine = first?.location?.line ? startLine + first.location.line : startLine;
+        const msg = first?.text || err.message;
+        errors.push(`Line ${errLine} (\`\`\`${lang}): ${msg}`);
+      }
+      continue;
+    }
+
+    if (lang === 'json') {
+      try {
+        JSON.parse(code);
+      } catch (err) {
+        errors.push(`Line ${startLine} (\`\`\`json): ${err.message}`);
+      }
+      continue;
+    }
+
+    if (Object.hasOwn(SHELL_FENCE_BINS, lang)) {
+      const bin = SHELL_FENCE_BINS[lang];
+      const res = spawnSync(bin, ['-n'], { input: code, encoding: 'utf8' });
+      if (!res.error && res.status !== 0) {
+        const detail = (res.stderr || res.stdout || 'shell syntax check failed').trim().split(/\r?\n/)[0];
+        errors.push(`Line ${startLine} (\`\`\`${lang}): ${detail}`);
+      }
+      continue;
+    }
+
+    if (lang === 'py' || lang === 'python' || lang === 'python3') {
+      const res = spawnSync('python3', ['-c', 'import ast, sys; ast.parse(sys.stdin.read())'], {
+        input: code,
+        encoding: 'utf8',
+      });
+      if (!res.error && res.status !== 0) {
+        const lines = (res.stderr || '').trim().split(/\r?\n/);
+        const detail = lines[lines.length - 1] || 'Python syntax check failed';
+        errors.push(`Line ${startLine} (\`\`\`${lang}): ${detail}`);
+      }
+      continue;
+    }
+
+    if (lang === 'sol' || lang === 'solidity') {
+      const solErr = validateSolidityFence(code);
+      if (solErr) {
+        errors.push(`Line ${startLine} (\`\`\`${lang}): ${solErr}`);
+      }
+    }
+  }
+
+  return errors;
 }

@@ -18,11 +18,22 @@ import { cmdSync } from './sync.mjs';
 
 function readGitShortSha() {
   try {
-    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+    const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
+    if (!sha) return null;
+    const statusOut = execFileSync('git', ['status', '--porcelain'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const dirtyLines = statusOut
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.endsWith('/RELEASE-NOTES.md') && !l.endsWith(' RELEASE-NOTES.md'));
+    return dirtyLines.length > 0 ? `${sha}+dirty` : sha;
   } catch {
     return null;
   }
@@ -188,9 +199,9 @@ export function cmdRelease(flags = {}) {
       `1. Preflight check (--date ${releaseDate})${doDeploy ? ' + verify cf auth' : ''}`,
       skipAssemble ? '2. Assemble shards (skipped)' : `2. Assemble direction-*.json shards (${releaseDate}) + update catalog.ts`,
       `3. Quality gates: ${skipTests ? 'tests skipped' : 'pnpm test'}, ${skipCheck ? 'astro check skipped' : 'pnpm run check'}, tsc --noEmit`,
-      `4. Local D1 sync + auto-migration + prune (${editorialRelPath})`,
+      `4. Local D1${skipMedia ? '' : '/R2'} sync + auto-migration + prune (${editorialRelPath})`,
       `5. Astro build + editorial:verify:all --date ${releaseDate}`,
-      '6. Local D1 smoke check',
+      `6. Local D1${skipMedia ? '' : '/R2'} smoke check`,
       ...(doDeploy
         ? [
             `7. Remote D1${skipMedia ? '' : '/R2'} sync + auto-migration + prune (${editorialRelPath})`,
@@ -240,14 +251,14 @@ export function cmdRelease(flags = {}) {
   if (!skipCheck) runInherited('pnpm', ['run', 'check'], { label: '[3b] Astro check' });
   runInherited('pnpm', ['exec', 'tsc', '--noEmit'], { label: '[3c] TypeScript check (tsc --noEmit)' });
 
-  // 4. Local D1 Sync (with idempotent auto-migration)
-  console.log(`\n==> [4] Local D1 sync & auto-migration (${editorialRelPath})`);
+  // 4. Local D1/R2 Sync (with idempotent auto-migration)
+  console.log(`\n==> [4] Local D1${skipMedia ? '' : '/R2'} sync & auto-migration (${editorialRelPath})`);
   const resolvedEditorialPath = path.join(DATA_DIR, `editorial-${releaseDate}.json`);
   const activeEditorialPath = fs.existsSync(resolvedEditorialPath) ? resolvedEditorialPath : editorialPath;
   cmdSync({
     file: path.relative(ROOT, activeEditorialPath),
     prune: true,
-    'skip-media': true,
+    'skip-media': skipMedia,
   });
 
   // 5. Build & Contract Verification
@@ -256,11 +267,11 @@ export function cmdRelease(flags = {}) {
     label: '[5b] Full editorial contract verification (verify:all)',
   });
 
-  // 6. Local D1 Smoke Check
-  const localCheck = verifyLiveStorage({ editorialPath: activeEditorialPath, useRemote: false, skipMedia: true });
+  // 6. Local D1/R2 Smoke Check
+  const localCheck = verifyLiveStorage({ editorialPath: activeEditorialPath, useRemote: false, skipMedia });
   printLiveCheck(localCheck);
   if (!localCheck.ok) {
-    throw new Error('Local D1 smoke check failed; aborting before production deploy.');
+    throw new Error('Local D1/R2 smoke check failed; aborting before production deploy.');
   }
 
   // 7. Production Sync, Deploy & Live Smoke Check

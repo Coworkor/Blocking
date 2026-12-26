@@ -65,7 +65,12 @@ export function cmdAssemble(flags) {
     for (const term of glossaryAdds) {
       if (byId.has(term.id)) {
         const idx = terms.findIndex((t) => t.id === term.id);
-        terms[idx] = term;
+        const existingRelated = Array.isArray(terms[idx].related) ? terms[idx].related : [];
+        const mergedRelated = [...new Set([...(term.related || []), ...existingRelated])].filter(
+          (id) => id && id !== term.id
+        );
+        terms[idx] = { ...term, related: mergedRelated };
+        byId.set(term.id, terms[idx]);
         updated++;
       } else {
         terms.push(term);
@@ -73,7 +78,27 @@ export function cmdAssemble(flags) {
         added++;
       }
     }
+
+    let reciprocated = 0;
+    if (!flags['no-bidirectional']) {
+      for (const term of glossaryAdds) {
+        const active = byId.get(term.id);
+        for (const relId of active?.related || []) {
+          const peer = byId.get(relId);
+          if (peer && relId !== term.id) {
+            if (!Array.isArray(peer.related)) peer.related = [];
+            if (!peer.related.includes(term.id)) {
+              peer.related.push(term.id);
+              reciprocated++;
+            }
+          }
+        }
+      }
+    }
+
     fs.writeFileSync(GLOSSARY_PATH, JSON.stringify(terms, null, 2) + '\n', 'utf8');
-    console.log(`Merged glossaryAdditions into terms.json (+${added} added, ${updated} updated, total ${terms.length}).`);
+    console.log(
+      `Merged glossaryAdditions into terms.json (+${added} added, ${updated} updated, ${reciprocated} reverse related link(s) wired, total ${terms.length}).`
+    );
   }
 }

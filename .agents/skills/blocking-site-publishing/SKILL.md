@@ -88,7 +88,7 @@ pnpm exec tsc --noEmit
 
 What `editorial:verify:all` enforces automatically (length-neutral SNR policy):
 - Glossary schema + zero dangling `related` edges
-- MDX frontmatter, `<Term>` resolution, code-fence-aware `[[...]]` check, lightweight regex MDX prose-hazard precheck (`<5%`, `{...}`, unbalanced fences, multi-backtick & multi-line comment aware — real MDX compilation runs in `pnpm run build`), forbidden URL scan, and `fact-ledger.json` `bannedLegacyTokens` check
+- MDX frontmatter, `<Term>` resolution, code-fence-aware `[[...]]` check, lightweight regex MDX prose-hazard precheck (`<5%`, `{...}`, unbalanced fences, multi-backtick & multi-line comment aware — real MDX compilation runs in `pnpm run build`), multi-language fenced code-block syntax precheck (`js`/`ts` via `esbuild`, `json`, POSIX `sh`/`bash`, `python3` AST, and `solidity` structure/`IACPHook` `IERC165` check), forbidden URL scan, and `fact-ledger.json` `bannedLegacyTokens` check
 - Site Shell parity (per-entry `catalog.ts` verification across `slug`/`title`/`category`/`readingTime`/`publishedAt`/`track`/`stepOrder`, `.editorial-prose pre` presence, zero banned UI placeholders/counts across `.astro`, `.ts`, and `.tsx`)
 - Release bundle integrity (duplicate `id` & `slug`, plain-JSX leak check including `*italic*` & markdown links, `caption <= 140` warning, `fact-ledger.json` `bannedLegacyTokens`, forbidden URLs on `caption`/`keyRisks`/`telemetry.sources`, 1-to-1 `prompts/<slug>.json` + `other_requirements` subkeys, local cartoon files)
 - Built HTML existence, zero uncompiled `<Term`, exact `llms.txt` counts, built cartoon assets

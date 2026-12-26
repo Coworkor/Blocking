@@ -167,6 +167,17 @@ describe('editorial:notes & editorial:release CLI (live repo smoke tests)', () =
     const dryRes = spawnSync('node', [cli, 'release', '--date', '2026-12-25', '--dry-run'], { encoding: 'utf8' });
     assert.equal(dryRes.status, 0, dryRes.stderr);
     assert.match(dryRes.stdout, /DRY-RUN.*BLOCKING Release Plan/);
+    assert.match(dryRes.stdout, /Local D1\/R2 sync/);
+    assert.match(dryRes.stdout, /Local D1\/R2 smoke check/);
+
+    const drySkipMedia = spawnSync(
+      'node',
+      [cli, 'release', '--date', '2026-12-25', '--dry-run', '--skip-media'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(drySkipMedia.status, 0, drySkipMedia.stderr);
+    assert.match(drySkipMedia.stdout, /Local D1 sync/);
+    assert.match(drySkipMedia.stdout, /Local D1 smoke check/);
 
     const helpRes = spawnSync('node', [cli, 'release', '--help'], { encoding: 'utf8' });
     assert.equal(helpRes.status, 0, helpRes.stderr);
