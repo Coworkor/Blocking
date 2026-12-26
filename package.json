@@ -10,7 +10,7 @@
     "check": "astro check",
     "test": "node --test tests/*.test.mjs",
     "hono:routes": "hono routes src/server/api.ts",
-    "hono:health": "hono request -P /api/health src/server/api.ts",
+    "hono:health": "hono request /api/health src/server/api.ts",
     "editorial:preflight": "node scripts/editorial-cli.mjs preflight",
     "editorial:content": "node scripts/editorial-cli.mjs content",
     "editorial:inventory": "node scripts/editorial-cli.mjs inventory",
