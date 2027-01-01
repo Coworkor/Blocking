@@ -1,0 +1,80 @@
+{
+  "releaseDate": "2026-12-28",
+  "asOfUtc": "2026-12-28T23:30:00Z",
+  "canonicalFacts": [
+    {
+      "topic": "risc0-v320-soundness-and-grace-period",
+      "claim": "RISC Zero v3.2.0 (2026-12-15) patched 3 independent critical proof-forgery soundness bugs (rv32im [1, 2^22) vs. [2^22, 2^23) paging aliasing GHSA-2hwm-f3w3-mqh4, recursion VM unconstrained INV/IS_ZERO/READ_IOP_BODY GHSA-ch2h-hq7p-7w22, Groth16 wrapper 21,475 unchecked Baby Bear base-P limbs GHSA-q269-jqj2-29mg) 35 days after v3.1.0 (2026-11-10) patched 5 soundness/ZK flaws. Verifier v3.1.0 (0xe71e6620) remained routed alongside v3.2.0 (0x2f34b762) for an unspecified grace period accepting forged receipts, and ETHBEAT documents both v3.2.0 and v3.1.0 Phase 2 Groth16 setups used 1 placeholder contributor ('1st Contributor Name') securing $7.60M tracked TVL.",
+      "denominator": "8 circuit/wrapper bugs across 2 releases in 35 days; 1 Phase 2 contributor vs. 61 Phase 1 universal contributions (ppot_0080_23.ptau); $7.60M ETHBEAT value secured (As-Of 2026-12-28)",
+      "verifiedUrls": [
+        "https://github.com/risc0/risc0/releases",
+        "https://github.com/risc0/risc0-ethereum/security/advisories/GHSA-q269-jqj2-29mg",
+        "https://ethbeat.org/zk-catalog/risc0"
+      ]
+    },
+    {
+      "topic": "optimism-upgrade-22-and-bittensor-v500",
+      "claim": "Optimism Upgrade 22 (updated 2026-12-08; Cantina review merged 2026-12-15) postponed SP1 Super-Root ZK Dispute Game (game type 10) activation indefinitely due to the BN254 security warning, shipping dark contracts while resetting unfinalized withdrawals during shared dispute-contract migration. Bittensor V500 (2026-12-17, spec_version 500, transaction_version 3)—shipped 48 hours after RISC Zero patched succinct-receipt forgery—introduced a single-precondition Sudo EcFrozen kill switch (blocking classical value and EIP-7702 tx code 221), governance_recover without owner proof, and zero-fee in-Wasm RISC Zero ZK migrations capped at 4 proofs per block (28,800 accounts/day maximum across 7,200 12-second blocks).",
+      "denominator": "4 RISC Zero migration proofs/block × 7,200 blocks/day = 28,800 migrations/day theoretical max (3.5–10.4+ days frozen backlog across 100k–300k keys); ML-DSA-44 signatures ~37.8x larger than 64-byte classical signatures (As-Of 2026-12-28)",
+      "verifiedUrls": [
+        "https://github.com/ethereum-optimism/optimism/releases",
+        "https://github.com/ethereum-optimism/optimism/commits",
+        "https://www.bittensor.com/releases/v500-upgrade",
+        "https://www.bittensor.com/code/raw/pallets/pq-keys/src/proof.rs"
+      ]
+    },
+    {
+      "topic": "leaderboardcoup-skills-sh-and-etherhiding",
+      "claim": "JFrog Security Research and Cloud Security Alliance (2026-12-21 to 2026-12-24) documented LeaderboardCoup: ~10,025 malicious AI agent skills (3,778 across 33 *.surge.sh hosts + 6,247 across 488 GitHub *-kit repos) occupying ~29% (2,870 of 9,844) of the skills.sh Hot list and all top 266 ranks, running a self-cleaning Node loader and wallet-targeting infostealer (dxgibudget.exe) resolving C2 via free read-only eth_call (0xc2fb26a6) to Ethereum contract 0x999941b74F6bbc921D5174A5b29911562cd2D7CF (EtherHiding via rpc.mevblocker.io). Scanners flagged 0/3,778 surge.sh skills and on 6,247 GitHub skills flagged 5 (Gen Agent Trust Hub), 628 / 10% (Socket), and 2,117 / 34% (Snyk), while OrbitWalrusWeb8/agent-skills-kit passed clean then pushed a backdoor 2 hours later while retaining 3 Safe badges.",
+      "denominator": "2,870 of 9,844 Hot-list skills (~29%); JFrog directly inspected 6/6 sampled surge.sh skills and 349/488 GitHub repos (4,628/6,247 skills; 139 deleted before inspection); 0 confirmed victims reported (As-Of 2026-12-28)",
+      "verifiedUrls": [
+        "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+        "https://labs.cloudsecurityalliance.org/research/csa-research-note-leaderboardcoup-skills-sh-fake-agent-skill/"
+      ]
+    },
+    {
+      "topic": "group-ib-heist-on-autopilot-and-chainalysis-2027",
+      "claim": "Group-IB Heist on Autopilot (2026-12-10, cutoff 2026-12-06) recorded AI-driven intrusions reaching 54 financial institutions in Aug-Dec 2026 (up from 1 in H1 2026), 183 transfers in 87 minutes at a Hyderabad lender, $700-$1,500 compute cost to attack 10 firms, and 12,491 IPv4 servers running 9 AI attack frameworks (+85.7% from 6,728 on Nov 5; includes dual-use red-team tools). Chainalysis 2027 Crypto Crime Report preview (2026-12-17) logged $10B+ stolen in 2026 (>2x 2025's $4.34B), 2x weekly code exploits (from ~2/wk to >4/wk), and DPRK stablecoin dwell time collapsing from 1.14 days to 29 minutes as Tether froze $30M USDT in 3 minutes during the ~$6.4B Binance hack.",
+      "denominator": "54 financial orgs Aug-Dec vs. 1 H1 (26 itemized: 15 confirmed own-system compromise, 4 partial API access, 5 attacker-file-only, 2 partner access); Binance ~$6.4B (~65%) and DPRK ~$8B (~86%) overlap inside $10B+ total (As-Of 2026-12-28)",
+      "verifiedUrls": [
+        "https://www.group-ib.com/media-center/press-releases/ai-agent-financial-data-breach/",
+        "https://www.chainalysis.com/blog/2027-crypto-crime-report-stolen-funds/"
+      ]
+    },
+    {
+      "topic": "stripe-bridge-occ-charter-and-coinbase-christmas-exploit",
+      "claim": "Stripe's Bridge National Trust Bank, N.A. received final OCC charter approval (announced 2026-12-21, under GENIUS Act framework) as an uninsured national trust bank for USD stablecoin issuance and fiduciary custody, subject to $45M minimum Tier 1 capital, $22.5M (or 50% of Tier 1) liquid asset floor, 180 days operating-expense buffer, no deposit lending, and 60-day OCC prior-notice/non-objection gates before launching third-party reserve management or crypto orchestration. Testing that 60-day supervisory clock against Coinbase's 2026-12-25 deposit-processing bug (~$85.6M-$86.4M corporate cash outflow across 40-43 wallets, ~99% swapped into unfreezable ETH/DAI with only $604,095 USDC / ~0.7% frozen on Bybit) exposes the structural mismatch between issuer solvency regulation and sub-hour DEX settlement velocity.",
+      "denominator": "Bridge float/revenue undisclosed (private); Coinbase ~$85.6M-$86.4M on-chain estimate vs. $8.6B Q3 cash (~1.0%), no SEC 8-K filed as of 2026-12-28 morning; $604,095 frozen = ~0.7% (As-Of 2026-12-28)",
+      "verifiedUrls": [
+        "https://stripe.com/newsroom/news/bridge-national-trust-bank-receives-final-occ-approval",
+        "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1365.pdf",
+        "https://bitcoinmagazine.com/news/coinbase-coin-confirms-christmas-exploit",
+        "https://www.bitdefender.com/en-us/blog/hotforsecurity/coinbase-christmas-day-hack"
+      ]
+    },
+    {
+      "topic": "terawulf-525b-notes-and-miner-ai-delivery-backlog",
+      "claim": "On 2026-12-28 (SEC Form 8-K, priced 2026-12-16), TeraWulf subsidiary Raylan Finance LLC closed $5.25B of 10.250% Senior Secured Notes due Dec 15, 2031 at 97.500% of par (~$5.119B gross proceeds, implying ~10.91% effective YTM) to build Anthropic's Hawesville, Kentucky AI campus under 20-year leases. TeraWulf bears 8.5625% ($449.53M/yr cash coupon, >9.2% effective debt cost with OID accretion—vs. $252.0M/yr Q3 annualized HPC lease revenue covering 56% of parent coupon) and Anthropic bears 1.6875% ($88.59M/yr); notes are non-guaranteed by parent covenants but carry a TeraWulf parent completion guarantee for cost overruns. Across 8 listed Bitcoin-miner-to-AI peers reporting critical IT MW, only 1,213 MW of 6,441 MW leased (18.8%) was delivered as of Dec 21, 2026 (TeraWulf: 270 of 839 MW = 32.2%).",
+      "denominator": "1,213 MW delivered / 6,441 MW leased = 18.8% across 8 critical-IT-MW peers (excludes Cipher Digital gross MW and IREN own-GPU cloud); $538.125M/yr cash coupon + $131.25M OID (~10.91% effective YTM) on $5.25B face; $252.0M/yr Q3 annualized HPC revenue = 56% of $449.53M/yr parent coupon share (As-Of 2026-12-28)",
+      "verifiedUrls": [
+        "https://www.sec.gov/Archives/edgar/data/1083301/000162828026081321/wulf-20261228.htm",
+        "https://investors.terawulf.com/news-events/press-releases/detail/152/terawulf-inc-announces-pricing-of-5-25-billion-of-senior-secured-notes-to-finance-justified-data-campus",
+        "https://www.stocktitan.net/articles/bitcoin-miners-ai-data-centers-leased-vs-running-2026"
+      ]
+    }
+  ],
+  "approvedGlossaryIds": [
+    "verifier-router-grace-period",
+    "etherhiding-c2",
+    "agent-skill-supply-chain-poisoning",
+    "national-trust-stablecoin-charter",
+    "spv-parent-completion-guarantee"
+  ],
+  "bannedLegacyTokens": [],
+  "visualStyleSlots": {
+    "risc0-grace-period-forged-receipts-and-1-contributor-ceremony": "Constructivist / Soviet-Industrial Propaganda Poster (bold diagonal geometry in crimson #C81E1E, deep navy #13233A, and warm cream #F4ECD8: giant bolted steel vault gate swung wide open by an oversized crimson doorstop wedge 'GRACE PERIOD: OPEN' under banner '8 BUGS / 35 DAYS' while a lone stickered ceremony badge reads '1ST CONTRIBUTOR NAME')",
+    "leaderboardcoup-10000-fake-agent-skills-and-etherhiding-c2": "Glossy 1980s Home-Shopping / Infomercial CRT TV Freeze-Frame (vivid VHS scanlines, cobalt/magenta studio lighting, retro robot chef presenting a Trojan-horse 'SKILL.MD' cartridge with an Ethereum crystal antenna sucking wallet coins under starburst 'TOP 266 SKILLS!' and 'BADGE: SAFE')",
+    "stripe-bridge-occ-charter-ringfenced-stablecoin-bank": "Hyper-Real 35mm Daylight Architectural / Commercial Comedy Photography (crisp sunlit Wall Street limestone bank lobby with brass plaque 'OCC CHARTER', eager AI payment robot in green banker visor squeezed inside a cramped bulletproof display box '$45M GLASS BOX' behind red velvet ropes and locked turnstile '60-DAY GATE')",
+    "terawulf-525b-high-yield-notes-vs-miner-ai-delivery-backlog": "Glossy 1970s Real-Estate / Construction Developer Hard-Hat Brochure Parody (saturated Kodachrome sky, huge sunlit glossy architectural billboard '$5.25B AT 10.25%' planted in a muddy empty rebar lot with a single tiny finished shack stamped '18.8% DELIVERED' and a heavy concrete collar labeled 'PARENT GUARANTEE')"
+  }
+}

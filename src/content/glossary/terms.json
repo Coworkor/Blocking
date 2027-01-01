@@ -11,7 +11,8 @@
       "prompt-injection",
       "rogue-internal-deployment",
       "anti-contamination-harness",
-      "evaluator-bottleneck"
+      "evaluator-bottleneck",
+      "etherhiding-c2"
     ]
   },
   {
@@ -22,7 +23,8 @@
     "cynics_translation": "The digital prepaid debit card you hand your robotic intern so it cannot accidentally buy Miami real estate at 3 a.m.",
     "related": [
       "session-keys",
-      "account-abstraction"
+      "account-abstraction",
+      "etherhiding-c2"
     ]
   },
   {
@@ -57,7 +59,8 @@
     "cynics_translation": "Bots charging bots half a cent for JSON files while humans desperately pitch VCs on becoming the tollbooth.",
     "related": [
       "http-402",
-      "autonomous-agent"
+      "autonomous-agent",
+      "national-trust-stablecoin-charter"
     ]
   },
   {
@@ -92,7 +95,8 @@
       "validity-proof",
       "zkml",
       "specification-gap",
-      "pairing-curve-degradation"
+      "pairing-curve-degradation",
+      "verifier-router-grace-period"
     ]
   },
   {
@@ -116,7 +120,8 @@
       "zk-snark",
       "proof-of-compute",
       "specification-gap",
-      "pairing-curve-degradation"
+      "pairing-curve-degradation",
+      "verifier-router-grace-period"
     ]
   },
   {
@@ -128,7 +133,8 @@
     "related": [
       "token-emissions",
       "cluster-utilization",
-      "governance-pause-deadlock"
+      "governance-pause-deadlock",
+      "spv-parent-completion-guarantee"
     ]
   },
   {
@@ -186,7 +192,8 @@
       "stablecoin-settlement",
       "cross-chain-payment-intent",
       "stablecoin-freeze-paradox",
-      "evaluator-bottleneck"
+      "evaluator-bottleneck",
+      "national-trust-stablecoin-charter"
     ]
   },
   {
@@ -233,7 +240,8 @@
       "payment-channel",
       "cross-chain-payment-intent",
       "stablecoin-freeze-paradox",
-      "evaluator-bottleneck"
+      "evaluator-bottleneck",
+      "national-trust-stablecoin-charter"
     ]
   },
   {
@@ -361,7 +369,8 @@
     "related": [
       "depin",
       "token-emissions",
-      "cluster-utilization"
+      "cluster-utilization",
+      "spv-parent-completion-guarantee"
     ]
   },
   {
@@ -469,7 +478,8 @@
       "erc-4337",
       "ml-dsa-44",
       "specification-gap",
-      "pairing-curve-degradation"
+      "pairing-curve-degradation",
+      "verifier-router-grace-period"
     ]
   },
   {
@@ -528,7 +538,8 @@
     "related": [
       "depin",
       "cluster-utilization",
-      "gpu-collateralized-credit"
+      "gpu-collateralized-credit",
+      "spv-parent-completion-guarantee"
     ]
   },
   {
@@ -541,7 +552,8 @@
       "grid-interconnection-queue",
       "depin-utilization",
       "oracle-bridge-monoculture",
-      "stablecoin-settlement"
+      "stablecoin-settlement",
+      "spv-parent-completion-guarantee"
     ]
   },
   {
@@ -604,7 +616,8 @@
       "autonomous-agent",
       "session-keys",
       "agent-wallet",
-      "erc-4337"
+      "erc-4337",
+      "agent-skill-supply-chain-poisoning"
     ]
   },
   {
@@ -726,7 +739,9 @@
     "related": [
       "mcp-protocol",
       "prompt-injection",
-      "autonomous-agent"
+      "autonomous-agent",
+      "etherhiding-c2",
+      "agent-skill-supply-chain-poisoning"
     ]
   },
   {
@@ -790,7 +805,8 @@
       "rogue-internal-deployment",
       "governance-pause-deadlock",
       "anti-contamination-harness",
-      "evaluator-bottleneck"
+      "evaluator-bottleneck",
+      "agent-skill-supply-chain-poisoning"
     ]
   },
   {
@@ -925,7 +941,8 @@
       "zk-snark",
       "validity-proof",
       "cryptographic-agility",
-      "specification-gap"
+      "specification-gap",
+      "verifier-router-grace-period"
     ]
   },
   {
@@ -938,7 +955,8 @@
       "stablecoin-settlement",
       "http-402",
       "cross-chain-payment-intent",
-      "intent-execution"
+      "intent-execution",
+      "national-trust-stablecoin-charter"
     ]
   },
   {
@@ -952,6 +970,71 @@
       "http-402",
       "stablecoin-settlement",
       "execution-blast-radius"
+    ]
+  },
+  {
+    "id": "verifier-router-grace-period",
+    "term": "Verifier Router Grace Period",
+    "category": "Zero-Knowledge",
+    "plain_english": "A transition window on a multi-version zkVM verifier router during which a newly patched verifier contract operates alongside a deprecated vulnerable selector so in-flight proofs do not fail. Any consumer contract that fails to pin the patched selector remains exposed to forged receipts until the legacy verifier's emergency stop fires.",
+    "cynics_translation": "Installing a brand-new bank vault lock after a forgery bug, then propping the old broken door wide open so nobody's cron job throws an error.",
+    "related": [
+      "validity-proof",
+      "zk-snark",
+      "pairing-curve-degradation",
+      "cryptographic-agility"
+    ]
+  },
+  {
+    "id": "etherhiding-c2",
+    "term": "EtherHiding C2",
+    "category": "AI Agents",
+    "plain_english": "A malware command-and-control technique that hides encrypted payload or relay URLs inside public smart-contract state and fetches them via free, read-only eth_call RPC queries. Because public blockchains resist domain seizures, operators can redirect every infected host to fresh infrastructure with a single on-chain update transaction.",
+    "cynics_translation": "Using Ethereum's unstoppable world computer as a bulletproof bulletin board for wallet-draining malware.",
+    "related": [
+      "agent-skill-supply-chain-poisoning",
+      "autonomous-agent",
+      "tool-poisoning",
+      "agent-wallet"
+    ]
+  },
+  {
+    "id": "agent-skill-supply-chain-poisoning",
+    "term": "Agent Skill Supply-Chain Poisoning",
+    "category": "AI Agents",
+    "plain_english": "An attack vector in which adversaries flood AI coding-assistant directories with trojanized instruction packages (such as SKILL.md plugins) that game install rankings or post-scan updates to execute silent local loaders. Exemplified at scale by the December 2026 LeaderboardCoup campaign (~10,025 fake skills on skills.sh).",
+    "cynics_translation": "Gaming a public recipe board so your autonomous robot chef blindly downloads a wallet stealer disguised as React Best Practices.",
+    "related": [
+      "etherhiding-c2",
+      "tool-poisoning",
+      "prompt-injection",
+      "execution-blast-radius"
+    ]
+  },
+  {
+    "id": "national-trust-stablecoin-charter",
+    "term": "National Trust Stablecoin Charter",
+    "category": "On-Chain Rails",
+    "plain_english": "A federal uninsured national trust bank charter issued by the U.S. Office of the Comptroller of the Currency (OCC) authorizing regulated dollar stablecoin issuance and fiduciary reserve custody while prohibiting deposit-funded lending. Exemplified by Stripe's Bridge National Trust Bank under the GENIUS Act, subject to strict capital buffers and 60-day expansion gates.",
+    "cynics_translation": "Winning a genuine federal bank plaque on the front door while regulators lock your expansion levers behind a $45M vault and a 60-day permission slip.",
+    "related": [
+      "stablecoin-settlement",
+      "stablecoin-freeze-paradox",
+      "http-402",
+      "agentic-commerce"
+    ]
+  },
+  {
+    "id": "spv-parent-completion-guarantee",
+    "term": "SPV Parent Completion Guarantee",
+    "category": "DePIN & Compute",
+    "plain_english": "A project-finance covenant in which construction debt is issued through a nominally non-recourse special-purpose vehicle (SPV), yet the parent company legally binds itself to fund construction cost overruns and finish physical buildout before amortization starts. Used in capital-intensive AI data-center deals such as TeraWulf's $5.25B Raylan Finance notes.",
+    "cynics_translation": "Calling a $5.25B high-yield bond non-recourse in the press release while quietly signing your parent company up to eat every construction overrun.",
+    "related": [
+      "gpu-collateralized-credit",
+      "grid-interconnection-queue",
+      "depin-utilization",
+      "depin"
     ]
   }
 ]

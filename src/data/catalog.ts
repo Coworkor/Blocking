@@ -18,6 +18,14 @@ export interface LearnCatalogItem {
 
 export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
   {
+    slug: 'zkvm-soundness-grace-periods-and-ceremony-theater',
+    title: '8 Bugs in 35 Days: Why Production zkVMs Fail at Upgrade Routers and Single-Party Ceremonies',
+    category: 'Zero-Knowledge',
+    readingTime: '17 min read',
+    publishedAt: '2026-12-28',
+    url: 'https://blocking.net/reports/zkvm-soundness-grace-periods-and-ceremony-theater/',
+  },
+  {
     slug: 'ai-authored-cryptography-lean4-illusions-and-pqc-reality',
     title: 'AI-Authored Cryptography, Lean 4 Illusions & Real PQC Plumbing',
     category: 'Post-Quantum Security',
@@ -111,6 +119,7 @@ export const LEARN_CATALOG: readonly LearnCatalogItem[] = [
   { slug: 'why-ai-agents-need-programmable-money', track: 'beginner', stepOrder: 1, title: 'Why AI Agents Need Programmable Digital Money', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/why-ai-agents-need-programmable-money/' },
   { slug: 'wallets-keys-and-proofs-explained', track: 'beginner', stepOrder: 2, title: 'Wallets, Keys, and Proofs Explained Without Equations', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/wallets-keys-and-proofs-explained/' },
   { slug: 'how-http-402-powers-the-machine-economy', track: 'beginner', stepOrder: 3, title: 'How HTTP 402 & x402 Power the Machine Economy', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/how-http-402-powers-the-machine-economy/' },
+  { slug: 'how-ai-agent-skills-and-etherhiding-steal-wallets', track: 'beginner', stepOrder: 4, title: "How Malicious AI Agent Skills Hijack Wallets (And Why 'Safe' Badges Fail)", publishedAt: '2026-12-28', url: 'https://blocking.net/learn/how-ai-agent-skills-and-etherhiding-steal-wallets/' },
   { slug: 'architecting-guardrailed-agent-wallets', track: 'builder', stepOrder: 1, title: 'Architecting Guardrailed Agent Wallets with EIP-7702 & ERC-7579', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/architecting-guardrailed-agent-wallets/' },
   { slug: 'choosing-verifiable-ai-rails-in-production', track: 'builder', stepOrder: 2, title: 'Choosing Verifiable AI Rails in Production: TEEs, FlashProve, EZKL & opML', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/choosing-verifiable-ai-rails-in-production/' },
   { slug: 'connecting-agents-to-on-chain-data-with-mcp', track: 'builder', stepOrder: 3, title: 'Connecting Agents to On-Chain Telemetry with Stateless MCP (2026-07-28)', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/connecting-agents-to-on-chain-data-with-mcp/' },

@@ -48,6 +48,14 @@ export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
     "EF's Dec 6 classical warning on BN254 triggered ~$109M in Tornado Cash exits despite 0 forged proofs and ~2^97 B public attack memory.",
   'trace-act-weight-kyc-meets-stablecoin-freeze-paradox':
     'Proposed U.S. H.R. 11301 pushes uncensored AI apps toward crypto rails, but USDC/USDT issuers still hold smart-contract freeze buttons.',
+  'risc0-grace-period-forged-receipts-and-1-contributor-ceremony':
+    'RISC Zero patched 8 bugs in 35 days, yet v3.1.0 stayed routed during a grace period and Phase 2 used 1 placeholder contributor.',
+  'leaderboardcoup-10000-fake-agent-skills-and-etherhiding-c2':
+    '~10,025 fake skills took all top 266 skills.sh ranks via EtherHiding C2 while scanners missed 100% on surge.sh and 66%–99.9% on GitHub.',
+  'stripe-bridge-occ-charter-ringfenced-stablecoin-bank':
+    "Bridge won a federal OCC charter on a 60-day supervisory clock—days before Coinbase's exploit exited 99% of ~$86M on sub-hour DEX rails.",
+  'terawulf-525b-high-yield-notes-vs-miner-ai-delivery-backlog':
+    'TeraWulf closed $5.25B of notes (~10.91% YTM at 97.5% OID) with a parent completion guarantee as peers sit at 18.8% MW delivered.',
 };
 
 /**
