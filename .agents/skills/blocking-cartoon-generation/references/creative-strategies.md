@@ -64,5 +64,7 @@ Use these principles to invent fresh metaphors for any unseen topic:
 ## 4. Non-Negotiable Visual QA Guardrails
 
 - **Max `2–3` Foreground Subjects/Props**: Leave breathing room for high-contrast text; ban cluttered multi-scene storyboards.
-- **Check Irony Polarity**: Ensure the visual clearly mocks the *flawed* claim and rewards the *working* mechanism—never accidentally glorify the trap.
+- **Check Irony Polarity & Anti-PR-Photo Tension**: Ensure the visual clearly mocks the *flawed* claim or visibly dramatizes regulatory/physical friction (e.g., trapping an eager autonomous banker bot inside a cramped glass terrarium behind a locked turnstile rather than shooting an empty, majestic marble lobby that looks like sincere corporate PR).
+- **Anchor the Web3 / Agent-Native Mechanism**: When a story fuses AI agents with blockchain rails (such as `SKILL.md` poisoning + `EtherHiding` smart-contract C2), include a concrete visual cue for the on-chain mechanism rather than generic Web2 USB sticks or hooded hackers.
+- **Oversize Low/Angled Prop Typography for 350px Feeds**: Text placed on floor doorstops, plinth nameplates, or corner seals shrinks fastest on mobile timelines—scale the prop face up so secondary verbatim labels remain effortlessly readable alongside headline banners.
 - **Complementary Web Caption**: Keep in-image text punchy (`<= 14 words`) and reserve the exact empirical denominator/number for the web `<figcaption>` (`<= 140 chars`).

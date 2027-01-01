@@ -14,7 +14,9 @@ We design **scroll-stopping, share-worthy satirical visuals for X, Telegram, and
 
 1. **Coordinator Style-Slot Pre-Allocation (Zero Collision)**: Before invoking parallel `Creative Visual Director` subagents for a multi-piece batch, assign each Roast a **distinct medium + color mood** inside `fact-ledger.json -> visualStyleSlots` so parallel directors never accidentally converge on the same style or palette.
 2. **Dedicated Creative Visual Director Subagent**: Give the director ONLY the Roast headline, core contradiction, 2–3 verified receipts, its assigned style slot, and [Few-Shot Creative Strategies](./references/creative-strategies.md).
-3. **Require 3 Candidate Gags -> Pick the 1.5-Second Winner**: Each concept must use `<= 3` foreground actors/props, pass the mobile `350px` thumb-stop test, and fuse visual absurdity with surgical in-image text (`1` crisp headline/speech bubble `<= 14 words` + `1–2` `1–3 word` prop/UI tags).
+3. **Require 3 Candidate Gags -> Pick the 1.5-Second Winner**: Each concept must use `<= 3` foreground actors/props, pass the mobile `350px` thumb-stop test, and fuse visual absurdity with surgical in-image text (`1` crisp headline/speech bubble `<= 14 words` + `1–2` `1–3 word` prop/UI tags):
+   - *Anti-PR-Photo Rule (`SHIPPING CODE` / Regulated Milestones)*: On institutional approvals or guardrailed launches, realistic architectural/product scenes must include a comedic physical foil (e.g., an eager payment bot squeezed inside a cramped `$45M GLASS BOX` blocked by a `60-DAY GATE`) so the image never reads like a sincere corporate press photo.
+   - *Web3-Native Visual Anchor*: On AI × crypto security crossovers (e.g., skill poisoning + `EtherHiding`), visually encode the on-chain/agent twist (`SKILL.MD` + glowing Ethereum crystal antenna draining a browser wallet) rather than generic Web2 USB/laptop malware tropes.
 
 ### Step 2: Compile Canonical 5-Field JSON Prompt + Complementary Web Caption
 
@@ -32,8 +34,8 @@ Save the winning concept to `src/data/releases/<YYYY-MM-DD>/prompts/<slug>.json`
 ### Step 3: Strictly Serial Generation, Visual QA & Handoff
 
 1. **Serialize `image-generator` Calls (`Concurrency = 1`)**: Dispatch **1** `image-generator` call at a time (wait for completion before launching the next). Parallel image generation frequently triggers `HTTP 503` capacity errors.
-2. **Mandatory Visual & Spelling QA (`read_file`)**: Open every generated `.jpg` directly via `read_file` and verify:
-   - *Direction of irony*: Does the protagonist/punchline point the right way (e.g., the legacy trap is rejected, not the hero)?
-   - *Mobile legibility & style freshness*: High figure-ground contrast, vivid assigned aesthetic, readable at phone width.
+2. **Mandatory Visual & Spelling QA (`read_file` / `view_file`)**: Open every generated `.jpg` directly and verify:
+   - *Direction of irony & anti-PR tension*: Does the visual clearly satirize the friction/trap rather than accidentally looking like polite corporate promotional art?
+   - *Mobile `350px` legibility (especially low floor props)*: Labels on floor wedges, pedestals, or small badges shrink fastest on phone feeds—oversize prop faces and regenerate if secondary text looks cramped next to top banners.
    - *Exact typography*: Every double-quoted string matches verbatim with zero misspelled characters or stray gibberish. Regenerate or apply a targeted edit if any word or gag direction misses.
-3. **Hand Off to Site Packager**: Deliver verified artifact path + `prompts/<slug>.json` + `roastSignals[].caption` for lossless compression via `pnpm run editorial:media`.
+3. **Hand Off to Site Packager**: Deliver verified artifact path + `prompts/<slug>.json` + `roastSignals[].caption` (synced 1-to-1 into `roastSignals[].cartoonPrompt` and `src/lib/roast-caption.ts`) for perceptual Q88 compression via `pnpm run editorial:media`.
