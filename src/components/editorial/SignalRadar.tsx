@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { Flame, ArrowUpRight, ArrowUp, Sparkles } from 'lucide-react';
 
 export interface RadarSignalItem {
@@ -25,7 +25,7 @@ export default function SignalRadar({ signals }: { signals: RadarSignalItem[] })
     return !s.verdictStamp.includes('SHIPPING');
   });
 
-  const handleQuickAsk = (e: FormEvent) => {
+  const handleQuickAsk = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const prompt = quickPrompt.trim() || 'Roast the top AI × crypto hype narrative this week and extract 3 concrete risks.';
     setQuickPrompt('');

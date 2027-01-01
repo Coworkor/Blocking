@@ -162,12 +162,16 @@ function syncCatalogIfEnabled({ autoCatalog = true, dryRun = false, reportsDir, 
   const expected = readExpectedCatalogData({ reportsDir, learnDir, catalogPath });
   const rendered = renderCatalogTs(expected);
   const current = fs.existsSync(catalogPath) ? fs.readFileSync(catalogPath, 'utf8') : '';
-  const changed = rendered !== current;
-  if (!dryRun && changed) {
+  const catalogChanged = rendered !== current;
+
+  if (!dryRun && catalogChanged) {
     fs.mkdirSync(path.dirname(catalogPath), { recursive: true });
     fs.writeFileSync(catalogPath, rendered, 'utf8');
   }
-  return { updated: changed, path: catalogPath };
+  return {
+    updated: catalogChanged,
+    path: catalogPath,
+  };
 }
 
 function toRecordSummary(kind, slug, data, body) {

@@ -31,7 +31,7 @@ function buildSeedSql(releaseDate, roasts, briefs) {
 
   for (const r of roasts) {
     sqlLines.push(
-      `INSERT INTO roast_signals (id, slug, title, kicker, roast_body, verdict_stamp, x_heat_score, caption, cartoon_prompt, media_r2_key, media_type, source_x_urls, status, published_at)` +
+      `INSERT INTO roast_signals (id, slug, title, kicker, roast_body, verdict_stamp, x_heat_score, caption, cartoon_prompt, media_r2_key, media_type, source_x_urls, status, origin, published_at)` +
         ` VALUES (${[
           sqlLit(r.id),
           sqlLit(r.slug),
@@ -42,23 +42,26 @@ function buildSeedSql(releaseDate, roasts, briefs) {
           sqlLit(r.xHeatScore),
           sqlLit(typeof r.caption === 'string' && r.caption.trim() ? r.caption.trim() : null),
           sqlLit(encodePromptWithCaption(r)),
-          sqlLit(r.mediaR2Key),
+          sqlLit(r.mediaR2Key ?? null),
           sqlLit(r.mediaType ?? 'image/jpeg'),
           sqlLit(JSON.stringify(r.sourceXUrls ?? [])),
           sqlLit(r.status ?? 'published'),
+          sqlLit('editorial'),
           sqlLit(r.publishedAt),
         ].join(', ')})` +
-        ` ON CONFLICT(slug) DO UPDATE SET title = excluded.title, kicker = excluded.kicker, roast_body = excluded.roast_body, verdict_stamp = excluded.verdict_stamp, x_heat_score = excluded.x_heat_score, caption = excluded.caption, cartoon_prompt = excluded.cartoon_prompt, media_r2_key = excluded.media_r2_key, media_type = excluded.media_type, source_x_urls = excluded.source_x_urls, status = excluded.status, published_at = excluded.published_at;`
+        ` ON CONFLICT(slug) DO UPDATE SET title = excluded.title, kicker = excluded.kicker, roast_body = excluded.roast_body, verdict_stamp = excluded.verdict_stamp, x_heat_score = excluded.x_heat_score, caption = excluded.caption, cartoon_prompt = excluded.cartoon_prompt, media_r2_key = excluded.media_r2_key, media_type = excluded.media_type, source_x_urls = excluded.source_x_urls, status = excluded.status, origin = 'editorial', published_at = excluded.published_at;`
     );
   }
 
   for (const b of briefs) {
+    const queryNorm = String(b.query ?? '').trim().toLowerCase();
     sqlLines.push(
-      `INSERT INTO research_briefs (id, slug, query, topic_tag, verdict_badge, summary_md, x_sentiment_score, key_risks_json, telemetry_json, is_public, author_user_id, created_at)` +
+      `INSERT INTO research_briefs (id, slug, query, query_norm, topic_tag, verdict_badge, summary_md, x_sentiment_score, key_risks_json, telemetry_json, is_public, is_listed, author_user_id, created_at)` +
         ` VALUES (${[
           sqlLit(b.id),
           sqlLit(b.slug),
           sqlLit(b.query),
+          sqlLit(queryNorm),
           sqlLit(b.topicTag),
           sqlLit(b.verdictBadge),
           sqlLit(b.summaryMd),
@@ -66,21 +69,22 @@ function buildSeedSql(releaseDate, roasts, briefs) {
           sqlLit(JSON.stringify(b.keyRisks)),
           sqlLit(JSON.stringify(b.telemetry)),
           sqlLit(b.isPublic !== false),
+          sqlLit(b.isListed !== false),
           sqlLit(b.authorUserId ?? 'max-block'),
           sqlLit(b.createdAt),
         ].join(', ')})` +
-        ` ON CONFLICT(slug) DO UPDATE SET query = excluded.query, topic_tag = excluded.topic_tag, verdict_badge = excluded.verdict_badge, summary_md = excluded.summary_md, x_sentiment_score = excluded.x_sentiment_score, key_risks_json = excluded.key_risks_json, telemetry_json = excluded.telemetry_json, is_public = excluded.is_public, author_user_id = excluded.author_user_id, created_at = excluded.created_at;`
+        ` ON CONFLICT(slug) DO UPDATE SET query = excluded.query, query_norm = excluded.query_norm, topic_tag = excluded.topic_tag, verdict_badge = excluded.verdict_badge, summary_md = excluded.summary_md, x_sentiment_score = excluded.x_sentiment_score, key_risks_json = excluded.key_risks_json, telemetry_json = excluded.telemetry_json, is_public = excluded.is_public, is_listed = excluded.is_listed, author_user_id = excluded.author_user_id, created_at = excluded.created_at;`
     );
   }
 
   return sqlLines.join('\n') + '\n';
 }
 
-function buildD1BatchStatements(roasts, briefs) {
+export function buildD1BatchStatements(roasts, briefs) {
   return [
     ...roasts.map((r) => ({
-      sql: `INSERT INTO roast_signals (id, slug, title, kicker, roast_body, verdict_stamp, x_heat_score, caption, cartoon_prompt, media_r2_key, media_type, source_x_urls, status, published_at)
-            VALUES (?, ?, ?, ?, ?, ?, CAST(? AS INTEGER), NULLIF(?, ''), ?, ?, ?, ?, ?, ?)
+      sql: `INSERT INTO roast_signals (id, slug, title, kicker, roast_body, verdict_stamp, x_heat_score, caption, cartoon_prompt, media_r2_key, media_type, source_x_urls, status, origin, published_at)
+            VALUES (?, ?, ?, ?, ?, ?, CAST(? AS INTEGER), NULLIF(?, ''), ?, NULLIF(?, ''), ?, ?, ?, 'editorial', ?)
             ON CONFLICT(slug) DO UPDATE SET
               title = excluded.title,
               kicker = excluded.kicker,
@@ -93,6 +97,7 @@ function buildD1BatchStatements(roasts, briefs) {
               media_type = excluded.media_type,
               source_x_urls = excluded.source_x_urls,
               status = excluded.status,
+              origin = 'editorial',
               published_at = excluded.published_at`,
       params: [
         r.id,
@@ -104,18 +109,19 @@ function buildD1BatchStatements(roasts, briefs) {
         r.xHeatScore,
         typeof r.caption === 'string' ? r.caption.trim() : '',
         encodePromptWithCaption(r),
-        r.mediaR2Key,
+        r.mediaR2Key ?? '',
         r.mediaType ?? 'image/jpeg',
         JSON.stringify(r.sourceXUrls ?? []),
         r.status ?? 'published',
         r.publishedAt,
-      ].map((v) => String(v)),
+      ].map((v) => (v === null || v === undefined ? '' : String(v))),
     })),
     ...briefs.map((b) => ({
-      sql: `INSERT INTO research_briefs (id, slug, query, topic_tag, verdict_badge, summary_md, x_sentiment_score, key_risks_json, telemetry_json, is_public, author_user_id, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, CAST(? AS INTEGER), ?, ?, CAST(? AS INTEGER), ?, ?)
+      sql: `INSERT INTO research_briefs (id, slug, query, query_norm, topic_tag, verdict_badge, summary_md, x_sentiment_score, key_risks_json, telemetry_json, is_public, is_listed, author_user_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS INTEGER), ?, ?, CAST(? AS INTEGER), CAST(? AS INTEGER), NULLIF(?, ''), ?)
             ON CONFLICT(slug) DO UPDATE SET
               query = excluded.query,
+              query_norm = excluded.query_norm,
               topic_tag = excluded.topic_tag,
               verdict_badge = excluded.verdict_badge,
               summary_md = excluded.summary_md,
@@ -123,12 +129,14 @@ function buildD1BatchStatements(roasts, briefs) {
               key_risks_json = excluded.key_risks_json,
               telemetry_json = excluded.telemetry_json,
               is_public = excluded.is_public,
+              is_listed = excluded.is_listed,
               author_user_id = excluded.author_user_id,
               created_at = excluded.created_at`,
       params: [
         b.id,
         b.slug,
         b.query,
+        String(b.query ?? '').trim().toLowerCase(),
         b.topicTag,
         b.verdictBadge,
         b.summaryMd,
@@ -136,9 +144,10 @@ function buildD1BatchStatements(roasts, briefs) {
         JSON.stringify(b.keyRisks),
         JSON.stringify(b.telemetry),
         b.isPublic !== false ? 1 : 0,
+        b.isListed !== false ? 1 : 0,
         b.authorUserId ?? 'max-block',
         b.createdAt,
-      ].map((v) => String(v)),
+      ].map((v) => (v === null || v === undefined ? '' : String(v))),
     })),
   ];
 }
@@ -148,7 +157,7 @@ function pruneRetiredD1Rows(roasts, briefs, { targetArgs, dryRun, useRemote, all
   const activeBriefSlugs = new Set(briefs.map((b) => b.slug));
 
   const inspectBatch = [
-    { sql: 'SELECT slug FROM roast_signals' },
+    { sql: "SELECT slug FROM roast_signals WHERE origin = 'editorial'" },
     { sql: "SELECT slug FROM research_briefs WHERE author_user_id = 'max-block'" },
   ];
   const out = runCfWithRetry(
@@ -295,7 +304,7 @@ function preflightPruneThresholds(roasts, briefs, { targetArgs, skipD1, skipMedi
     let parsed = null;
     try {
       const inspectBatch = [
-        { sql: 'SELECT slug FROM roast_signals' },
+        { sql: "SELECT slug FROM roast_signals WHERE origin = 'editorial'" },
         { sql: "SELECT slug FROM research_briefs WHERE author_user_id = 'max-block'" },
       ];
       const out = runCfWithRetry(

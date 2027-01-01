@@ -1,0 +1,31 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+/404.html
+  X-Robots-Tag: noindex, nofollow
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/llms-full.txt
+  X-Robots-Tag: noindex
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/search-index.json
+  X-Robots-Tag: noindex
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/reports/*.md
+  X-Robots-Tag: noindex
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/learn/*.md
+  X-Robots-Tag: noindex
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=3600

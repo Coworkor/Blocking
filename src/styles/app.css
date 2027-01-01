@@ -65,6 +65,11 @@
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 
+  body[data-no-island="true"] {
+    padding-block-end: 0;
+    scroll-padding-bottom: 1.5rem;
+  }
+
   :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
@@ -465,6 +470,126 @@ astro-island {
   font-size: inherit;
   color: inherit;
   border-radius: 0;
+}
+
+.editorial-prose .code-fence {
+  margin-block: 1.5rem;
+  border: 1px solid var(--border-grid);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: #0e1015;
+}
+
+.editorial-prose .code-fence__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: #14171f;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+}
+
+.editorial-prose .code-fence__lang {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a1a1aa;
+}
+
+.editorial-prose .code-fence__copy {
+  min-inline-size: 2rem;
+  min-block-size: 1.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #e4e4e7;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.editorial-prose .code-fence__copy:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.editorial-prose .code-fence pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Motion-free DynamicIsland & dialog entry transitions via @starting-style */
+.island-surface {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition: opacity 0.2s var(--ease-out-fallback), translate 0.22s var(--ease-out-fallback), scale 0.2s var(--ease-out-fallback);
+}
+
+@starting-style {
+  .island-surface {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+  }
+}
+
+.unlock-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition:
+    display 0.2s,
+    overlay 0.2s,
+    opacity 0.2s var(--ease-out-fallback),
+    translate 0.2s var(--ease-out-fallback),
+    scale 0.2s var(--ease-out-fallback);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .unlock-dialog[open] {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.97;
+  }
+}
+
+.unlock-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(4px);
+  opacity: 1;
+  transition:
+    display 0.2s,
+    overlay 0.2s,
+    opacity 0.2s ease-out;
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .unlock-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-surface,
+  .unlock-dialog[open] {
+    translate: none;
+    scale: none;
+    transition-duration: 0.1s;
+  }
+  @starting-style {
+    .island-surface,
+    .unlock-dialog[open] {
+      translate: none;
+      scale: none;
+    }
+  }
 }
 
 /* Inline Term trigger & anchored popover hovercard */

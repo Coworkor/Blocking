@@ -4,113 +4,182 @@ export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="Editorial Studio | BLOCKING Admin" noindex={true}>
-  <div class="px-5 sm:px-10 py-10">
+<BaseLayout title="Editorial Studio | BLOCKING Admin" noindex={true} enableAgentIsland={false}>
+  <div id="admin-studio-root" class="px-5 sm:px-10 py-10">
     <section class="max-w-5xl mx-auto border border-grid p-6 sm:p-8 space-y-6">
-    <header class="pb-4 border-b border-grid flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <span class="font-mono text-xs uppercase tracking-widest text-vermilion-ink font-semibold">
-          Internal Operations
-        </span>
-        <h1 class="font-serif text-4xl text-ink mt-1">BLOCKING Editorial Studio</h1>
-      </div>
-      <div class="flex items-center gap-2">
-        <span id="admin-auth-badge" class="font-mono text-xs px-2.5 py-1 border border-grid bg-canvas text-muted">
-          Checking session...
-        </span>
-        <button
-          type="button"
-          id="admin-logout-btn"
-          class="hidden font-mono text-xs px-2.5 py-1 border border-control hover:bg-sunken cursor-pointer"
-        >
-          Log out
-        </button>
-      </div>
-    </header>
+      <header class="pb-4 border-b border-grid flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-vermilion-ink font-semibold">
+            Internal Operations
+          </span>
+          <h1 class="font-serif text-4xl text-ink mt-1">BLOCKING Editorial Studio</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="admin-auth-badge" class="font-mono text-xs px-2.5 py-1 border border-grid bg-canvas text-muted">
+            Checking session...
+          </span>
+          <button
+            type="button"
+            id="admin-logout-btn"
+            class="hidden font-mono text-xs px-2.5 py-1 border border-control hover:bg-sunken cursor-pointer"
+          >
+            Log out
+          </button>
+        </div>
+      </header>
 
-    <div id="admin-login-box" class="max-w-md space-y-3 p-5 border border-grid bg-canvas">
-      <h2 class="font-serif text-2xl text-ink">Sign in with Admin Token</h2>
-      <p class="text-xs text-muted">
-        Enter your `ADMIN_ACCESS_TOKEN` to access live Roast + Cartoon generation, Telegram broadcast, and subscriber telemetry.
-      </p>
-      <form id="admin-login-form" class="space-y-2.5">
-        <label for="admin-token-input" class="visually-hidden">Admin Token</label>
-        <input
-          id="admin-token-input"
-          type="password"
-          required
-          placeholder="Admin Access Token"
-          class="w-full min-h-[42px] px-3 border border-control bg-elevated text-sm text-ink outline-none focus:border-indigo"
-        />
-        <button
-          type="submit"
-          class="w-full min-h-[42px] bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer"
-        >
-          Unlock Studio
-        </button>
-      </form>
-      <p id="admin-login-err" class="font-mono text-xs text-vermilion-ink" />
-    </div>
-
-    <div id="admin-workspace" class="hidden space-y-8">
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="admin-kpi-grid" />
-
-      <div class="p-5 border border-grid bg-canvas space-y-4">
-        <h2 class="font-serif text-2xl text-ink">1-Click Daily Roast &amp; Cartoon Generator</h2>
-        <form id="roast-gen-form" class="flex flex-col sm:flex-row gap-2">
-          <label for="roast-topic-input" class="visually-hidden">Roast Topic</label>
+      <div id="admin-login-box" class="max-w-md space-y-3 p-5 border border-grid bg-canvas">
+        <h2 class="font-serif text-2xl text-ink">Sign in with Admin Token</h2>
+        <p class="text-xs text-muted">
+          Enter your <code class="font-mono text-ink">ADMIN_ACCESS_TOKEN</code> to manage 2-tier AI routing telemetry, Research Brief curation, Daily Roast generation, and Telegram broadcasts.
+        </p>
+        <form id="admin-login-form" class="space-y-2.5">
+          <label for="admin-token-input" class="visually-hidden">Admin Token</label>
           <input
-            id="roast-topic-input"
-            type="text"
+            id="admin-token-input"
+            type="password"
             required
-            placeholder="Topic or X drama (e.g. Another $50M L2 for AI agents with 3 TPS)"
-            class="flex-1 min-h-[42px] px-3 border border-control bg-elevated text-sm text-ink outline-none"
+            placeholder="Admin Access Token"
+            class="w-full min-h-[42px] px-3 border border-control bg-elevated text-base sm:text-sm text-ink outline-none focus:border-indigo"
           />
           <button
             type="submit"
-            class="px-5 min-h-[42px] bg-vermilion text-white font-mono text-xs font-bold cursor-pointer shrink-0"
+            id="admin-login-submit"
+            class="w-full min-h-[42px] bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
-            Generate Draft + Cartoon
+            Unlock Studio
           </button>
         </form>
-        <div id="roast-gen-status" class="font-mono text-xs text-eth-cyan" />
+        <p id="admin-login-err" role="alert" class="font-mono text-xs text-vermilion-ink"></p>
       </div>
 
-      <div class="space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="font-serif text-2xl text-ink">Roast Issues Queue</h2>
-          <button
-            type="button"
-            id="seed-cartoons-btn"
-            class="px-3 py-1.5 border border-control font-mono text-xs hover:bg-sunken cursor-pointer"
-          >
-            Generate Missing R2 Cartoons (Batch of 2)
-          </button>
+      <div id="admin-workspace" class="hidden space-y-8">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="admin-kpi-grid"></div>
+
+        <div class="p-4 border border-grid bg-elevated/30 space-y-2 font-mono text-xs" id="admin-routing-panel"></div>
+
+        <div class="p-5 border border-grid bg-canvas space-y-4">
+          <h2 class="font-serif text-2xl text-ink">1-Click Daily Roast &amp; Cartoon Generator</h2>
+          <form id="roast-gen-form" class="flex flex-col sm:flex-row gap-2">
+            <label for="roast-topic-input" class="visually-hidden">Roast Topic</label>
+            <input
+              id="roast-topic-input"
+              type="text"
+              required
+              placeholder="Topic or X drama (e.g. Another $50M L2 for AI agents with 3 TPS)"
+              class="flex-1 min-h-[42px] px-3 border border-control bg-elevated text-base sm:text-sm text-ink outline-none"
+            />
+            <button
+              type="submit"
+              id="roast-gen-submit"
+              class="px-5 min-h-[42px] bg-vermilion text-white font-mono text-xs font-bold cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              Generate Draft + Cartoon
+            </button>
+          </form>
+          <div id="roast-gen-status" role="status" class="font-mono text-xs text-eth-cyan"></div>
+          <div id="admin-action-err" role="alert" class="font-mono text-xs text-vermilion-ink"></div>
         </div>
-        <div id="admin-roasts-list" class="divide-y divide-grid border border-grid bg-canvas" />
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif text-2xl text-ink">Research Briefs Curation Queue</h2>
+              <p class="font-mono text-xs text-muted">
+                Community briefs default to UNLISTED (noindex). Click Feature to publish onto /briefs &amp; sitemap.xml.
+              </p>
+            </div>
+          </div>
+          <div id="admin-briefs-list" class="divide-y divide-grid border border-grid bg-canvas"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-serif text-2xl text-ink">Roast Issues Queue</h2>
+            <button
+              type="button"
+              id="seed-cartoons-btn"
+              class="px-3 py-1.5 border border-control font-mono text-xs hover:bg-sunken cursor-pointer disabled:opacity-50"
+            >
+              Generate Missing R2 Cartoons (Batch of 2)
+            </button>
+          </div>
+          <div id="admin-roasts-list" class="divide-y divide-grid border border-grid bg-canvas"></div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
   </div>
 
   <script>
     document.addEventListener('astro:page-load', () => {
+      // Guard strictly against running on non-admin pages during Astro View Transitions
+      const root = document.getElementById('admin-studio-root');
+      if (!root || root.dataset.wired === 'true') return;
+      root.dataset.wired = 'true';
+
       const loginBox = document.getElementById('admin-login-box');
       const workspace = document.getElementById('admin-workspace');
       const badge = document.getElementById('admin-auth-badge');
-      const logoutBtn = document.getElementById('admin-logout-btn');
+      const logoutBtn = document.getElementById('admin-logout-btn') as HTMLButtonElement | null;
       const loginForm = document.getElementById('admin-login-form') as HTMLFormElement | null;
+      const loginSubmit = document.getElementById('admin-login-submit') as HTMLButtonElement | null;
       const tokenInput = document.getElementById('admin-token-input') as HTMLInputElement | null;
       const loginErr = document.getElementById('admin-login-err');
       const kpiGrid = document.getElementById('admin-kpi-grid');
+      const routingPanel = document.getElementById('admin-routing-panel');
+      const briefsList = document.getElementById('admin-briefs-list');
       const roastsList = document.getElementById('admin-roasts-list');
       const genForm = document.getElementById('roast-gen-form') as HTMLFormElement | null;
+      const genSubmit = document.getElementById('roast-gen-submit') as HTMLButtonElement | null;
       const topicInput = document.getElementById('roast-topic-input') as HTMLInputElement | null;
       const genStatus = document.getElementById('roast-gen-status');
-      const seedBtn = document.getElementById('seed-cartoons-btn');
+      const actionErr = document.getElementById('admin-action-err');
+      const seedBtn = document.getElementById('seed-cartoons-btn') as HTMLButtonElement | null;
+
+      function clearAlerts() {
+        if (actionErr) actionErr.textContent = '';
+      }
+
+      async function safeJson(res: Response): Promise<Record<string, unknown> | null> {
+        try {
+          return (await res.json()) as Record<string, unknown>;
+        } catch {
+          return null;
+        }
+      }
+
+      async function moderateBrief(btn: HTMLButtonElement, slug: string, state: 'featured' | 'unlisted' | 'hidden') {
+        clearAlerts();
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/admin/brief/moderate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ slug, state }),
+          });
+          if (!res.ok) {
+            const payload = await safeJson(res);
+            if (actionErr) actionErr.textContent = String(payload?.error || `Moderation failed (HTTP ${res.status}).`);
+            return;
+          }
+          await loadStats();
+        } catch {
+          if (actionErr) actionErr.textContent = 'Network error while updating brief moderation state.';
+        } finally {
+          btn.disabled = false;
+        }
+      }
 
       async function loadStats() {
-        const res = await fetch('/api/admin/stats', { credentials: 'include' });
+        let res: Response;
+        try {
+          res = await fetch('/api/admin/stats', { credentials: 'include' });
+        } catch {
+          if (badge) badge.textContent = 'Offline / Network Error';
+          return;
+        }
+
         if (!res.ok) {
           loginBox?.classList.remove('hidden');
           workspace?.classList.add('hidden');
@@ -118,40 +187,164 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           if (badge) badge.textContent = 'Locked';
           return;
         }
+
         const data = (await res.json()) as {
-          counts: { roasts: number; briefs: number; subscribers: number; users: number };
-          providers: Record<string, boolean>;
-          roasts: Array<{ slug: string; title: string; status: string; verdictStamp: string; mediaR2Key: string | null }>;
+          counts: {
+            roasts: number;
+            publishedRoasts?: number;
+            draftRoasts?: number;
+            briefs: number;
+            unlistedBriefs?: number;
+            hiddenBriefs?: number;
+            subscribers: number;
+            users: number;
+          };
+          providers: {
+            openai?: boolean;
+            routing?: {
+              tier1Configured: string[];
+              tier2Configured: string[];
+              tier1Active: string[];
+              tier2Active: string[];
+            };
+            tier1CircuitBreaker?: {
+              used: number;
+              limit: number;
+              remaining: number;
+              tripped: boolean;
+              degraded?: boolean;
+              unit?: string;
+            };
+          };
+          roasts: Array<{
+            slug: string;
+            title: string;
+            status: string;
+            origin?: string;
+            verdictStamp: string;
+            mediaR2Key: string | null;
+          }>;
+          briefs: Array<{
+            slug: string;
+            query: string;
+            topicTag: string;
+            verdictBadge: string;
+            isPublic: boolean;
+            isListed: boolean;
+            authorUserId: string | null;
+            createdAt: string;
+          }>;
         };
+
         loginBox?.classList.add('hidden');
         workspace?.classList.remove('hidden');
         logoutBtn?.classList.remove('hidden');
         if (badge) {
-          badge.textContent = data.providers.xaiGrok || data.providers.openai
-            ? 'Authenticated · Flagship APIs Active'
-            : 'Authenticated · Workers AI Baseline';
+          badge.textContent = data.providers.openai
+            ? 'Authenticated · Tier 1 OpenAI Active'
+            : 'Authenticated · Tier 2 Workers AI Active';
         }
 
         if (kpiGrid) {
           kpiGrid.textContent = '';
-          const items = [
+          const items: Array<[string, number]> = [
             ['Roast Issues', data.counts.roasts],
-            ['Public Briefs', data.counts.briefs],
+            ['Listed Briefs', data.counts.briefs],
+            ['Unlisted Queue', data.counts.unlistedBriefs ?? 0],
             ['Subscribers', data.counts.subscribers],
-            ['Unlocked Users', data.counts.users],
+            ['Verified Users', data.counts.users],
           ];
           for (const [label, val] of items) {
             const card = document.createElement('div');
             card.className = 'p-3.5 border border-grid bg-canvas';
             const l = document.createElement('p');
             l.className = 'font-mono text-[10px] uppercase text-muted';
-            l.textContent = String(label);
+            l.textContent = label;
             const v = document.createElement('p');
-            v.className = 'font-mono text-2xl font-bold text-ink mt-1';
+            v.className = 'font-mono text-2xl font-bold text-ink mt-1 tabular-nums';
             v.textContent = String(val);
             card.appendChild(l);
             card.appendChild(v);
             kpiGrid.appendChild(card);
+          }
+        }
+
+        if (routingPanel) {
+          routingPanel.textContent = '';
+          const r = data.providers.routing;
+          const cb = data.providers.tier1CircuitBreaker;
+          const line1 = document.createElement('p');
+          line1.className = 'text-ink font-semibold';
+          line1.textContent = `TIER 1 PRIMARY: ${(r?.tier1Configured || []).join(' -> ')} (${r?.tier1Active?.length ? 'READY' : 'NO KEY — USING TIER 2'})`;
+          const line2 = document.createElement('p');
+          line2.className = 'text-secondary';
+          line2.textContent = `TIER 2 FALLBACK: ${(r?.tier2Configured || []).join(' -> ')}`;
+          const line3 = document.createElement('p');
+          line3.className = cb?.tripped ? 'text-vermilion-ink font-semibold' : 'text-eth-cyan';
+          const statusNote = cb?.degraded
+            ? 'DEGRADED FAIL-CLOSED -> TIER 2'
+            : cb?.tripped
+              ? 'TRIPPED -> ROUTING TO TIER 2'
+              : 'HEALTHY';
+          line3.textContent = `TIER 1 DAILY BUDGET (COST-WEIGHTED): ${cb?.used ?? 0} / ${cb?.limit ?? 1500} cost units today (${statusNote})`;
+          routingPanel.appendChild(line1);
+          routingPanel.appendChild(line2);
+          routingPanel.appendChild(line3);
+        }
+
+        if (briefsList) {
+          briefsList.textContent = '';
+          for (const b of data.briefs) {
+            const row = document.createElement('div');
+            row.className = 'p-3.5 flex flex-wrap items-center justify-between gap-3';
+            const left = document.createElement('div');
+            left.className = 'space-y-0.5 max-w-xl';
+            const title = document.createElement('p');
+            title.className = 'font-medium text-sm text-ink';
+            title.textContent = b.query;
+            const statusLabel = !b.isPublic ? 'HIDDEN' : b.isListed ? 'FEATURED (PUBLIC)' : 'UNLISTED (NOINDEX)';
+            const meta = document.createElement('p');
+            meta.className = 'font-mono text-[11px] text-muted';
+            meta.textContent = `${statusLabel} · ${b.verdictBadge} · ${b.authorUserId === 'max-block' ? 'EDITORIAL' : 'COMMUNITY'} · ${b.createdAt.slice(0, 10)}`;
+            left.appendChild(title);
+            left.appendChild(meta);
+
+            const actions = document.createElement('div');
+            actions.className = 'flex flex-wrap items-center gap-2';
+            const view = document.createElement('a');
+            view.href = `/briefs/${b.slug}`;
+            view.className = 'font-mono text-xs text-indigo-ink hover:underline';
+            view.textContent = 'View';
+            actions.appendChild(view);
+
+            if (!b.isListed || !b.isPublic) {
+              const featBtn = document.createElement('button');
+              featBtn.type = 'button';
+              featBtn.className = 'px-2.5 py-1 bg-ink text-canvas font-mono text-xs cursor-pointer disabled:opacity-50';
+              featBtn.textContent = 'Feature';
+              featBtn.onclick = () => void moderateBrief(featBtn, b.slug, 'featured');
+              actions.appendChild(featBtn);
+            }
+            if (b.isListed && b.isPublic) {
+              const unlistBtn = document.createElement('button');
+              unlistBtn.type = 'button';
+              unlistBtn.className = 'px-2.5 py-1 border border-control font-mono text-xs cursor-pointer hover:bg-sunken disabled:opacity-50';
+              unlistBtn.textContent = 'Unlist';
+              unlistBtn.onclick = () => void moderateBrief(unlistBtn, b.slug, 'unlisted');
+              actions.appendChild(unlistBtn);
+            }
+            if (b.isPublic) {
+              const hideBtn = document.createElement('button');
+              hideBtn.type = 'button';
+              hideBtn.className = 'px-2.5 py-1 border border-control font-mono text-xs text-vermilion-ink cursor-pointer hover:bg-sunken disabled:opacity-50';
+              hideBtn.textContent = 'Hide';
+              hideBtn.onclick = () => void moderateBrief(hideBtn, b.slug, 'hidden');
+              actions.appendChild(hideBtn);
+            }
+
+            row.appendChild(left);
+            row.appendChild(actions);
+            briefsList.appendChild(row);
           }
         }
 
@@ -167,7 +360,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             title.textContent = r.title;
             const meta = document.createElement('p');
             meta.className = 'font-mono text-[11px] text-muted';
-            meta.textContent = `${r.status.toUpperCase()} · ${r.verdictStamp} · R2: ${r.mediaR2Key || 'pending'}`;
+            meta.textContent = `${r.status.toUpperCase()} · ${(r.origin || 'editorial').toUpperCase()} · ${r.verdictStamp} · R2: ${r.mediaR2Key || 'pending'}`;
             left.appendChild(title);
             left.appendChild(meta);
 
@@ -182,16 +375,37 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             if (r.status !== 'published') {
               const pub = document.createElement('button');
               pub.type = 'button';
-              pub.className = 'px-2.5 py-1 bg-ink text-canvas font-mono text-xs cursor-pointer';
+              pub.className = 'px-2.5 py-1 bg-ink text-canvas font-mono text-xs cursor-pointer disabled:opacity-50';
               pub.textContent = 'Publish & Broadcast';
               pub.onclick = async () => {
-                await fetch('/api/admin/roast/publish', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  credentials: 'include',
-                  body: JSON.stringify({ slug: r.slug, broadcastTelegram: true }),
-                });
-                void loadStats();
+                if (!window.confirm(`Publish "${r.title}" live and broadcast to Telegram @blocking_net?`)) {
+                  return;
+                }
+                clearAlerts();
+                pub.disabled = true;
+                try {
+                  const pRes = await fetch('/api/admin/roast/publish', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ slug: r.slug, broadcastTelegram: true }),
+                  });
+                  const pData = await safeJson(pRes);
+                  if (!pRes.ok) {
+                    if (actionErr) actionErr.textContent = String(pData?.error || `Publish failed (HTTP ${pRes.status}).`);
+                    return;
+                  }
+                  if (genStatus) {
+                    genStatus.textContent = pData?.telegramSent
+                      ? `Published /signals/${r.slug} and broadcasted to Telegram.`
+                      : `Published /signals/${r.slug} (Telegram skipped: ${String(pData?.telegramError || 'not configured')}).`;
+                  }
+                  await loadStats();
+                } catch {
+                  if (actionErr) actionErr.textContent = 'Network error while publishing roast.';
+                } finally {
+                  pub.disabled = false;
+                }
               };
               actions.appendChild(pub);
             }
@@ -205,57 +419,98 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       loginForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!tokenInput?.value) return;
-        const res = await fetch('/api/admin/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ token: tokenInput.value }),
-        });
-        if (!res.ok) {
-          if (loginErr) loginErr.textContent = 'Invalid admin token.';
-          return;
+        if (loginSubmit) loginSubmit.disabled = true;
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ token: tokenInput.value }),
+          });
+          if (!res.ok) {
+            const d = await safeJson(res);
+            if (loginErr) loginErr.textContent = String(d?.error || 'Invalid admin token.');
+            return;
+          }
+          if (loginErr) loginErr.textContent = '';
+          tokenInput.value = '';
+          await loadStats();
+        } catch {
+          if (loginErr) loginErr.textContent = 'Network error during login.';
+        } finally {
+          if (loginSubmit) loginSubmit.disabled = false;
         }
-        if (loginErr) loginErr.textContent = '';
-        void loadStats();
       });
 
       logoutBtn?.addEventListener('click', async () => {
-        await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
-        void loadStats();
+        if (logoutBtn) logoutBtn.disabled = true;
+        try {
+          await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
+          await loadStats();
+        } finally {
+          if (logoutBtn) logoutBtn.disabled = false;
+        }
       });
 
       genForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!topicInput?.value) return;
-        if (genStatus) genStatus.textContent = 'Generating satire copy + Flux cartoon into R2...';
-        const res = await fetch('/api/admin/roast/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ topic: topicInput.value, generateImage: true, publishImmediately: false }),
-        });
-        const data = (await res.json()) as { ok: boolean; roast?: { slug: string }; error?: string };
-        if (genStatus) {
-          genStatus.textContent = data.ok
-            ? `Draft created: /signals/${data.roast?.slug}`
-            : data.error || 'Generation failed.';
+        clearAlerts();
+        if (genSubmit) genSubmit.disabled = true;
+        if (genStatus) genStatus.textContent = 'Generating satire copy via 2-tier router + cartoon into R2...';
+        try {
+          const res = await fetch('/api/admin/roast/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ topic: topicInput.value, generateImage: true, publishImmediately: false }),
+          });
+          const data = await safeJson(res);
+          if (!res.ok || !data?.ok) {
+            if (genStatus) genStatus.textContent = '';
+            if (actionErr) actionErr.textContent = String(data?.error || `Generation failed (HTTP ${res.status}).`);
+            return;
+          }
+          const roast = data.roast as { slug?: string } | undefined;
+          if (genStatus) {
+            genStatus.textContent = `Draft created (${String(data.textProvider || 'routed')}): /signals/${roast?.slug || ''}`;
+          }
+          topicInput.value = '';
+          await loadStats();
+        } catch {
+          if (genStatus) genStatus.textContent = '';
+          if (actionErr) actionErr.textContent = 'Network error while generating draft.';
+        } finally {
+          if (genSubmit) genSubmit.disabled = false;
         }
-        void loadStats();
       });
 
       seedBtn?.addEventListener('click', async () => {
-        if (genStatus) genStatus.textContent = 'Generating missing R2 cartoons via Workers AI Flux...';
-        const res = await fetch('/api/admin/seed-cartoons', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ limit: 2 }),
-        });
-        const data = (await res.json()) as { ok: boolean; generated?: unknown[] };
-        if (genStatus) {
-          genStatus.textContent = data.ok ? `Generated ${data.generated?.length || 0} R2 cartoons.` : 'Batch error.';
+        clearAlerts();
+        if (seedBtn) seedBtn.disabled = true;
+        if (genStatus) genStatus.textContent = 'Generating missing R2 cartoons...';
+        try {
+          const res = await fetch('/api/admin/seed-cartoons', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ limit: 2 }),
+          });
+          const data = await safeJson(res);
+          if (!res.ok || !data?.ok) {
+            if (genStatus) genStatus.textContent = '';
+            if (actionErr) actionErr.textContent = String(data?.error || `Batch error (HTTP ${res.status}).`);
+            return;
+          }
+          const genArr = Array.isArray(data.generated) ? data.generated : [];
+          if (genStatus) genStatus.textContent = `Generated ${genArr.length} R2 cartoons.`;
+          await loadStats();
+        } catch {
+          if (genStatus) genStatus.textContent = '';
+          if (actionErr) actionErr.textContent = 'Network error during cartoon batch generation.';
+        } finally {
+          if (seedBtn) seedBtn.disabled = false;
         }
-        void loadStats();
       });
 
       void loadStats();

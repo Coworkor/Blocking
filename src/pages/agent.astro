@@ -2,7 +2,9 @@
 export const prerender = true;
 
 import BaseLayout from '../layouts/BaseLayout.astro';
+import AgentWorkbench from '../components/agent-island/AgentWorkbench';
 import { GLOSSARY_TERMS } from '../data/glossary';
+import { LEARN_CATALOG, REPORT_CATALOG } from '../data/catalog';
 import {
   AGENT_SERVICE_ENTITY,
   AGENT_WEBAPP_ENTITY,
@@ -12,20 +14,20 @@ import {
 
 const faqs = [
   {
-    q: 'What does the Max Block AI Agent actually audit?',
-    a: 'Max Block pairs Cloudflare Workers AI (Llama 3.3 70B) with live CoinGecko market telemetry (price, circulating float, FDV overhang) and DeFiLlama chain/protocol TVL to produce skeptical due diligence briefs, smart-account security checks, and plain-English ELI5 translations.',
+    q: 'What inference runtime and live data feeds power Max Block?',
+    a: 'Max Block runs on a configurable 2-tier model router—defaulting to OpenAI Responses API (gpt-6.1-terra with live web search and strict JSON Schema) in Tier 1 with automatic zero-downtime failover to Cloudflare Workers AI (gpt-oss-120b & Llama 3.3 70B) in Tier 2—paired with Edge-cached CoinGecko market metrics and DeFiLlama protocol/chain TVL.',
   },
   {
     q: 'How much does access cost and what quotas apply?',
-    a: `All interactive capabilities are $0 free. Unauthenticated visitors get 3 instant Page Companion dissections plus unrestricted use of the Agent Sandbox and ${GLOSSARY_TERMS.length}-term glossary; registering via email or X handle unlocks unlimited inline dissections and 5 Deep Research Brief syntheses per day.`,
+    a: `All interactive capabilities are $0 free. Unauthenticated visitors get 3 instant companion dissections (human-verified once per session via Turnstile) plus unrestricted keyword search across all ${REPORT_CATALOG.length} reports, ${LEARN_CATALOG.length} guides, and ${GLOSSARY_TERMS.length} glossary terms; unlocking via a verified 6-digit email OTP enables multi-turn live web verification and 5 Deep Research Briefs per day.`,
   },
   {
-    q: 'Can external AI agents connect programmatically via MCP?',
-    a: 'Yes. Connect Claude Desktop, Cursor, Windsurf, or custom TypeScript agents directly to https://blocking.net/api/mcp using stateless Streamable HTTP JSON-RPC 2.0 POST requests with zero API keys or bearer tokens.',
+    q: 'Can external AI agents read full BLOCKING articles and live telemetry via MCP?',
+    a: 'Yes. Connect Claude Desktop, Cursor, Windsurf, or custom agents to https://blocking.net/api/mcp (supporting stateless MCP 2026-07-28 and 2025-03-26) to call 9 zero-key tools—including full clean Markdown retrieval, 5-collection corpus search, and live CoinGecko/DeFiLlama telemetry—or ingest /llms-full.txt and .md URL mirrors.',
   },
   {
-    q: 'Are generated Deep Research Briefs verified or investment advice?',
-    a: 'Briefs are structured architectural analyses combining live market API figures with deterministic heuristic red-flag detection for educational and technical research purposes only—never financial, legal, or investment advice.',
+    q: 'How are community-generated Deep Research Briefs governed?',
+    a: 'Every research query passes an AI × Web3 domain-relevance guardrail first (off-topic queries do not consume your daily quota). Valid community briefs mint a permanent shareable Unlisted URL (/briefs/<slug>) saved in your personal history, while curated briefs appear on the public /briefs index. Never financial or investment advice.',
   },
 ];
 
@@ -64,265 +66,105 @@ const mcpConfigSnippet = `{
   }
 }`;
 
-const launchpadTasks = [
-  {
-    tag: 'FDV & TOKENOMICS',
-    title: 'Audit FDV Overhang vs. Emissions',
-    desc: 'Stress-test token unlock schedules, circulating float ratios, and external USDC buyback durability against dTAO & bonding-curve benchmarks.',
-    prompt: 'Explain how to spot dangerous Low-Float High-FDV tokenomics and unbacked DePIN emissions in AI crypto launches today.',
-    mode: 'ask' as const,
-  },
-  {
-    tag: 'CUSTODY & GUARDRAILS',
-    title: 'Review EIP-7702 & ERC-4337 Policy Stack',
-    desc: 'Inspect bounded session keys, USDC paymaster gas sponsorship, and selector allowlists preventing prompt-injection wallet drains.',
-    prompt: 'Compare EIP-7702 delegated accounts vs ERC-4337 smart accounts for bounding an autonomous AI agent treasury.',
-    mode: 'ask' as const,
-  },
-  {
-    tag: 'COMPUTE & DEPIN',
-    title: 'Benchmark DePIN GPU Unit Economics',
-    desc: 'Contrast bare-metal inference pricing, single-node NVLink throughput, and WAN training bottlenecks against AWS & neo-clouds.',
-    prompt: 'Summarize when decentralized GPU networks actually beat AWS on H100 unit economics and when token subsidies distort the math.',
-    mode: 'ask' as const,
-  },
-  {
-    tag: 'VERIFIABLE AI',
-    title: 'TEE Attestation vs. Optimistic & ZK-ML',
-    desc: 'Select between Confidential GPU silicon quotes, opML challenge windows, and compact zk-SNARK policy proofs based on latency and trust.',
-    prompt: 'Compare TEE remote attestation vs ZK-ML proving overhead for verifying on-chain AI inference in production.',
-    mode: 'ask' as const,
-  },
-  {
-    tag: 'MACHINE PAYMENTS',
-    title: 'Inspect HTTP 402 & x402 Settlement Rails',
-    desc: 'Break down sub-cent L2 USDC payment challenges, facilitator validation headers, and agentic MCP metering flows.',
-    prompt: 'Decode how HTTP 402 and x402 settle agent API micropayments in under a second without credit cards.',
-    mode: 'ask' as const,
-  },
-  {
-    tag: 'LIVE DILIGENCE',
-    title: 'Query Any Token or Protocol Live',
-    desc: 'Open Max Block Deep Research to pull live CoinGecko market metrics + DeFiLlama TVL telemetry and mint a shareable /briefs URL.',
-    prompt: '',
-    mode: 'research' as const,
-  },
-];
-
 const mcpTools = [
+  { name: 'search_blocking_corpus', desc: 'Weighted 5-collection keyword search across Reports, Learn, Glossary, Roasts & Listed Briefs.' },
+  { name: 'get_article_content', desc: 'Read full clean Markdown + benchmark tables of any Report, Learn guide, Roast, or Listed Brief.' },
+  { name: 'get_protocol_telemetry', desc: 'Pull Edge-cached CoinGecko price/MCap/FDV/float + DeFiLlama protocol & chain TVL.' },
   { name: 'get_latest_roasts', desc: 'Fetch latest satirical AI × Web3 dispatches, heat scores, and editorial verdict stamps.' },
-  { name: 'search_research_briefs', desc: 'Query permanent Max Block diligence briefs grounded in CoinGecko & DeFiLlama telemetry.' },
-  { name: 'list_reports', desc: 'Retrieve full catalog, metadata, and canonical URLs for all Deep Dive monographs.' },
-  { name: 'list_learn_guides', desc: 'Inspect progressive Curious, Builder, and Skeptic curriculum paths and steps.' },
-  { name: 'lookup_glossary_term', desc: 'Look up any canonical AI × Blockchain engineering definition and Cynic translation.' },
-  { name: 'get_site_overview', desc: 'Discover live endpoint capabilities, editorial coverage stats, and protocol coverage.' },
+  { name: 'search_research_briefs', desc: 'Query featured Max Block diligence briefs grounded in market & web telemetry.' },
+  { name: 'list_reports', desc: `Retrieve full catalog and .md mirror URLs for all ${REPORT_CATALOG.length} Deep Dive monographs.` },
+  { name: 'list_learn_guides', desc: `Inspect progressive Curious, Builder, and Skeptic curriculum (${LEARN_CATALOG.length} lessons).` },
+  { name: 'lookup_glossary_term', desc: `Look up any canonical AI × Blockchain definition and Cynic translation (${GLOSSARY_TERMS.length} terms).` },
+  { name: 'get_site_overview', desc: 'Discover live endpoint capabilities, corpus counts, and plain-text LLM mirror URLs.' },
 ];
 ---
 
 <BaseLayout
-  title="Max Block Autonomous AI Agent — Live Crypto-AI Protocol Audits & MCP Server | BLOCKING"
-  description="Interactive AI × Blockchain due diligence service powered by Cloudflare Workers AI, CoinGecko, and DeFiLlama. Run instant protocol audits, decode articles inline, or connect Claude & Cursor via MCP."
+  title="Max Block Autonomous AI Agent — Multi-Turn Crypto-AI Workbench & MCP Server | BLOCKING"
+  description="Interactive AI × Blockchain diligence workbench powered by a configurable 2-tier OpenAI Responses API + Cloudflare Workers AI router, live web search, CoinGecko, DeFiLlama, and a 9-tool MCP server."
   canonical="https://blocking.net/agent/"
   jsonLd={jsonLd}
   agentContext={{
-    title: 'Max Block Autonomous AI Agent Service',
+    title: 'Max Block Autonomous AI Agent Workbench',
     url: 'https://blocking.net/agent/',
     excerpt:
-      'Interactive AI x Web3 diligence service powered by Cloudflare Workers AI, CoinGecko, DeFiLlama, and stateless Model Context Protocol (MCP) JSON-RPC 2.0 at https://blocking.net/api/mcp.',
+      'Interactive AI x Web3 multi-turn diligence workbench powered by OpenAI gpt-6.1-terra + Cloudflare Workers AI failover, live web search, CoinGecko, DeFiLlama, and stateless MCP 2026-07-28 at https://blocking.net/api/mcp.',
     kind: 'agent-service',
-    quip: 'Autonomous diligence workbench, inline decoder, and $0 MCP endpoint.',
+    quip: 'Multi-turn diligence workbench, live web verifier, and 9-tool MCP server.',
   }}
 >
   <!-- Service Hero Split -->
-  <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35">
+  <header class="border-b border-grid px-5 sm:px-10 py-10 bg-elevated/35">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <div class="lg:col-span-7 space-y-5">
+      <div class="lg:col-span-7 space-y-4">
         <span class="eth-pill-teal">
-          Autonomous Diligence Service &middot; $0 Free &amp; MCP-Native
+          2-Tier Autonomous Diligence Workbench &middot; $0 Free &amp; MCP 2.0
         </span>
         <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
           Max Block AI Agent
         </h1>
         <p class="text-base sm:text-lg text-secondary max-w-2xl leading-relaxed">
-          Blocking is not a static news archive—it is an interactive AI &times; Web3 research service. Launch Max Block right inside the browser to synthesize live market telemetry, dissect technical jargon inline, or connect autonomous agents over MCP.
+          Run multi-turn protocol audits with persistent cross-page memory, verify live web &amp; DeFiLlama/CoinGecko telemetry into shareable diligence briefs, or connect autonomous agents over stateless MCP and clean <code class="font-mono text-sm text-ink">.md</code> mirrors.
         </p>
-
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            type="button"
-            data-open-research=""
-            class="px-5 py-3 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer transition-all"
-          >
-            Launch Deep Research Workbench &rarr;
-          </button>
-          <button
-            type="button"
-            data-ask-max="Audit the top 3 architectural risks in on-chain AI agents today and separate real traction from token vaporware."
-            class="px-5 py-3 rounded-[2px] border border-control bg-card font-mono text-xs font-semibold text-ink hover:border-ink cursor-pointer transition-colors"
-          >
-            Run Live Page Audit
-          </button>
-          <a
-            href="#mcp-server"
-            class="px-4 py-3 font-mono text-xs text-indigo-ink hover:underline font-semibold"
-          >
-            MCP Server Config &darr;
-          </a>
-        </div>
       </div>
 
       <!-- Sharp 0px Live Architecture Telemetry Table -->
       <div class="lg:col-span-5 border border-grid divide-y divide-grid bg-canvas font-mono text-xs">
         <div class="px-4 py-3 bg-elevated/60 flex items-center justify-between">
-          <span class="text-[11px] uppercase tracking-widest text-ink font-semibold">SERVICE ARCHITECTURE</span>
+          <span class="text-[11px] uppercase tracking-widest text-ink font-semibold">2-TIER ROUTER ARCHITECTURE</span>
           <span class="inline-flex items-center gap-1.5 text-[11px] text-eth-cyan font-semibold">
             <span class="size-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
             <span>LIVE EDGE</span>
           </span>
         </div>
-        <div class="px-4 py-3 flex items-center justify-between gap-3">
-          <span class="text-muted uppercase">Inference Runtime</span>
-          <span class="text-ink font-semibold text-end">Workers AI &middot; Llama 3.3 70B</span>
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+          <span class="text-muted uppercase">Tier 1 Primary</span>
+          <span class="text-ink font-semibold text-end">OpenAI Responses &middot; gpt-6.1-terra</span>
         </div>
-        <div class="px-4 py-3 flex items-center justify-between gap-3">
-          <span class="text-muted uppercase">Live Data Feeds</span>
-          <span class="text-ink font-semibold text-end">CoinGecko REST + DeFiLlama TVL</span>
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+          <span class="text-muted uppercase">Tier 2 Failover</span>
+          <span class="text-ink font-semibold text-end">Workers AI &middot; gpt-oss-120b / Llama 3.3</span>
         </div>
-        <div class="px-4 py-3 flex items-center justify-between gap-3">
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+          <span class="text-muted uppercase">Live Telemetry</span>
+          <span class="text-ink font-semibold text-end">Web Search + CoinGecko + DeFiLlama</span>
+        </div>
+        <div class="px-4 py-2.5 flex items-center justify-between gap-3">
           <span class="text-muted uppercase">Machine Protocol</span>
-          <span class="text-indigo-ink font-semibold text-end">MCP JSON-RPC 2.0 &middot; /api/mcp</span>
-        </div>
-        <div class="px-4 py-3 flex items-center justify-between gap-3">
-          <span class="text-muted uppercase">Public Service Tier</span>
-          <span class="text-brand-ink font-bold text-end">$0 Free Tier &middot; Zero Token Gate</span>
+          <span class="text-indigo-ink font-semibold text-end">MCP 2026-07-28 &middot; 9 Tools + .md</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- 1-Click Interactive Audit Launchpad (2x3 Collapsed Matrix) -->
-  <section class="px-5 sm:px-10 py-14 space-y-6 border-b border-grid">
-    <div class="space-y-2">
-      <span class="font-mono text-xs uppercase tracking-widest text-indigo-ink font-semibold block">
-        INTERACTIVE SERVICE LAUNCHPAD &middot; 6 RESEARCH WORKFLOWS
-      </span>
-      <h2 class="font-sans font-extrabold text-3xl sm:text-4xl tracking-[-0.03em] text-ink">
-        Invoke Max Block in one click.
-      </h2>
-      <p class="text-sm sm:text-base text-secondary max-w-2xl">
-        Every button below executes real AI analysis inside your active reading drawer—no prompt engineering required.
-      </p>
-    </div>
+  <!-- Embedded Full-Width Interactive AI Workbench + Live MCP Playground -->
+  <AgentWorkbench client:load />
 
-    <div class="bento-matrix grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-      {launchpadTasks.map((task) => (
-        <article class="bento-cell p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <span class="eth-pill-purple">{task.tag}</span>
-            <h3 class="font-sans font-bold text-xl tracking-[-0.02em] text-ink leading-snug">
-              {task.title}
-            </h3>
-            <p class="text-sm text-secondary leading-relaxed">{task.desc}</p>
-          </div>
-          <div class="pt-4 border-t border-grid">
-            {task.mode === 'research' ? (
-              <button
-                type="button"
-                data-open-research=""
-                class="w-full min-h-[40px] px-4 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold cursor-pointer transition-colors"
-              >
-                Open Live Research Brief &rarr;
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-ask-max={task.prompt}
-                class="w-full min-h-[40px] px-4 rounded-[2px] border border-control bg-elevated hover:bg-ink hover:text-canvas hover:border-ink font-mono text-xs font-semibold text-ink cursor-pointer transition-colors"
-              >
-                Ask Max Block &rarr;
-              </button>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
-  </section>
-
-  <!-- Access Tiers & Quota Transparency (1x3 Collapsed Matrix) -->
-  <section class="px-5 sm:px-10 py-14 space-y-6 border-b border-grid bg-elevated/20">
-    <div class="space-y-2">
-      <span class="font-mono text-xs uppercase tracking-widest text-brand-ink font-semibold block">
-        SERVICE TIERS &amp; TRANSPARENT QUOTAS
-      </span>
-      <h2 class="font-sans font-extrabold text-3xl tracking-[-0.03em] text-ink">
-        Accessible to humans and machines at zero cost.
-      </h2>
-    </div>
-
-    <div class="bento-matrix grid-cols-1 md:grid-cols-3">
-      <article class="bento-cell p-6 sm:p-7 space-y-3">
-        <span class="font-mono text-[11px] uppercase tracking-wider text-muted font-semibold block">
-          01 // INSTANT GUEST &middot; $0
-        </span>
-        <h3 class="font-sans font-bold text-2xl text-ink">Zero-Signup Reader</h3>
-        <ul class="space-y-2 text-sm text-secondary border-t border-grid pt-3">
-          <li>&bull; 3 instant inline Page Companion runs (Roast / ELI5 / Alpha / Decode Stack)</li>
-          <li>&bull; Full interactive ERC-4337 + HTTP 402 Protocol Sandbox</li>
-          <li>&bull; Instant {GLOSSARY_TERMS.length}-term interactive glossary popovers</li>
-        </ul>
-      </article>
-
-      <article class="bento-cell p-6 sm:p-7 space-y-3">
-        <span class="font-mono text-[11px] uppercase tracking-wider text-indigo-ink font-semibold block">
-          02 // REGISTERED ANALYST &middot; $0
-        </span>
-        <h3 class="font-sans font-bold text-2xl text-ink">Unlocked Workbench</h3>
-        <ul class="space-y-2 text-sm text-secondary border-t border-grid pt-3">
-          <li>&bull; Unlimited inline Companion runs across every page and selection</li>
-          <li>&bull; 5 live CoinGecko + DeFiLlama Deep Research Briefs/day</li>
-          <li>&bull; Permanent shareable <code class="font-mono text-xs text-ink">/briefs/&lt;slug&gt;</code> publication URLs</li>
-        </ul>
-      </article>
-
-      <article class="bento-cell p-6 sm:p-7 space-y-3">
-        <span class="font-mono text-[11px] uppercase tracking-wider text-eth-cyan font-semibold block">
-          03 // AUTONOMOUS MCP CLIENTS &middot; $0
-        </span>
-        <h3 class="font-sans font-bold text-2xl text-ink">Machine Interface</h3>
-        <ul class="space-y-2 text-sm text-secondary border-t border-grid pt-3">
-          <li>&bull; Stateless Streamable HTTP JSON-RPC 2.0 endpoint</li>
-          <li>&bull; Direct integration for Claude Desktop, Cursor &amp; Windsurf</li>
-          <li>&bull; Structured <code class="font-mono text-xs text-ink">/llms.txt</code> index + XML sitemap discovery</li>
-        </ul>
-      </article>
-    </div>
-  </section>
-
-  <!-- MCP Server Integration Workbench -->
+  <!-- MCP Server Integration Reference -->
   <section id="mcp-server" class="scroll-mt-20 border-b border-grid">
     <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-grid">
-      <div class="lg:col-span-6 p-6 sm:p-10 space-y-5">
+      <div class="lg:col-span-7 p-6 sm:p-10 space-y-5">
         <div class="space-y-2">
-          <span class="eth-pill-teal">Model Context Protocol &middot; v2025-03-26+</span>
+          <span class="eth-pill-teal">Model Context Protocol &middot; v2026-07-28 + v2025-03-26</span>
           <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
-            6 Live MCP Tools Ready to Query
+            9 Live MCP Tools + Resources &amp; Forensic Prompts
           </h2>
           <p class="text-sm text-secondary leading-relaxed">
-            Point any compatible AI desktop client or agent orchestrator directly at <code class="font-mono text-xs text-ink">https://blocking.net/api/mcp</code> to fetch live intelligence without brittle HTML scraping.
+            Point Claude Desktop, Cursor, Windsurf, or custom orchestrators at <code class="font-mono text-xs text-ink">https://blocking.net/api/mcp</code> for full clean Markdown reading, 5-collection search, and Edge-cached market telemetry with zero API keys.
           </p>
         </div>
 
         <ul class="divide-y divide-grid border-y border-grid">
           {mcpTools.map((tool) => (
-            <li class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <code class="font-mono text-xs font-bold text-indigo-ink shrink-0">{tool.name}</code>
-              <span class="text-xs text-secondary">{tool.desc}</span>
+              <span class="text-xs text-secondary sm:text-end">{tool.desc}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div class="lg:col-span-6 p-6 sm:p-10 bg-elevated/25 flex flex-col justify-between gap-6">
+      <div class="lg:col-span-5 p-6 sm:p-10 bg-elevated/25 flex flex-col justify-between gap-6">
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">
@@ -330,29 +172,42 @@ const mcpTools = [
             </span>
             <button
               type="button"
-              id="copy-agent-mcp-btn"
+              data-copy-text={mcpConfigSnippet}
               class="px-3.5 py-1.5 rounded-[2px] border border-control bg-canvas hover:border-ink font-mono text-xs font-semibold text-ink cursor-pointer transition-colors"
             >
               Copy MCP Config
             </button>
+            <span role="status" data-copy-status="" class="visually-hidden"></span>
           </div>
 
           <pre class="p-4 border border-grid bg-[#09090b] text-[#e4e4e7] font-mono text-xs overflow-x-auto leading-relaxed"><code>{mcpConfigSnippet}</code></pre>
+
+          <div class="p-4 border border-grid bg-canvas space-y-2 font-mono text-xs">
+            <p class="text-[11px] uppercase tracking-wider text-ink font-semibold">
+              Plain-Text &amp; Clean Markdown Mirrors
+            </p>
+            <ul class="space-y-1 text-secondary">
+              <li>&bull; Summary Index: <a href="/llms.txt" data-astro-prefetch="false" class="text-indigo-ink hover:underline">/llms.txt</a></li>
+              <li>&bull; Full Corpus Bundle: <a href="/llms-full.txt" data-astro-prefetch="false" class="text-indigo-ink hover:underline">/llms-full.txt</a></li>
+              <li>&bull; Any Report / Guide: <code class="text-ink">/reports/&lt;slug&gt;.md</code> &amp; <code class="text-ink">/learn/&lt;slug&gt;.md</code></li>
+              <li>&bull; Any Roast / Brief: <code class="text-ink">/signals/&lt;slug&gt;.md</code> &amp; <code class="text-ink">/briefs/&lt;slug&gt;.md</code></li>
+            </ul>
+          </div>
         </div>
 
         <div class="pt-4 border-t border-grid flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
           <a href="/api/mcp" data-astro-prefetch="false" class="text-indigo-ink hover:underline font-semibold">
             GET /api/mcp Capabilities &rarr;
           </a>
-          <a href="/llms.txt" data-astro-prefetch="false" class="text-secondary hover:text-ink">
-            Read /llms.txt &rarr;
+          <a href="/llms-full.txt" data-astro-prefetch="false" class="text-secondary hover:text-ink">
+            Read /llms-full.txt &rarr;
           </a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Service FAQ (2x2 Matrix matching FAQPage JSON-LD) -->
+  <!-- Service FAQ -->
   <section class="px-5 sm:px-10 py-14 space-y-6">
     <div class="space-y-2">
       <span class="font-mono text-xs uppercase tracking-widest text-muted font-semibold block">
@@ -373,23 +228,4 @@ const mcpTools = [
     </div>
   </section>
 
-  <script define:vars={{ mcpConfigSnippet }}>
-    document.addEventListener('astro:page-load', () => {
-      const copyBtn = document.getElementById('copy-agent-mcp-btn');
-      if (copyBtn && !copyBtn.dataset.wired) {
-        copyBtn.dataset.wired = 'true';
-        copyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(mcpConfigSnippet);
-            copyBtn.textContent = 'Copied MCP JSON ✓';
-            setTimeout(() => {
-              copyBtn.textContent = 'Copy MCP Config';
-            }, 1800);
-          } catch {
-            copyBtn.textContent = 'Endpoint: https://blocking.net/api/mcp';
-          }
-        });
-      }
-    });
-  </script>
 </BaseLayout>

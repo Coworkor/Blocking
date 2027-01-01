@@ -39,16 +39,30 @@ const {
 } = Astro.props;
 
 const resolvedCanonical = toCanonicalUrl(canonical);
+const DEFAULT_TURNSTILE_SITE_KEY = '0x4AAAAAAGymPHn1iOjZloL0';
+
 let googleSiteVerification =
   import.meta.env.GOOGLE_SITE_VERIFICATION || import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION || '';
+let turnstileSiteKey =
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || import.meta.env.TURNSTILE_SITE_KEY || '';
 try {
   const cfWorkers = await import('cloudflare:workers');
-  const runtimeEnv = (cfWorkers as { env?: { GOOGLE_SITE_VERIFICATION?: string } }).env;
+  const runtimeEnv = (
+    cfWorkers as {
+      env?: { GOOGLE_SITE_VERIFICATION?: string; TURNSTILE_SITE_KEY?: string };
+    }
+  ).env;
   if (!googleSiteVerification && runtimeEnv?.GOOGLE_SITE_VERIFICATION) {
     googleSiteVerification = runtimeEnv.GOOGLE_SITE_VERIFICATION;
   }
+  if (!turnstileSiteKey && runtimeEnv?.TURNSTILE_SITE_KEY) {
+    turnstileSiteKey = runtimeEnv.TURNSTILE_SITE_KEY;
+  }
 } catch {
   // Static prerender environment without live runtime worker env
+}
+if (!turnstileSiteKey) {
+  turnstileSiteKey = DEFAULT_TURNSTILE_SITE_KEY;
 }
 
 const fullTitle = title.includes('BLOCKING') ? title : `${title} | BLOCKING`;
@@ -122,9 +136,8 @@ const navLinks = [
       rel="stylesheet"
     />
 
-    <!-- Turnstile & Agent Discovery -->
+    <!-- Agent Discovery (Turnstile loads lazily on first interactive check) -->
     <link rel="alternate" type="text/plain" title="LLM Index" href="/llms.txt" />
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
     {jsonLd && (
       <script type="application/ld+json" set:html={safeJsonForScript(jsonLd)} />
@@ -133,7 +146,11 @@ const navLinks = [
     <ClientRouter />
   </head>
 
-  <body class="min-h-screen flex flex-col bg-canvas text-ink selection:bg-indigo/25">
+  <body
+    class="min-h-screen flex flex-col bg-canvas text-ink selection:bg-indigo/25"
+    data-turnstile-sitekey={turnstileSiteKey}
+    data-no-island={enableAgentIsland && Astro.url.pathname.replace(/\/+$/, '') !== '/agent' ? undefined : 'true'}
+  >
     <a
       href="#main-content"
       class="visually-hidden fixed top-2 left-2 z-[60] bg-ink text-canvas px-4 py-2 font-mono text-xs font-semibold rounded-full"
@@ -481,16 +498,111 @@ const navLinks = [
       )}
     />
 
-    <!-- Persistent Cross-Page Dynamic Island -->
+    <!-- Persistent Cross-Page Dynamic Island (client:idle preserves LCP & keeps transition:persist warm) -->
     {enableAgentIsland && (
-      <div id="max-block-persist-shell" transition:persist="max-block-island">
-        <DynamicIsland client:load />
+      <div
+        id="max-block-persist-shell"
+        data-turnstile-sitekey={turnstileSiteKey}
+        transition:persist="max-block-island"
+      >
+        <DynamicIsland client:idle />
       </div>
     )}
 
-    <!-- Global Theme Sync, Footer Newsletter, Popover Anchor & Scrollspy -->
+    <!-- Global Theme Sync, Footer Newsletter, Popover Anchor, Delegated Copy & Early Action Queue -->
     <script>
-      let tocObserver: IntersectionObserver | null = null;
+      const copyTimers = new WeakMap<HTMLButtonElement, number>();
+
+      // Single delegated click handler for SSR code-fence copy & static copy-text buttons (zero View Transition leaks)
+      document.addEventListener('click', async (ev) => {
+        const target = ev.target instanceof Element ? ev.target : null;
+        if (!target) return;
+
+        // Early click queue if DynamicIsland hasn't hydrated yet under client:idle
+        const win = window as unknown as {
+          __blockingIslandReady?: boolean;
+          __blockingQueuedIntent?: Record<string, unknown>;
+        };
+        if (!win.__blockingIslandReady) {
+          const askBtn = target.closest<HTMLElement>('[data-ask-max]');
+          if (askBtn) {
+            win.__blockingQueuedIntent = {
+              kind: 'companion',
+              prompt: askBtn.dataset.askMax || '',
+            };
+          } else {
+            const researchBtn = target.closest<HTMLElement>('[data-open-research]');
+            if (researchBtn) {
+              win.__blockingQueuedIntent = {
+                kind: 'research',
+                query: researchBtn.dataset.openResearch || '',
+                forceRefresh: researchBtn.dataset.forceRefresh === 'true',
+              };
+            }
+          }
+        }
+
+        const copyCodeBtn = target.closest<HTMLButtonElement>('[data-copy-code]');
+        const copyTextBtn = target.closest<HTMLButtonElement>('[data-copy-text]');
+        const btn = copyCodeBtn || copyTextBtn;
+        if (!btn) return;
+
+        let text = '';
+        if (copyTextBtn) {
+          text = copyTextBtn.dataset.copyText || '';
+        } else {
+          const fence = btn.closest('.code-fence');
+          const codeEl = fence?.querySelector('pre code');
+          text = codeEl?.textContent || '';
+        }
+        if (!text) return;
+
+        const origLabel = btn.dataset.origLabel || btn.textContent || 'Copy';
+        if (!btn.dataset.origLabel) btn.dataset.origLabel = origLabel;
+        const statusEl = btn.nextElementSibling?.matches('[data-copy-status]')
+          ? btn.nextElementSibling
+          : null;
+
+        const prevTimer = copyTimers.get(btn);
+        if (prevTimer) window.clearTimeout(prevTimer);
+
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.setAttribute('data-copied', '');
+          btn.removeAttribute('data-failed');
+          btn.textContent = 'Copied';
+          if (statusEl) {
+            statusEl.textContent = '';
+            requestAnimationFrame(() => {
+              statusEl.textContent = 'Copied to clipboard';
+            });
+          }
+        } catch {
+          btn.setAttribute('data-failed', '');
+          btn.removeAttribute('data-copied');
+          btn.textContent = 'Failed';
+          if (statusEl) statusEl.textContent = 'Copy failed';
+        }
+
+        const timer = window.setTimeout(() => {
+          btn.removeAttribute('data-copied');
+          btn.removeAttribute('data-failed');
+          btn.textContent = origLabel;
+          if (statusEl) statusEl.textContent = '';
+        }, 1800);
+        copyTimers.set(btn, timer);
+      });
+
+      document.addEventListener('keydown', (ev) => {
+        const win = window as unknown as {
+          __blockingIslandReady?: boolean;
+          __blockingQueuedIntent?: Record<string, unknown>;
+        };
+        if (!win.__blockingIslandReady && (ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+          ev.preventDefault();
+          win.__blockingQueuedIntent = { kind: 'search' };
+        }
+      });
 
       function resolveTheme(pref: string | null): 'light' | 'dark' {
         if (pref === 'light' || pref === 'dark') return pref;
@@ -692,24 +804,7 @@ const navLinks = [
             ev.preventDefault();
             const input = footerForm.querySelector('input[type="email"]') as HTMLInputElement | null;
             if (!input?.value) return;
-            if (footerStatus) footerStatus.textContent = 'Subscribing...';
-            try {
-              const res = await fetch('/api/subscribe', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ email: input.value, source: 'footer_dispatch' }),
-              });
-              const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
-              if (footerStatus) {
-                footerStatus.textContent = data.ok
-                  ? `${data.message || 'Subscribed!'} Join @blocking_net on Telegram.`
-                  : data.error || 'Could not subscribe.';
-              }
-              if (data.ok) input.value = '';
-            } catch {
-              if (footerStatus) footerStatus.textContent = 'Network error. Try again.';
-            }
+            await submitNewsletterWithTurnstile(footerForm, input, 'footer_dispatch', footerStatus);
           });
         }
 
@@ -721,6 +816,170 @@ const navLinks = [
           }
         }
       }
+
+      async function loadSubscribeTurnstile(): Promise<{
+        render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+        remove: (id: string) => void;
+      }> {
+        const w = window as unknown as {
+          turnstile?: {
+            render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+            remove: (id: string) => void;
+          };
+        };
+        if (w.turnstile) return w.turnstile;
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector<HTMLScriptElement>(
+            'script[src*="challenges.cloudflare.com/turnstile"]'
+          );
+          if (existing) {
+            if (w.turnstile) {
+              resolve();
+              return;
+            }
+            existing.addEventListener('load', () => resolve(), { once: true });
+            existing.addEventListener('error', () => reject(new Error('Turnstile failed')), { once: true });
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.defer = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Turnstile failed'));
+          document.head.appendChild(script);
+        });
+        if (!w.turnstile) throw new Error('Turnstile unavailable');
+        return w.turnstile;
+      }
+
+      async function runSubscribeChallenge(form: HTMLFormElement, siteKey: string): Promise<string> {
+        const api = await loadSubscribeTurnstile();
+        let slot = form.querySelector<HTMLElement>('[data-subscribe-turnstile]');
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.setAttribute('data-subscribe-turnstile', '');
+          slot.className = 'mt-2';
+          form.appendChild(slot);
+        }
+        slot.textContent = '';
+        return new Promise<string>((resolve, reject) => {
+          let widgetId = '';
+          let settled = false;
+          const cleanup = () => {
+            if (widgetId) {
+              try {
+                api.remove(widgetId);
+              } catch {
+                // ignore
+              }
+            }
+            if (slot) slot.textContent = '';
+          };
+          const timer = window.setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error('Verification timed out.'));
+          }, 45000);
+          widgetId = api.render(slot!, {
+            sitekey: siteKey,
+            theme: 'dark',
+            appearance: 'interaction-only',
+            action: 'subscribe',
+            callback: (tok: string) => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timer);
+              cleanup();
+              resolve(tok);
+            },
+            'error-callback': () => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timer);
+              cleanup();
+              reject(new Error('Human verification failed.'));
+            },
+            'expired-callback': () => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timer);
+              cleanup();
+              reject(new Error('Verification expired.'));
+            },
+          });
+        });
+      }
+
+      async function submitNewsletterWithTurnstile(
+        form: HTMLFormElement,
+        input: HTMLInputElement,
+        source: string,
+        statusEl: Element | null
+      ) {
+        if (statusEl) {
+          statusEl.textContent = 'Verifying & subscribing...';
+        }
+        const siteKey =
+          document.body.dataset.turnstileSitekey ||
+          document.getElementById('max-block-persist-shell')?.dataset.turnstileSitekey ||
+          '';
+
+        const send = async (turnstileToken?: string) => {
+          return fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              email: input.value,
+              source,
+              ...(turnstileToken ? { turnstileToken } : {}),
+            }),
+          });
+        };
+
+        try {
+          let token: string | undefined;
+          if (siteKey) {
+            try {
+              token = await runSubscribeChallenge(form, siteKey);
+            } catch (err) {
+              if (statusEl) {
+                statusEl.textContent =
+                  err instanceof Error ? err.message : 'Verification failed. Please retry.';
+              }
+              return;
+            }
+          }
+          let res = await send(token);
+          if (res.status === 403 && !token && siteKey) {
+            token = await runSubscribeChallenge(form, siteKey);
+            res = await send(token);
+          }
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            message?: string;
+            error?: string;
+          };
+          if (statusEl) {
+            if (data.ok) {
+              statusEl.textContent = `${data.message || 'Subscribed!'} Join @blocking_net on Telegram.`;
+              input.value = '';
+            } else {
+              statusEl.textContent = data.error || 'Could not subscribe.';
+            }
+          }
+        } catch {
+          if (statusEl) statusEl.textContent = 'Network error. Try again.';
+        }
+      }
+
+      (
+        window as unknown as {
+          __blockingSubmitSubscribe?: typeof submitNewsletterWithTurnstile;
+        }
+      ).__blockingSubmitSubscribe = submitNewsletterWithTurnstile;
 
       function positionTermPopover(pop: HTMLElement, trigger: HTMLElement) {
         if (window.innerWidth < 640) return;

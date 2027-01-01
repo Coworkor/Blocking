@@ -3,25 +3,23 @@ export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getRoastBySlug, listRoastSignals } from '../../server/db/client';
+import { getRoastBySlug, listRoastSignals } from '../../server/db/content';
 import { ORG_ENTITY, buildBreadcrumbList } from '../../lib/seo';
 import { buildXIntentUrl } from '../../lib/share';
 import { resolveRoastCaption } from '../../lib/roast-caption';
 import { renderNotFoundResponse } from '../../lib/not-found';
+import { resolveLegacySignalTarget } from '../../lib/signals';
 import { isSafeHttpsUrl } from '../../server/security/crypto';
 
-const LEGACY_SIGNAL_REDIRECTS: Record<string, string> = {
-  'depin-gpu-farm-ohio-mac-minis': '/signals/depin-registered-gpus-vs-infiniband-wall',
-  'zk-toaster-l3-seed-round': '/signals/zkml-70b-real-time-proof-theater',
-};
-
 const { slug } = Astro.params;
-if (slug && slug in LEGACY_SIGNAL_REDIRECTS) {
-  return Astro.redirect(LEGACY_SIGNAL_REDIRECTS[slug], 301);
+const legacyTarget = resolveLegacySignalTarget(slug);
+if (legacyTarget) {
+  return Astro.redirect(`/signals/${legacyTarget}`, 301);
 }
 
 const runtimeEnv = env as { DB?: D1Database; ASSETS?: Fetcher };
 const db = runtimeEnv.DB;
+
 const roast = db && slug ? await getRoastBySlug(db, slug, false) : null;
 
 if (!roast) {

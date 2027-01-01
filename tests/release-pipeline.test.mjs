@@ -8,7 +8,9 @@ import { SCHEMA_SQL_PATH } from '../scripts/editorial/lib/config.mjs';
 import {
   computeMissingColumnMigrations,
   parseSchemaTableColumns,
+  splitSchemaSqlStatements,
 } from '../scripts/editorial/lib/d1-migrate.mjs';
+import { buildD1BatchStatements } from '../scripts/editorial/commands/sync.mjs';
 import {
   computeReleaseDiff,
   renderReleaseNotesMarkdown,
@@ -19,10 +21,11 @@ describe('d1-migrate', () => {
   it('parses real schema.sql and computes idempotent ADD COLUMN migrations', () => {
     const schemaSql = fs.readFileSync(SCHEMA_SQL_PATH, 'utf8');
     const tables = parseSchemaTableColumns(schemaSql);
-    assert.equal(tables.length, 6);
+    assert.equal(tables.length, 7);
     const roastTable = tables.find((t) => t.table === 'roast_signals');
     assert.ok(roastTable);
     assert.ok(roastTable.columns.some((c) => c.name === 'caption'));
+    assert.ok(roastTable.columns.some((c) => c.name === 'origin'));
     assert.ok(roastTable.columns.some((c) => c.name === 'source_x_urls'));
 
     // Simulate legacy roast_signals missing `caption`
@@ -50,6 +53,94 @@ describe('d1-migrate', () => {
       () => computeMissingColumnMigrations(unsafeTables, new Map([['demo', new Set(['id'])]])),
       /without a DEFAULT/
     );
+  });
+
+  it('splits real schema.sql into CREATE TABLE and post-migration index phases and emits migrations for is_listed/tier1_count/refund_count', () => {
+    const schemaSql = fs.readFileSync(SCHEMA_SQL_PATH, 'utf8');
+    const { createTableSqls, postMigrateSqls } = splitSchemaSqlStatements(schemaSql);
+    assert.equal(createTableSqls.length, 7);
+    assert.ok(createTableSqls.every((s) => /^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b/i.test(s)));
+    assert.equal(postMigrateSqls.length, 9);
+    assert.ok(postMigrateSqls.every((s) => /^CREATE\s+INDEX\s+IF\s+NOT\s+EXISTS\b/i.test(s)));
+    assert.ok(postMigrateSqls.some((s) => s.includes('idx_briefs_listed_created')));
+    assert.ok(postMigrateSqls.some((s) => s.includes('idx_briefs_query_norm')));
+    assert.ok(postMigrateSqls.some((s) => s.includes('idx_sessions_user')));
+    assert.equal(createTableSqls.some((s) => s.includes('idx_briefs_listed_created')), false);
+
+    // Simulate legacy D1 missing research_briefs.is_listed and usage_quotas.tier1_count/refund_count
+    const tables = parseSchemaTableColumns(schemaSql);
+    const briefsTable = tables.find((t) => t.table === 'research_briefs');
+    const quotasTable = tables.find((t) => t.table === 'usage_quotas');
+    assert.ok(briefsTable && quotasTable);
+
+    const legacyCols = new Map([
+      [
+        'research_briefs',
+        new Set(briefsTable.columns.filter((c) => c.name !== 'is_listed').map((c) => c.name)),
+      ],
+      [
+        'usage_quotas',
+        new Set(
+          quotasTable.columns
+            .filter((c) => c.name !== 'tier1_count' && c.name !== 'refund_count')
+            .map((c) => c.name)
+        ),
+      ],
+    ]);
+
+    const migrations = computeMissingColumnMigrations(tables, legacyCols);
+    assert.deepEqual(
+      migrations.map((m) => m.sql),
+      [
+        'ALTER TABLE research_briefs ADD COLUMN is_listed INTEGER NOT NULL DEFAULT 1;',
+        'ALTER TABLE usage_quotas ADD COLUMN tier1_count INTEGER NOT NULL DEFAULT 0;',
+        'ALTER TABLE usage_quotas ADD COLUMN refund_count INTEGER NOT NULL DEFAULT 0;',
+      ]
+    );
+  });
+
+  it('sync buildD1BatchStatements avoids literal "null" for nullable mediaR2Key and tags editorial origin', () => {
+    const stmts = buildD1BatchStatements(
+      [
+        {
+          id: 'r1',
+          slug: 's1',
+          title: 'T',
+          kicker: 'K',
+          roastBody: 'B',
+          verdictStamp: 'CERTIFIED VAPOR',
+          xHeatScore: 80,
+          caption: null,
+          cartoonPrompt: 'P',
+          mediaR2Key: null,
+          sourceXUrls: [],
+          status: 'published',
+          publishedAt: '2026-12-25',
+        },
+      ],
+      [
+        {
+          id: 'b1',
+          slug: 'bs1',
+          query: 'Virtuals Audit',
+          topicTag: 'AI',
+          verdictBadge: 'MIXED EXECUTION',
+          summaryMd: 'S',
+          xSentimentScore: 50,
+          keyRisks: [],
+          telemetry: {},
+          isPublic: true,
+          isListed: true,
+          authorUserId: null,
+          createdAt: '2026-12-25',
+        },
+      ]
+    );
+    assert.equal(stmts[0].params.includes('null'), false);
+    assert.ok(stmts[0].sql.includes("NULLIF(?, '')"));
+    assert.ok(stmts[0].sql.includes("'editorial'"));
+    assert.equal(stmts[1].params[3], 'virtuals audit');
+    assert.equal(stmts[1].params.includes('null'), false);
   });
 });
 

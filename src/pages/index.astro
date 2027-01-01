@@ -651,34 +651,21 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!input?.value) return;
-        if (status) {
-          status.className = 'font-mono text-xs text-muted min-h-[1rem]';
-          status.textContent = 'Subscribing...';
+        const win = window as unknown as {
+          __blockingSubmitSubscribe?: (
+            f: HTMLFormElement,
+            i: HTMLInputElement,
+            s: string,
+            st: Element | null
+          ) => Promise<void>;
+        };
+        if (win.__blockingSubmitSubscribe) {
+          await win.__blockingSubmitSubscribe(form, input, 'homepage_strip', status);
+          return;
         }
-        try {
-          const res = await fetch('/api/subscribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ email: input.value, source: 'homepage_strip' }),
-          });
-          const data = (await res.json()) as { ok: boolean; message?: string; error?: string };
-          if (status) {
-            if (data.ok) {
-              status.className = 'font-mono text-xs text-eth-cyan min-h-[1rem]';
-              status.textContent =
-                (data.message || 'Subscribed!') + ' Join @blocking_net on Telegram for instant drops.';
-            } else {
-              status.className = 'font-mono text-xs text-brand-ink min-h-[1rem]';
-              status.textContent = data.error || 'Could not subscribe.';
-            }
-          }
-          if (data.ok) input.value = '';
-        } catch {
-          if (status) {
-            status.className = 'font-mono text-xs text-brand-ink min-h-[1rem]';
-            status.textContent = 'Network error. Try again.';
-          }
+        if (status) {
+          status.className = 'font-mono text-xs text-brand-ink min-h-[1rem]';
+          status.textContent = 'Verification helper loading — please retry.';
         }
       });
     });

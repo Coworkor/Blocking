@@ -12,6 +12,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (path.startsWith('/admin') || path === '/404') {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     headers.set('Cache-Control', 'private, no-store');
+  } else if (path.endsWith('.md') || path === '/llms-full.txt') {
+    headers.set('X-Robots-Tag', 'noindex');
   }
 
   return new Response(response.body, {
