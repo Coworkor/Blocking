@@ -56,6 +56,14 @@ export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
     "Bridge won a federal OCC charter on a 60-day supervisory clock—days before Coinbase's exploit exited 99% of ~$86M on sub-hour DEX rails.",
   'terawulf-525b-high-yield-notes-vs-miner-ai-delivery-backlog':
     'TeraWulf closed $5.25B of notes (~10.91% YTM at 97.5% OID) with a parent completion guarantee as peers sit at 18.8% MW delivered.',
+  'jan1-1099da-withholding-carf-freezes-and-relay-67-chain-halt':
+    'Jan 1 activated 24% gross 1099-DA withholding and EU/CARF freezes—hours before a ~$10.9M EVM drain paused Relay across 67 chains.',
+  'uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach':
+    'UI-TARS took 182 days to patch CVSS 10.0 on npm, yet 72/72 builds still leak .ssh keys and Mistral lagged Git logs by 43 days.',
+  'nist-dec-2027-ed25519-cliff-waystone-bc1z-and-bn254-pool-halt':
+    'NIST set a Dec 31, 2027 cutoff for P-256 and Ed25519 as Waystone kept hidden secp256k1 leaves and Privacy Pools V1 halted deposits.',
+  'doe-61-grid-emergencies-fuel-cell-neoclouds-and-gpu-credit-spreads':
+    'After 61 DOE grid emergency orders in 2026, Axe Compute prepaid $65M ($201.67/kW/mo ex-power) and brought on-site fuel cells for 10 MW.',
 };
 
 /**

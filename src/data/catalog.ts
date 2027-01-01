@@ -18,6 +18,14 @@ export interface LearnCatalogItem {
 
 export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
   {
+    slug: 'january-1-custodial-tax-chokepoints-and-solver-settlement-risks',
+    title: "The January 1 Settlement Split: 24% Custodial Gross-Proceeds Traps, CARF Freezes & Relay's 67-Chain Solver Halt",
+    category: 'On-Chain Rails',
+    readingTime: '16 min read',
+    publishedAt: '2027-01-01',
+    url: 'https://blocking.net/reports/january-1-custodial-tax-chokepoints-and-solver-settlement-risks/',
+  },
+  {
     slug: 'zkvm-soundness-grace-periods-and-ceremony-theater',
     title: '8 Bugs in 35 Days: Why Production zkVMs Fail at Upgrade Routers and Single-Party Ceremonies',
     category: 'Zero-Knowledge',
@@ -125,6 +133,7 @@ export const LEARN_CATALOG: readonly LearnCatalogItem[] = [
   { slug: 'connecting-agents-to-on-chain-data-with-mcp', track: 'builder', stepOrder: 3, title: 'Connecting Agents to On-Chain Telemetry with Stateless MCP (2026-07-28)', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/connecting-agents-to-on-chain-data-with-mcp/' },
   { slug: 'containing-multi-agent-goal-drift-and-kill-switches', track: 'builder', stepOrder: 4, title: 'Containing Multi-Agent Goal Drift: Sandbox Guards, Dual-Sign Monitors & On-Chain Kill-Switches', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/containing-multi-agent-goal-drift-and-kill-switches/' },
   { slug: 'architecting-erc-8183-agentic-commerce-escrows', track: 'builder', stepOrder: 5, title: 'Architecting ERC-8183 Agentic Commerce Escrows & Multi-Model Evaluators', publishedAt: '2026-12-25', url: 'https://blocking.net/learn/architecting-erc-8183-agentic-commerce-escrows/' },
+  { slug: 'hardening-mcp-tool-servers-and-cloud-agent-sandboxes', track: 'builder', stepOrder: 6, title: 'Hardening MCP Tool Servers & Cloud Agent Sandboxes: Loopback Guards, Realpath Symlink Locks & The 7-Day Git Log Blind Spot', publishedAt: '2027-01-01', url: 'https://blocking.net/learn/hardening-mcp-tool-servers-and-cloud-agent-sandboxes/' },
   { slug: 'forensic-checklist-for-ai-token-pitches', track: 'skeptic', stepOrder: 1, title: "The Skeptic's Forensic Checklist for AI Token Pitches", publishedAt: '2026-12-22', url: 'https://blocking.net/learn/forensic-checklist-for-ai-token-pitches/' },
   { slug: 'separating-depin-demand-from-token-subsidies', track: 'skeptic', stepOrder: 2, title: 'Separating DePIN Compute Demand From Token Subsidies', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/separating-depin-demand-from-token-subsidies/' },
   { slug: 'auditing-ai-agent-repos-and-on-chain-treasuries', track: 'skeptic', stepOrder: 3, title: 'Auditing AI Agent Repos, Cloud Illusions & On-Chain Treasuries', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/auditing-ai-agent-repos-and-on-chain-treasuries/' },

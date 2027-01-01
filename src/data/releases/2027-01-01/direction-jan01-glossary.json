@@ -1,0 +1,69 @@
+{
+  "glossaryAdditions": [
+    {
+      "id": "gross-proceeds-backup-withholding",
+      "term": "Gross-Proceeds Backup Withholding",
+      "category": "On-Chain Rails",
+      "plain_english": "A custodial tax-collection rule requiring digital-asset brokers to deduct a flat statutory percentage of total sale value—or block trading outright—whenever an account lacks a certified taxpayer ID or carries an unresolved tax-authority name mismatch, regardless of whether the underlying trade realized a profit or a capital loss. Activated for U.S. custodial crypto sales at a 24% gross rate on January 1, 2027 under Form 1099-DA rules.",
+      "cynics_translation": "Selling tokens at a $20,000 loss on New Year's Day and watching your exchange wire 24% of your remaining principal to the tax office for 15 months.",
+      "related": [
+        "stablecoin-settlement",
+        "stablecoin-freeze-paradox",
+        "agent-wallet",
+        "http-402"
+      ]
+    },
+    {
+      "id": "allocator-inventory-halt",
+      "term": "Allocator Inventory Halt",
+      "category": "On-Chain Rails",
+      "plain_english": "A correlated cross-chain liveness failure in intent and solver networks where an exploit or key-accounting fault inside the protocol's shared reimbursement or relayer balance sheet forces operators to pause fills across every connected blockchain simultaneously, even while user transit funds and wallet approvals remain untouched. Exemplified by Relay Protocol's 67-chain pause on January 1, 2027.",
+      "cynics_translation": "Avoiding bridge deposit vaults so your tokens stay safe in your wallet while one EVM accounting bug still turns off Bitcoin and Solana swaps worldwide.",
+      "related": [
+        "intent-execution",
+        "erc-7683",
+        "solver-auction",
+        "oracle-bridge-monoculture"
+      ]
+    },
+    {
+      "id": "mcp-symlink-catch-escape",
+      "term": "MCP Symlink Catch Escape",
+      "category": "AI Agents",
+      "plain_english": "A filesystem sandbox vulnerability in Model Context Protocol (MCP) tool servers where path-validation code detects a symbolic link pointing outside the allowed workspace and throws an error, only for an overly broad exception handler meant for not-yet-created files to catch that error, check only the symlink's local parent directory, and return the un-sandboxed file handle anyway. Documented across all 72 npm versions of ByteDance's UI-TARS filesystem server through v1.2.30.",
+      "cynics_translation": "Printing 'Access Denied' in the security log and then politely handing over the developer's SSH private keys inside the catch block.",
+      "related": [
+        "mcp-protocol",
+        "tool-poisoning",
+        "agent-skill-supply-chain-poisoning",
+        "execution-blast-radius"
+      ]
+    },
+    {
+      "id": "merkleized-spend-camouflage",
+      "term": "Merkleized Spend Camouflage",
+      "category": "Post-Quantum Security",
+      "plain_english": "An observability blind spot in upgradeable UTXO script trees where committing multiple spending branches behind a single Merkle root allows wallets to adopt a post-quantum address prefix while quietly retaining a legacy elliptic-curve spend leaf, making aggregate on-chain migration metrics unverifiable until coins actually move. Introduced by Bitcoin's December 2026 Waystone P2MR standalone secp256k1 compromise.",
+      "cynics_translation": "Painting a quantum-proof prefix on your vault door while leaving the legacy 256-bit back latch unlocked under a Merkle tarp.",
+      "related": [
+        "exposed-pubkey-utxo",
+        "cryptographic-agility",
+        "post-quantum-kill-switch",
+        "ml-dsa-44"
+      ]
+    },
+    {
+      "id": "behind-the-meter-fuel-cell-colocation",
+      "term": "Behind-the-Meter Fuel-Cell Colocation",
+      "category": "DePIN & Compute",
+      "plain_english": "An AI data-center deployment structure in which the compute tenant prepays modular shell buildout and installs captive on-site natural-gas solid-oxide fuel cells to bypass multi-year electric utility interconnection queues, shifting power-generation capex and fuel-price risk onto the neocloud balance sheet. Exemplified by the December 2026 $127M Duos Edge AI and Axe Compute 10 MW Georgia agreement.",
+      "cynics_translation": "Paying $202/kW a month for an unplugged Georgia warehouse and bringing your own natural-gas power plant because the local grid queue takes five years.",
+      "related": [
+        "grid-interconnection-queue",
+        "gpu-collateralized-credit",
+        "depin",
+        "cluster-utilization"
+      ]
+    }
+  ]
+}

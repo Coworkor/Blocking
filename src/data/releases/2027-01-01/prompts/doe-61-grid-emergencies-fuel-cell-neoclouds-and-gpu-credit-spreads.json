@@ -1,0 +1,16 @@
+{
+  "task_name": "doe-61-grid-emergencies-byo-fuel-cell-night-flash-photo",
+  "intent_and_usage": "16:9 Candid Nighttime 35mm Direct-Flash Industrial Street Photography for X, Telegram, and blocking.net contrasting 61 U.S. DOE grid emergency orders and 5-year utility queues against neoclouds prepaying $202/kW/mo shells and bringing their own natural-gas solid-oxide fuel cells. Goal: instant <1.5s anti-PR night-flash contrast.",
+  "visual_concept": "Candid nighttime 35mm direct-flash industrial documentary photograph outside a gravel AI data-center yard—strictly NO 3D claymation, NO comic dots, NO dark-mode UI screen, NO flat poster, and NO polished corporate PR lobby. Left foreground: a dark, leaning wooden electric-utility pole showering tiny orange sparks beside a chain-link fence hung with a large reflective red-and-white metal federal warning sign reading verbatim \"61 GRID EMERGENCIES\" above an oversized rusted padlock clamping a dead gray utility meter box stamped verbatim \"5-YR QUEUE\". Right foreground: right next to the dead utility pole, a gleaming modular matte-white AI compute container hums brightly at full power, wired directly into a compact glowing cyan-blue industrial generator unit emblazoned on its large side panel in bold dark-navy stencil capitals reading verbatim \"BYO FUEL CELL\".",
+  "core_elements": [
+    "Sparking utility pole & emergency sign (Element 1): left foreground dead wooden grid pole with a large high-contrast reflective red-and-white highway-grade sign reading verbatim \"61 GRID EMERGENCIES\".",
+    "Padlocked dead utility meter (Element 2): lower-left oversized industrial gray utility disconnect box chained shut with a heavy brass padlock and bold yellow-and-black stencil plate reading verbatim \"5-YR QUEUE\".",
+    "Humming behind-the-meter fuel-cell turbine (Element 3): right foreground crisp white-and-cyan on-site solid-oxide fuel-cell skid powering a glowing server container, stamped across its broad front housing in huge dark-navy capitals reading verbatim \"BYO FUEL CELL\"."
+  ],
+  "other_requirements": {
+    "style": "Candid Nighttime 35mm Direct-Flash Industrial Street Photography with punchy on-camera flash falloff, wet gravel reflections, glowing cyan turbine LEDs vs. dead sparking utility hardware—strictly NO illustration, NO claymation, NO corporate architectural glamour.",
+    "composition": "16:9 split-contrast medium shot (~82% foreground fill) pitting the dead sparking 61 GRID EMERGENCIES / 5-YR QUEUE utility pole on the left against the brightly powered BYO FUEL CELL skid on the right, sizing all three metal signplates large for 350px mobile feeds.",
+    "typography_and_lettering": "Crisp reflective DOT-style highway sign capitals for \"61 GRID EMERGENCIES\", bold black-on-yellow industrial stencil capitals for \"5-YR QUEUE\", and heavy navy-on-white equipment chassis lettering for \"BYO FUEL CELL\".",
+    "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, hyphen, and capitalization, keeping all containers and fences free of extra serial numbers or stray gibberish: \"61 GRID EMERGENCIES\", \"5-YR QUEUE\", and \"BYO FUEL CELL\"."
+  }
+}
