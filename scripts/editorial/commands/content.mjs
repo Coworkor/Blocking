@@ -88,8 +88,6 @@ Global Flags:
   --json                 Machine-readable JSON output
   --dry-run              Validate & preview changes without writing files
   --force                Override conflict / inbound-reference guards
-  --date <YYYY-MM-DD>    Target specific editorial-YYYY-MM-DD.json (roast/brief)
-  --file <path>          Target explicit release bundle file (roast/brief)
   --help, -h             Show this help
 
 Input Flags (create / update):
@@ -98,8 +96,6 @@ Input Flags (create / update):
   --convert-markers      Convert [[term-id|surface]] -> <Term> (MDX) or [surface](/glossary/#id) (Brief)
   --no-catalog-sync      Skip updating src/data/catalog.ts (report/learn)
   --no-caption-sync      Skip updating src/lib/roast-caption.ts (roast)
-  --sync-shards          Sync roast/brief updates/deletes to releases/<date>/direction-*.json
-  --shard <name.json>    Also write newly created roast/brief into releases/<date>/<name.json>
   --bidirectional        Also append reciprocal related[] links (glossary create)
   --add-related a,b      Append glossary related[] IDs (glossary update)
   --remove-related a,b   Remove glossary related[] IDs (glossary update)
@@ -107,7 +103,7 @@ Input Flags (create / update):
 Delete Flags:
   --reindex              Compact remaining Learn stepOrder values 1..N (learn delete)
   --clean-related        Strip deleted term ID from other terms' related[] (glossary delete)
-  --with-media           Also remove local cartoon image & prompt JSON (roast delete)
+  --with-media           Also remove local cartoon image (roast delete)
 
 List / Filter Flags:
   --query <substr>  --category <substr>  --track <beginner|builder|skeptic>
@@ -376,10 +372,7 @@ export function cmdContent(positionals = [], flags = {}) {
   const asJson = Boolean(flags.json);
   const dryRun = Boolean(flags['dry-run']);
   const force = Boolean(flags.force);
-  const storeOpts = {
-    date: typeof flags.date === 'string' ? flags.date : undefined,
-    file: typeof flags.file === 'string' ? flags.file : undefined,
-  };
+  const storeOpts = {};
 
   if (action === 'list') {
     const filters = buildFilters(flags);
@@ -423,7 +416,6 @@ export function cmdContent(positionals = [], flags = {}) {
         force,
         convertMarkers: Boolean(flags['convert-markers']),
         captionSync: !flags['no-caption-sync'],
-        shard: typeof flags.shard === 'string' ? flags.shard : null,
         opts: storeOpts,
       });
     } else {
@@ -456,7 +448,6 @@ export function cmdContent(positionals = [], flags = {}) {
         dryRun,
         convertMarkers: Boolean(flags['convert-markers']),
         captionSync: !flags['no-caption-sync'],
-        syncShards: Boolean(flags['sync-shards']),
         opts: storeOpts,
       });
     } else {
@@ -487,7 +478,6 @@ export function cmdContent(positionals = [], flags = {}) {
         dryRun,
         force,
         captionSync: !flags['no-caption-sync'],
-        syncShards: Boolean(flags['sync-shards']),
         withMedia: Boolean(flags['with-media']),
         opts: storeOpts,
       });

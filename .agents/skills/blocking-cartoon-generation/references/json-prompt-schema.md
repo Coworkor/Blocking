@@ -1,6 +1,6 @@
 # Canonical 5-Field JSON Image Prompt Schema
 
-Every cartoon prompt saved at `src/data/releases/<YYYY-MM-DD>/prompts/<slug>.json` and sent to `image-generator` (Nano Banana 3) uses a strict **5-field JSON object** enforced by `editorial:verify`.
+Every cartoon prompt embedded inside `src/content/roasts/<slug>.json` (`cartoonPrompt`) and sent to `image-generator` (Nano Banana 3) uses a strict **5-field JSON object** enforced by `editorial:verify`.
 
 ---
 

@@ -4,7 +4,7 @@ import { BUILT_ASSETS_DIR, ROOT } from '../lib/config.mjs';
 import { stripFencedCodeBlocks } from '../lib/markdown-checks.mjs';
 
 export function verifyBuiltOutput(ctx) {
-  const { reports, learn, terms, expectedCatalog, editorial, errors } = ctx;
+  const { reports, learn, terms, expectedCatalog, roasts = [], errors } = ctx;
 
   if (!fs.existsSync(BUILT_ASSETS_DIR)) {
     errors.push(`Missing built output directory: ${path.relative(ROOT, BUILT_ASSETS_DIR)} (run \`pnpm run build\` first)`);
@@ -94,7 +94,7 @@ export function verifyBuiltOutput(ctx) {
     }
   }
 
-  for (const r of editorial?.roastSignals || []) {
+  for (const r of roasts) {
     if (r.mediaR2Key) {
       const builtImg = path.join(BUILT_ASSETS_DIR, 'images', r.mediaR2Key);
       if (!fs.existsSync(builtImg)) {

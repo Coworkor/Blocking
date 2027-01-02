@@ -1,0 +1,28 @@
+{
+  "id": "brief_bittensor_solana_pqc",
+  "slug": "bittensor-ml-dsa-44-solana-2027-pqc-roadmap",
+  "query": "Bittensor ML-DSA-44 Post-Quantum Migration & Solana 2027 Roadmap",
+  "topicTag": "POST-QUANTUM INFRA",
+  "verdictBadge": "MIXED EXECUTION",
+  "xSentimentScore": 58,
+  "keyRisks": [
+    "NIST post-quantum signatures inflate payloads 38x–123x over 64-byte classical keys (2,420-byte ML-DSA-44; 7,856-byte SLH-DSA-128s), forcing higher fee weights and multi-kilobyte packet expansions.",
+    "Bittensor's opt-in wallet migration leaves retail balances on classical curves unless users run migrate_with_proof, concentrating emergency halt power inside the PQ-bound root EcFrozen kill switch.",
+    "Solana's February 2027 asset upgrade (SIMD-0742/0759/0772) secures user signatures and Alpenglow finality ahead of late-2027 Quantumglow, leaving full consensus cutover unfinished in the interim."
+  ],
+  "summaryMd": "## Executive Verdict\n\nBittensor and Solana represent the two clearest real-world engineering responses to late-2026 post-quantum anxiety, earning a **MIXED EXECUTION** verdict rather than blind hype or dismissal. Bittensor shipped mainnet consensus protection on December 17, 2026—migrating all 20 validator seats at block 9,745,086 through 9,745,231 onto [ML-DSA-44](/glossary/#ml-dsa-44)—while Solana proved throughput viability by sustaining `18,000–18,500 TPS` across over 26 million transfers on its private `Agave` post-quantum prototype cluster. Yet neither network has finished the hard part: migrating millions of retail accounts cleanly without degrading user latency, fee economics, or decentralized governance.\n\n## Architecture & Unit Economics\n\nBoth roadmaps confront the same cryptographic physics penalty: `ML-DSA-44` (NIST FIPS 204) expands public keys to 1,312 bytes and signatures to 2,420 bytes—roughly 38x larger than 64-byte `Ed25519`—while conservative stateless hash trees like `SLH-DSA-SHA2-128s` swell 123x to 7,856 bytes.\n\nBittensor mitigated blockspace shock through `pallet-pq-keys` (introduced in December's `v500` runtime upgrade and synced via `v501`–`v502`), binding PQ validator keys to Aura block production and GRANDPA finality. User migration remains optional across `ML-DSA-65`, `Falcon-512`, and `Falcon-1024` via fee-free `migrate_with_proof` RISC Zero local zero-knowledge proofs verified inside the Wasm runtime.\n\nSolana pursued [cryptographic agility](/glossary/#cryptographic-agility) at the transport layer: `SIMD-0742` doubles v1 transaction packet limits from 4 KB to 8 KB in January 2027 ahead of a planned 12 KB February expansion, pairing `SIMD-0759` v2 `ML-DSA-44` asset signers with `SIMD-0772` `ML-DSA-44` Alpenglow finality votes ahead of late-2027 `Quantumglow`. Both architectures force larger witness payloads and higher verification weight onto block producers.\n\n## Community Posture vs. Reality\n\nMarket sentiment on X remains sharply bifurcated, matching a calibrated **58/100** Conviction Estimate. Bittensor builders celebrate shipping live lattice consensus ahead of major Layer-1s, while governance skeptics scrutinize the [post-quantum kill switch](/glossary/#post-quantum-kill-switch) (`EcFrozen`), which lets PQ-bound Sudo governance halt legacy elliptic-curve value transfers—raising [governance theater](/glossary/#governance-theater) concerns if retail users lag behind. On Solana, high-throughput traders praise `Agave` cluster resilience using `Falcon-512` and hash-based `Ax` votes alongside early Squads mainnet deployments, yet note that February 2027 asset and finality upgrades precede full `Quantumglow` consensus cutover by months.\n\n## What to Watch Next\n\n- Active address share migrating through Bittensor's `migrate_with_proof` and rotating `pallet-hashed-accounts`.\n- Whether `EcFrozen` root authority decentralizes away from Sudo before any emergency freeze test.\n- Solana's January–February `SIMD-0742` packet expansion (8 KB -> 12 KB) and broader March 31, 2027 ecosystem readiness checkpoint.\n- Formal public audits for late-2027 `Quantumglow` alongside [account abstraction](/glossary/#account-abstraction) PQ verification paths pioneered on Circle Arc.\n\n## Related on BLOCKING\n\n- [Full Report: Post-Quantum Panic vs. Lattice Math Reality](/reports/post-quantum-cryptography-reality-check/)\n- [Daily Roast: Post-Quantum Panic Meets Satoshi's Armor](/signals/post-quantum-panic-meets-satoshis-armor)",
+  "telemetry": {
+    "provider": "blocking-editorial",
+    "fetchedAt": "2026-12-21T15:30:00Z",
+    "seeded": true,
+    "sources": [
+      "Bittensor Mainnet Block 9,745,086–9,745,231 (Dec 17, 2026)",
+      "Bittensor pallet-pq-keys & EcFrozen Runtime Specs",
+      "Solana Anza Agave PQ Prototype (18,000–18,500 TPS)",
+      "Solana SIMD-0742 / SIMD-0759 / SIMD-0772 & Quantumglow Roadmap"
+    ]
+  },
+  "isPublic": true,
+  "authorUserId": "max-block",
+  "createdAt": "2026-12-21T15:30:00Z"
+}

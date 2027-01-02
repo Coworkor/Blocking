@@ -1,0 +1,35 @@
+{
+  "id": "roast_terawulf_525b_high_yield_notes",
+  "slug": "terawulf-525b-high-yield-notes-vs-miner-ai-delivery-backlog",
+  "title": "Borrowing $5.25B at 10.25% (~10.91% YTM) With a Parent Guarantee While Miner-to-AI Peers Sit at 18.8% Delivered",
+  "kicker": "DAILY ROAST · COMPUTE CREDIT",
+  "roastBody": "Bitcoin-miner-to-AI pitch decks love comparing hyperscaler hosting leases to low-risk utility bonds. On December 28, 2026, TeraWulf's SEC Form 8-K priced construction credit in the real world: subsidiary Raylan Finance LLC closed $5.25 billion of 5-year 10.250% Senior Secured Notes due 2031 at 97.500% of par—lifting the effective yield-to-maturity to ~10.91%—to build Anthropic's Hawesville, Kentucky AI campus. Even with Anthropic covering 1.6875% of the coupon, TeraWulf still absorbs $449.53 million a year in cash interest (>9.2% effective cost against just $252.0 million in Q3 annualized HPC lease revenue) and signs a parent completion guarantee for construction cost overruns despite calling the SPV notes non-guaranteed. Across eight listed miner-to-AI peers reporting critical IT megawatts as of December 21, only 1,213 MW of 6,441 MW leased (18.8%) is actually delivered, leaving 5,228 MW racing double-digit interest clocks.",
+  "verdictStamp": "INFRASTRUCTURE COPE",
+  "xHeatScore": 90,
+  "caption": "TeraWulf closed $5.25B of notes (~10.91% YTM at 97.5% OID) with a parent completion guarantee as peers sit at 18.8% MW delivered.",
+  "cartoonPrompt": {
+    "task_name": "terawulf-525b-1970s-developer-brochure-parody",
+    "intent_and_usage": "16:9 Glossy 1970s Real-Estate / Industrial Construction Developer Brochure Parody for X, Telegram, and blocking.net contrasting TeraWulf's $5.25B 10.250% Senior Secured Notes (with uncapped parent completion guarantee) against the 18.8% (1,213/6,441 MW) actual critical-IT delivery rate across listed Bitcoin-miner-to-AI peers. Goal: instant <1.5s visual contrast between glossy mega-campus financing and unfinished construction reality.",
+    "visual_concept": "Saturated 1970s Kodachrome industrial real-estate developer brochure photography with rich azure sky (#0284C7), warm golden-hour sunlight, and crisp vintage print contrast—strictly NO 3D claymation, NO VHS scanlines, NO Constructivist poster, NO marble bank lobby. Left-center foreground: a towering, gleaming glossy developer billboard planted in a muddy red-clay construction lot showing a futuristic sci-fi glass data-center skyline, crowned by a giant bold orange-and-white header banner reading verbatim \"$5.25B AT 10.25%\". Right-center midground: behind the billboard across a vast empty field of exposed concrete pilings and steel rebar sits one single tiny finished corrugated metal utility shed wearing a bright red-and-white inspection stamp sign reading verbatim \"18.8% DELIVERED\". Lower-left foreground: a massive heavy gray concrete anchor block chained directly to the billboard's steel leg, stenciled in crisp yellow-and-black industrial lettering reading verbatim \"PARENT GUARANTEE\".",
+    "core_elements": [
+      "Oversized glossy developer billboard (Element 1): left-center foreground towering wooden-framed real-estate billboard showing a gleaming futuristic AI campus rendering, topped by a high-contrast burnt-orange (#EA580C) and stark-white header strip reading verbatim \"$5.25B AT 10.25%\".",
+      "Tiny finished utility shed in empty rebar lot (Element 2): right foreground/midground solitary small finished steel generator shed standing alone amid vast muddy dirt and concrete foundation stubs, wearing a crisp red-and-white inspector signboard reading verbatim \"18.8% DELIVERED\".",
+      "Chained concrete anchor block (Element 3): lower-left foreground heavy poured-concrete foundation weight shackled to the billboard post with thick steel chain, stenciled in high-contrast hazard-yellow (#FACC15) and black block capitals reading verbatim \"PARENT GUARANTEE\"."
+    ],
+    "other_requirements": {
+      "style": "Saturated 1970s Kodachrome Industrial Real-Estate Brochure Photography with warm sunlit film colors, crisp blue sky, rich red-brown construction mud, glossy billboard paper glare, and sharp vintage print registration—strictly NO 3D clay render, NO dark UI, NO VHS scanlines, NO flat propaganda poster.",
+      "composition": "16:9 wide-angle foreground-heavy brochure shot (~82% foreground density) placing the towering $5.25B AT 10.25% billboard left-center, the chained PARENT GUARANTEE block lower-left, and the lone 18.8% DELIVERED shed clearly framed on the right for instant 350px mobile readability.",
+      "typography_and_lettering": "Bold vintage 1970s Helvetica-style white-on-orange display capitals for \"$5.25B AT 10.25%\", sharp crimson-on-white construction-sign capitals for \"18.8% DELIVERED\", and heavy black-on-yellow industrial stencil capitals for \"PARENT GUARANTEE\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, decimal points, dollar sign, and percent signs, keeping the billboard bottom and sky completely free of tiny developer fine print or stray gibberish: \"$5.25B AT 10.25%\", \"18.8% DELIVERED\", and \"PARENT GUARANTEE\"."
+    }
+  },
+  "mediaR2Key": "cartoons/terawulf-525b-high-yield-notes-vs-miner-ai-delivery-backlog.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.sec.gov/Archives/edgar/data/1083301/000162828026081321/wulf-20261228.htm",
+    "https://investors.terawulf.com/news-events/press-releases/detail/152/terawulf-inc-announces-pricing-of-5-25-billion-of-senior-secured-notes-to-finance-justified-data-campus",
+    "https://www.stocktitan.net/articles/bitcoin-miners-ai-data-centers-leased-vs-running-2026"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-28T19:15:00Z"
+}

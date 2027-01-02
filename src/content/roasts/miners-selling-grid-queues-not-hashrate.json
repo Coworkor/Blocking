@@ -1,0 +1,35 @@
+{
+  "id": "roast_miners_grid_queues",
+  "slug": "miners-selling-grid-queues-not-hashrate",
+  "title": "Miners Are Selling 5-Year Grid Queues, Not Hashrate—And 81% Isn't Plugged In",
+  "kicker": "DAILY ROAST · DEPIN INFRASTRUCTURE",
+  "roastBody": "Bitcoin miners spent the post-halving squeeze mastering one magic phrase: AI gigawatts. Across glossy investor decks, public hashers now advertise roughly 6.4 gigawatts and over 100 billion dollars in multi-year AI lease backlogs. On actual concrete, about 81 percent of that capacity sits unenergized, trapped behind transformer delays, four- to five-year utility queues, and ERCOT Batch Zero audits that just disqualified 11.2 gigawatts lacking site control, equipment orders, or financial backing. Four Pillars' H1 2026 revenue audit confirms only operators like TeraWulf and Core Scientific collect majority AI rent, while MARA, CleanSpark, and HIVE still pull over 90 percent from Bitcoin mining—and Bitdeer roughly 93 percent from self-mining and mining hosting—inside noisy sheds. Nothing captures late-2026 crypto capital markets like selling Wall Street a sovereign AI supercomputer that currently consists of a chain-link fence, utility hold music, and a confident PDF.",
+  "verdictStamp": "INFRASTRUCTURE COPE",
+  "xHeatScore": 90,
+  "caption": "With 81% of pitched \"AI gigawatts\" sitting unplugged in 5-year grid queues, noisy legacy Bitcoin sheds still pay the bills.",
+  "cartoonPrompt": {
+    "task_name": "miners-selling-grid-queues-retro-neon-comic",
+    "intent_and_usage": "16:9 scroll-stopping vibrant retro 1980s magazine ad / bold full-color graphic novel satire for X, Telegram, and blocking.net mocking listed Bitcoin miners selling Wall Street on $100B+ of 'sovereign AI gigawatts' while ~81% sits completely unenergized behind 4-5 year utility queues. Goal: hit users with garish Technicolor carnival contrast and an unmistakable punchline in under 1.5 seconds.",
+    "visual_concept": "Saturated 1980s Technicolor print-ad / bold underground color comic illustration with rich dramatic stage spotlighting—strictly NO sepia newsprint or black-and-white monochrome. Left-center foreground: a desperate bug-eyed Wall Street broker in a sweat-stained blue pinstripe suit hurls overflowing green dollar sacks across a brass stanchion toward a loud, grinning promoter wearing a bright canary-yellow hard hat and flashy burgundy suit behind a bright orange-and-chrome bakery ticket dispenser stamped \"AI POWER QUEUE\". While grabbing the cash sack, the sleazy promoter yanks open a rich crimson velvet theater curtain on the right—where a dazzling cold-cyan stage spotlight illuminates a cobwebbed skeleton in a ragged suit slumped on a folding chair waving a giant bright-red white deli ticket stamped \"#2\" directly beneath a colossal, dangling neon-orange unplugged three-prong industrial power plug. Floating brightly in clean upper-center spotlight space is a bold yellow-and-white comic balloon shouting verbatim: \"GOOD NEWS—YOU JUST MOVED UP A SPOT!\"",
+    "core_elements": [
+      "Left buyer (Actor 1): one wild-eyed, sweat-beaded Wall Street financier in a crisp navy pinstripe suit with his golden monocle flying mid-air, lunging over a shiny brass stanchion hugging a bursting burlap sack overflowing with bright green unmarked currency bills and shiny gold coins.",
+      "Center promoter, bright orange dispenser & speech balloon (Actor 2): a grotesque shark-grinning miner-baron in a garish burgundy suit and neon canary-yellow hard hat with a dead headlamp, leaning behind a velvet-draped counter holding a shiny bright tangerine-orange ticket dispenser with a white enamel nameplate reading verbatim \"AI POWER QUEUE\" while yanking open heavy scarlet velvet curtains; anchored cleanly in upper-center cream spotlight space pointing to his mouth is a crisp black-outlined bright light-cream speech balloon reading verbatim in bold comic caps: \"GOOD NEWS—YOU JUST MOVED UP A SPOT!\"",
+      "Right curtain reveal (Actor/Prop 3): bathed in a stark icy cyan-blue stage spotlight behind the scarlet curtain, a dusty cobweb-draped skeleton in a torn brown suit and bowler hat sits slumped holding up a giant bright red-and-white paper deli queue ticket emblazoned with huge bold ink numerals reading verbatim \"#2\", right under a thick heavy black-and-neon-orange industrial power cable dangling completely unplugged in mid-air wrapped in cobwebs."
+    ],
+    "other_requirements": {
+      "style": "Vibrant full-color 1980s glossy tech magazine illustration meets modern bold pop-art comic (vivid crimson curtains, electric canary-yellow hard hat, bright tangerine dispenser, stark icy blue spotlight contrast, clean inked contours and rich retro halftone shading—strictly NO monochrome black-and-white sepia).",
+      "composition": "16:9 close-to-medium theatrical framing (~80% action density), clean warm-cream spotlight pocket in the upper center for high-contrast speech balloon readability on mobile phones.",
+      "typography_and_lettering": "Crisp bold black uppercase comic lettering inside the cream speech balloon, clean bold black label lettering on the white enamel dispenser plaque, and unmistakable oversized red/black ticket font for \"#2\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling and zero hallucinated text or stray dollar symbols on bills: \"GOOD NEWS—YOU JUST MOVED UP A SPOT!\", \"AI POWER QUEUE\", and \"#2\"."
+    }
+  },
+  "mediaR2Key": "cartoons/miners-selling-grid-queues-not-hashrate.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.ercot.com",
+    "https://www.terawulf.com",
+    "https://usd.ai"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-21T15:50:00Z"
+}

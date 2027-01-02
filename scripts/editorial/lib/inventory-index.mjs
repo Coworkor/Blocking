@@ -3,8 +3,8 @@
  * graph helpers across BLOCKING's 5 editorial surfaces:
  *   - Reports (`src/content/reports/*.mdx`)       -> /reports/<slug>/
  *   - Learn Guides (`src/content/learn/*.mdx`)    -> /learn/<slug>/
- *   - Daily Roasts (`editorial-*.json`)           -> /signals/<slug>
- *   - Research Briefs (`editorial-*.json`)        -> /briefs/<slug>
+ *   - Daily Roasts (`src/content/roasts/*.json`)  -> /signals/<slug>
+ *   - Research Briefs (`src/content/briefs/*.json`) -> /briefs/<slug>
  *   - Glossary Terms (`glossary/terms.json`)      -> /glossary/#<id>
  *
  * Strictly pure: no console output, no process.exit. Accepts path overrides
@@ -12,19 +12,17 @@
  */
 
 import fs from 'node:fs';
-import path from 'node:path';
 import {
-  DATA_DIR,
+  BRIEFS_DIR,
   GLOSSARY_PATH,
   LEARN_DIR,
-  RELEASES_DIR,
   REPORTS_DIR,
+  ROASTS_DIR,
+  SITE_ORIGIN,
   TRACK_ORDER,
 } from './config.mjs';
-import { listMdxFiles, parseFrontmatter } from './fs-utils.mjs';
+import { listMdxFiles, loadAllBriefs, loadAllRoasts, parseFrontmatter } from './fs-utils.mjs';
 import { stripFencedCodeBlocks, stripInlineCode } from './markdown-checks.mjs';
-
-const SITE_ORIGIN = 'https://blocking.net';
 
 const STOP_WORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'for', 'with', 'from', 'into', 'onto',
@@ -42,28 +40,20 @@ const GENERIC_SITE_WORDS = new Set([
   'protocol', 'protocols', 'network', 'networks', 'model', 'models',
 ]);
 
-function resolveEditorialJsonInDir(dataDir, dateFlag) {
-  if (!dataDir || !fs.existsSync(dataDir)) return null;
-  if (typeof dateFlag === 'string' && dateFlag.trim()) {
-    const exact = path.join(dataDir, `editorial-${dateFlag.trim()}.json`);
-    if (!fs.existsSync(exact)) {
-      throw new Error(`Editorial release bundle not found: ${exact}`);
+function extractPromptStyle(cartoonPrompt) {
+  if (!cartoonPrompt) return '';
+  let obj = cartoonPrompt;
+  if (typeof obj === 'string') {
+    const trimmed = obj.trim();
+    if (!trimmed.startsWith('{')) return '';
+    try {
+      obj = JSON.parse(trimmed);
+    } catch {
+      return '';
     }
-    return exact;
   }
-  const candidates = fs
-    .readdirSync(dataDir)
-    .filter((f) => /^editorial-\d{4}-\d{2}-\d{2}\.json$/.test(f))
-    .sort()
-    .reverse();
-  return candidates.length ? path.join(dataDir, candidates[0]) : null;
-}
-
-function loadFactLedgerInDir(releasesDir, releaseDate) {
-  if (!releasesDir || !releaseDate) return null;
-  const ledgerPath = path.join(releasesDir, releaseDate, 'fact-ledger.json');
-  if (!fs.existsSync(ledgerPath)) return null;
-  return JSON.parse(fs.readFileSync(ledgerPath, 'utf8'));
+  const style = obj?.other_requirements?.style;
+  return typeof style === 'string' ? style.trim() : '';
 }
 
 function extractHeadings(markdownBody) {
@@ -169,9 +159,9 @@ export function formatEntryLinks(entry) {
 export function loadContentInventory(opts = {}) {
   const reportsDir = opts.reportsDir ?? REPORTS_DIR;
   const learnDir = opts.learnDir ?? LEARN_DIR;
+  const roastsDir = opts.roastsDir ?? ROASTS_DIR;
+  const briefsDir = opts.briefsDir ?? BRIEFS_DIR;
   const glossaryPath = opts.glossaryPath ?? GLOSSARY_PATH;
-  const dataDir = opts.dataDir ?? DATA_DIR;
-  const releasesDir = opts.releasesDir ?? RELEASES_DIR;
 
   const reports = listMdxFiles(reportsDir)
     .map((entry) => {
@@ -232,17 +222,7 @@ export function loadContentInventory(opts = {}) {
       return a.slug.localeCompare(b.slug);
     });
 
-  const editorialPath = resolveEditorialJsonInDir(dataDir, opts.date);
-  let editorial = { releaseDate: null, roastSignals: [], researchBriefs: [] };
-  if (editorialPath) {
-    editorial = JSON.parse(fs.readFileSync(editorialPath, 'utf8'));
-  }
-  const releaseDate =
-    editorial.releaseDate ||
-    (editorialPath ? path.basename(editorialPath).match(/editorial-(\d{4}-\d{2}-\d{2})\.json/)?.[1] : null) ||
-    null;
-
-  const roasts = (Array.isArray(editorial.roastSignals) ? editorial.roastSignals : [])
+  const roasts = loadAllRoasts(roastsDir)
     .map((r) => {
       const publishedAt = r.publishedAt ? String(r.publishedAt) : null;
       const itemPath = `/signals/${r.slug}`;
@@ -257,16 +237,16 @@ export function loadContentInventory(opts = {}) {
         caption: r.caption ? String(r.caption) : '',
         roastBody: r.roastBody ? String(r.roastBody) : '',
         mediaR2Key: r.mediaR2Key ? String(r.mediaR2Key) : null,
+        visualStyle: extractPromptStyle(r.cartoonPrompt),
         publishedAt,
         date: toIsoDate(publishedAt),
         termIds: [],
         path: itemPath,
         url: `${SITE_ORIGIN}${itemPath}`,
       };
-    })
-    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+    });
 
-  const briefs = (Array.isArray(editorial.researchBriefs) ? editorial.researchBriefs : [])
+  const briefs = loadAllBriefs(briefsDir)
     .map((b) => {
       const createdAt = b.createdAt ? String(b.createdAt) : null;
       const itemPath = `/briefs/${b.slug}`;
@@ -290,8 +270,7 @@ export function loadContentInventory(opts = {}) {
         path: itemPath,
         url: `${SITE_ORIGIN}${itemPath}`,
       };
-    })
-    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    });
 
   const rawGlossary =
     glossaryPath && fs.existsSync(glossaryPath)
@@ -335,18 +314,13 @@ export function loadContentInventory(opts = {}) {
     }
   }
 
-  const factLedger = loadFactLedgerInDir(releasesDir, releaseDate);
-  const recentVisualStyles = factLedger?.visualStyleSlots
-    ? Object.entries(factLedger.visualStyleSlots).map(([slug, style]) => ({
-        slug,
-        style: String(style),
-      }))
-    : [];
+  const recentVisualStyles = roasts
+    .filter((r) => r.visualStyle)
+    .slice(0, 8)
+    .map((r) => ({ slug: r.slug, style: r.visualStyle }));
 
   const allEntries = [...reports, ...learn, ...roasts, ...briefs, ...glossary];
   return {
-    releaseDate,
-    editorialPath,
     reports,
     learn,
     roasts,
@@ -403,20 +377,18 @@ export function computeCoverageSummary(inv) {
 
   const roastStamps = {};
   const recentRoastStamps = {};
-  for (const r of inv.roasts) {
+  for (let i = 0; i < inv.roasts.length; i++) {
+    const r = inv.roasts[i];
     incrementCount(roastStamps, r.verdictStamp);
-    if (inv.releaseDate && r.date === inv.releaseDate) {
-      incrementCount(recentRoastStamps, r.verdictStamp);
-    }
+    if (i < 8) incrementCount(recentRoastStamps, r.verdictStamp);
   }
 
   const briefVerdicts = {};
   const recentBriefVerdicts = {};
-  for (const b of inv.briefs) {
+  for (let i = 0; i < inv.briefs.length; i++) {
+    const b = inv.briefs[i];
     incrementCount(briefVerdicts, b.verdictBadge);
-    if (inv.releaseDate && b.date === inv.releaseDate) {
-      incrementCount(recentBriefVerdicts, b.verdictBadge);
-    }
+    if (i < 8) incrementCount(recentBriefVerdicts, b.verdictBadge);
   }
 
   const byCategory = {};

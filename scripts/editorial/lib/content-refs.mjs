@@ -3,10 +3,9 @@
  * and `--show` inspection across Reports, Learn, Roasts, Briefs, and Glossary.
  */
 
-import fs from 'node:fs';
 import { loadContentInventory } from './inventory-index.mjs';
-import { listMdxFiles, parseFrontmatter } from './fs-utils.mjs';
-import { LEARN_DIR, REPORTS_DIR } from './config.mjs';
+import { listMdxFiles, loadAllBriefs, loadAllRoasts, parseFrontmatter } from './fs-utils.mjs';
+import { BRIEFS_DIR, LEARN_DIR, REPORTS_DIR, ROASTS_DIR } from './config.mjs';
 import { stripFencedCodeBlocks } from './markdown-checks.mjs';
 
 function escapeRegExp(str) {
@@ -86,30 +85,30 @@ export function findInboundReferences(kind, slugOrId, opts = {}) {
     }
   }
 
-  if (inv.editorialPath && fs.existsSync(inv.editorialPath)) {
-    const rawBundle = JSON.parse(fs.readFileSync(inv.editorialPath, 'utf8'));
-    for (const r of rawBundle.roastSignals || []) {
-      if (kind === 'roast' && r.slug === target) continue;
-      const text = `${r.roastBody || ''}\n${r.caption || ''}\n${(r.sourceXUrls || []).join('\n')}`;
-      if (re.test(text)) {
-        articleRefs.push({
-          type: 'roast',
-          slug: r.slug,
-          title: String(r.title || r.slug),
-          path: `/signals/${r.slug}`,
-        });
-      }
+  const roastsDir = opts.roastsDir ?? ROASTS_DIR;
+  const briefsDir = opts.briefsDir ?? BRIEFS_DIR;
+
+  for (const r of loadAllRoasts(roastsDir)) {
+    if (kind === 'roast' && r.slug === target) continue;
+    const text = `${r.roastBody || ''}\n${r.caption || ''}\n${(r.sourceXUrls || []).join('\n')}`;
+    if (re.test(text)) {
+      articleRefs.push({
+        type: 'roast',
+        slug: r.slug,
+        title: String(r.title || r.slug),
+        path: `/signals/${r.slug}`,
+      });
     }
-    for (const b of rawBundle.researchBriefs || []) {
-      if (kind === 'brief' && b.slug === target) continue;
-      if (re.test(stripFencedCodeBlocks(b.summaryMd || ''))) {
-        articleRefs.push({
-          type: 'brief',
-          slug: b.slug,
-          title: String(b.query || b.slug),
-          path: `/briefs/${b.slug}`,
-        });
-      }
+  }
+  for (const b of loadAllBriefs(briefsDir)) {
+    if (kind === 'brief' && b.slug === target) continue;
+    if (re.test(stripFencedCodeBlocks(b.summaryMd || ''))) {
+      articleRefs.push({
+        type: 'brief',
+        slug: b.slug,
+        title: String(b.query || b.slug),
+        path: `/briefs/${b.slug}`,
+      });
     }
   }
 

@@ -1,0 +1,34 @@
+{
+  "id": "roast_ethbench_51612_hidden_tests",
+  "slug": "ethbench-51612-hidden-tests-vs-autonomous-protocol-engineers",
+  "title": "51,612 Hidden Tests Just Handed 'Autonomous AI Protocol Engineers' a 68.5% Reality Check",
+  "kicker": "DAILY ROAST · PROTOCOL BENCHMARKS",
+  "roastBody": "Crypto-AI slide decks spent all of 2026 promising autonomous AI agents ready to ship Layer-1 protocol upgrades without human babysitters—mostly by bragging about scores on historical EIPs already memorized in training data. On December 23, 2026, the Ethereum Foundation dropped EthBench across 17 frontier models, 5 production clients (Geth, Reth, Nethermind, Prysm, and Lighthouse), and 195 original unshipped BenchFork specifications guarded by 51,612 private verification checks. Even handed pre-wired fork scaffolds at zero hints, OpenAI's GPT 6.3 Astra topped out at 68.5 out of 100 (35 of 63 shared Large tasks) and Anthropic's Claude Fable 5.2 finished at 67.1 (leading hard tasks at 40 of 63). In consumer web apps, passing two-thirds of complex specs is a miracle; in multi-client consensus where one gas-accounting mismatch splits the chain, failing nearly one in three upgrades is a mainnet outage waiting to happen. Credit where it is due: EF actually shipped an anti-contamination harness and runs its own inference instead of clapping for memorized GitHub pull requests.",
+  "verdictStamp": "SHIPPING CODE",
+  "xHeatScore": 92,
+  "caption": "EF's EthBench tested 17 models on 195 unseen specs and 51,612 private checks: GPT 6.3 Astra hit 68.5/100 and Claude Fable 5.2 hit 67.1.",
+  "cartoonPrompt": {
+    "task_name": "ethbench-51612-hidden-tests-crash-test-blueprint",
+    "intent_and_usage": "16:9 1960s NASA Jet-Age Crash-Test Photography & Cobalt Technical Blueprint Collage for X, Telegram, and blocking.net contrasting hype about autonomous AI protocol engineers against the Ethereum Foundation's December 23, 2026 EthBench release (top score 68.5/100 across 195 custom specs and 51,612 hidden tests). Goal: deliver an instant <1.5s engineering laugh showing why private verification harnesses separate real protocol engineering from benchmark recall.",
+    "visual_concept": "Crisp 1960s NASA Jet-Age aerospace crash-test photography layered cleanly over a rich cobalt-blue engineering blueprint backdrop (#0B3B8C) with clean white drafting ticks—strictly NO 3D claymation, NO dark-mode IDE terminal, NO street-poster wheatpaste collage, NO Ben-Day comic dots. Left-center foreground: a gleaming brushed-aluminum retro crash-test humanoid robot in yellow-and-black calibration quadrants, dizzy from impact with a tiny puff of steam rising from its antenna, wearing a bold white-and-black chest plate reading verbatim \"68.5 / 100\". Center-right foreground: an immovable, massively riveted matte-steel engineering impact barrier painted in crisp industrial safety-orange (#FF5A1F) and charcoal steel bearing bold stenciled white industrial lettering reading verbatim \"51,612 HIDDEN TESTS\", completely unscratched where the robot's bumper bounced off. Upper-left foreground corner: a crisp metallic-silver test-engineer clipboard angled slightly into frame bearing a clean bold blue-and-white header plate reading verbatim \"ETHBENCH\".",
+    "core_elements": [
+      "Retro crash-test robot (Element 1): left-center foreground brushed-aluminum 1960s crash-test humanoid dummy with yellow-and-black calibration targets on its shoulders, slightly dazed after bouncing backward off the barrier, displaying a large razor-sharp chest plate reading verbatim \"68.5 / 100\".",
+      "Immovable riveted steel test wall (Element 2): center-right foreground heavy industrial crash-test barrier painted in bold safety-orange (#FF5A1F) and gunmetal steel with clean stenciled white block capitals reading verbatim \"51,612 HIDDEN TESTS\".",
+      "Aerospace test-bay clipboard badge (Element 3): upper-left foreground clean aluminum engineering clipboard corner featuring a crisp cobalt-blue and white badge reading verbatim \"ETHBENCH\" with clean blank checklist bars underneath (zero microscopic gibberish)."
+    ],
+    "other_requirements": {
+      "style": "1960s NASA Jet-Age Technical Blueprint & Crash-Test Studio Photography combining photorealistic metallic aluminum sheen, bold safety-orange (#FF5A1F) painted steel, crisp calibration-yellow (#FACC15) targets, and rich cobalt blueprint grid (#0B3B8C) with clean warm tungsten studio rim lighting (strictly NO clay figures, NO flat dark IDE UI, NO wheatpaste street posters, NO underground comic halftones).",
+      "composition": "16:9 tight horizontal medium shot (~82% foreground action density) framing the ETHBENCH clipboard top-left, the dazed 68.5 / 100 crash-test robot center-left, and the towering unscratched 51,612 HIDDEN TESTS steel wall on the right for instant 350px mobile readability.",
+      "typography_and_lettering": "Bold crisp black-on-white aerospace stencil numerals on the robot chest plate for \"68.5 / 100\", heavy white industrial stencil capitals on safety-orange steel for \"51,612 HIDDEN TESTS\", and sharp mid-century geometric white-on-cobalt sans-serif capitals for \"ETHBENCH\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, slash, comma, and capitalization, keeping all blueprint lines and clipboard rows completely free of tiny unreadable words or stray gibberish: \"68.5 / 100\", \"51,612 HIDDEN TESTS\", and \"ETHBENCH\"."
+    }
+  },
+  "mediaR2Key": "cartoons/ethbench-51612-hidden-tests-vs-autonomous-protocol-engineers.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://blog.ethereum.org/2026/12/23/ethbench",
+    "https://ethbench.ai/"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-25T19:30:00Z"
+}

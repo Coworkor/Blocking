@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+# 1. Block dirty commit SHA receipts inside RELEASES.md
+if git diff --cached --name-only --diff-filter=ACM | grep -qx 'RELEASES.md'; then
+  if git diff --cached -- RELEASES.md | grep -E '^\+.*- \*\*Git Commit:\*\* `[^`]+\+dirty`' >/dev/null 2>&1; then
+    echo "pre-commit ERROR: RELEASES.md contains a '+dirty' Git Commit SHA." >&2
+    echo "Commit content first, run 'pnpm run editorial:release -- --deploy', then commit RELEASES.md cleanly." >&2
+    exit 1
+  fi
+fi
+
+# 2. Block obvious accidental plaintext secrets in staged additions
+SECRET_MATCHES=$(git diff --cached -U0 --diff-filter=ACM -- . ':!.githooks/pre-commit' | grep -E '^\+[^+]' | grep -E '(RESEND_API_KEY=re_|OPENAI_API_KEY=sk-|CLOUDFLARE_API_TOKEN=[A-Za-z0-9_-]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)' || true)
+if [ -n "$SECRET_MATCHES" ]; then
+  echo "pre-commit ERROR: Possible plaintext secret detected in staged changes:" >&2
+  printf '%s\n' "$SECRET_MATCHES" | sed 's/^\+//' | cut -c1-80 >&2
+  exit 1
+fi
+
+# 3. Run fast offline editorial contract verification when content/data files change
+CONTENT_CHANGED=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(src/content/|src/data/)' || true)
+if [ -n "$CONTENT_CHANGED" ]; then
+  echo "pre-commit: Content/data changes detected; running fast offline editorial:verify..."
+  pnpm run editorial:verify
+fi

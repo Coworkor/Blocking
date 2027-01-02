@@ -3,10 +3,11 @@ import path from 'node:path';
 export const ROOT = path.resolve(import.meta.dirname, '../../..');
 export const REPORTS_DIR = path.join(ROOT, 'src/content/reports');
 export const LEARN_DIR = path.join(ROOT, 'src/content/learn');
+export const ROASTS_DIR = path.join(ROOT, 'src/content/roasts');
+export const BRIEFS_DIR = path.join(ROOT, 'src/content/briefs');
 export const GLOSSARY_PATH = path.join(ROOT, 'src/content/glossary/terms.json');
 export const CATALOG_PATH = path.join(ROOT, 'src/data/catalog.ts');
-export const RELEASES_DIR = path.join(ROOT, 'src/data/releases');
-export const DATA_DIR = path.join(ROOT, 'src/data');
+export const RELEASE_LEDGER_PATH = path.join(ROOT, 'RELEASES.md');
 export const CARTOONS_DIR = path.join(ROOT, 'public/images/cartoons');
 export const SCHEMA_SQL_PATH = path.join(ROOT, 'src/server/db/schema.sql');
 export const APP_CSS_PATH = path.join(ROOT, 'src/styles/app.css');
@@ -14,6 +15,8 @@ export const BUILT_ASSETS_DIR = path.join(ROOT, '.cloudflare/output/v1/workers/d
 
 export const D1_ID = 'fa55f3fc-7541-4b55-8ac2-181141886f28';
 export const R2_BUCKET = 'blocking-media';
+export const WORKER_NAME = 'blocking-net';
+export const SITE_ORIGIN = 'https://blocking.net';
 
 export const TRACK_ORDER = { beginner: 0, builder: 1, skeptic: 2 };
 

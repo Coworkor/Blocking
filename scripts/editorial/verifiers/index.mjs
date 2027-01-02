@@ -1,25 +1,23 @@
-import fs from 'node:fs';
 import path from 'node:path';
-import { LEARN_DIR, REPORTS_DIR } from '../lib/config.mjs';
-import { findLatestEditorialJson, listMdxFiles, loadFactLedger, loadGlossary } from '../lib/fs-utils.mjs';
+import { BRIEFS_DIR, LEARN_DIR, REPORTS_DIR, ROASTS_DIR, ROOT } from '../lib/config.mjs';
+import { listJsonFiles, listMdxFiles, loadAllBriefs, loadAllRoasts, loadGlossary } from '../lib/fs-utils.mjs';
 import { readExpectedCatalogData } from '../commands/catalog.mjs';
 import { verifyGlossary } from './glossary.mjs';
 import { verifyMdxContent } from './mdx-content.mjs';
 import { verifySiteShell } from './site-shell.mjs';
-import { verifyReleaseBundle } from './release-bundle.mjs';
+import { verifyEditorialCollections } from './editorial-content.mjs';
 import { verifyBuiltOutput } from './built-output.mjs';
 import { verifyApiMcp } from './api-mcp.mjs';
 
-export function cmdVerify(flags) {
+export function cmdVerify(flags = {}) {
   const { terms, byId } = loadGlossary();
   const reports = listMdxFiles(REPORTS_DIR);
   const learn = listMdxFiles(LEARN_DIR);
+  const roastFiles = listJsonFiles(ROASTS_DIR);
+  const briefFiles = listJsonFiles(BRIEFS_DIR);
+  const roasts = loadAllRoasts(ROASTS_DIR);
+  const briefs = loadAllBriefs(BRIEFS_DIR);
   const expectedCatalog = readExpectedCatalogData();
-
-  const editorialPath = findLatestEditorialJson(flags.date);
-  const editorial = editorialPath ? JSON.parse(fs.readFileSync(editorialPath, 'utf8')) : null;
-  const releaseDate = String(editorial?.releaseDate || (typeof flags.date === 'string' ? flags.date : ''));
-  const ledger = loadFactLedger(releaseDate);
 
   const ctx = {
     flags,
@@ -27,10 +25,12 @@ export function cmdVerify(flags) {
     byId,
     reports,
     learn,
+    roastFiles,
+    briefFiles,
+    roasts,
+    briefs,
+    imagesDir: path.join(ROOT, 'public/images'),
     expectedCatalog,
-    editorialPath,
-    editorial,
-    ledger,
     errors: [],
     warnings: [],
   };
@@ -38,7 +38,7 @@ export function cmdVerify(flags) {
   verifyGlossary(ctx);
   verifyMdxContent(ctx);
   verifySiteShell(ctx);
-  verifyReleaseBundle(ctx);
+  verifyEditorialCollections(ctx);
 
   if (flags.built) verifyBuiltOutput(ctx);
   if (flags.api) verifyApiMcp(ctx);
@@ -47,14 +47,8 @@ export function cmdVerify(flags) {
   console.log(`Glossary terms:  ${terms.length}`);
   console.log(`Reports:         ${reports.length}`);
   console.log(`Learn guides:    ${learn.length}`);
-  if (editorial) {
-    console.log(
-      `Release bundle:  ${path.basename(editorialPath)} (${editorial.roastSignals?.length || 0} roasts, ${editorial.researchBriefs?.length || 0} briefs)`
-    );
-  }
-  if (ledger) {
-    console.log(`Fact ledger:     ${path.basename(ledger.path)} (${ledger.data.canonicalFacts?.length || 0} facts)`);
-  }
+  console.log(`Daily roasts:    ${roasts.length}`);
+  console.log(`Research briefs: ${briefs.length}`);
   if (ctx.warnings.length) {
     console.log(`\nWarnings (${ctx.warnings.length}):`);
     for (const w of ctx.warnings) console.log(` - [WARN] ${w}`);

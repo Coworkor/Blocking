@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { DATA_DIR, GLOSSARY_PATH, RELEASES_DIR, ROOT } from './config.mjs';
+import { BRIEFS_DIR, GLOSSARY_PATH, ROASTS_DIR, ROOT } from './config.mjs';
 
 export function findExecutable(candidates) {
   for (const cand of candidates) {
@@ -81,26 +81,37 @@ export function writeGuarded(targetPath, content, force = false) {
   console.log(`Created ${path.relative(ROOT, targetPath)}`);
 }
 
-export function findLatestEditorialJson(dateFlag) {
-  if (typeof dateFlag === 'string') {
-    const exact = path.join(DATA_DIR, `editorial-${dateFlag}.json`);
-    if (!fs.existsSync(exact)) throw new Error(`Not found: ${exact}`);
-    return exact;
-  }
-  const candidates = fs
-    .readdirSync(DATA_DIR)
-    .filter((f) => /^editorial-\d{4}-\d{2}-\d{2}\.json$/.test(f))
+export function listJsonFiles(dir) {
+  if (!dir || !fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
     .sort()
-    .reverse();
-  return candidates.length ? path.join(DATA_DIR, candidates[0]) : null;
+    .map((file) => {
+      const fullPath = path.join(dir, file);
+      return {
+        slug: file.replace(/\.json$/, ''),
+        file,
+        fullPath,
+        data: JSON.parse(fs.readFileSync(fullPath, 'utf8')),
+      };
+    });
 }
 
-export function loadFactLedger(releaseDate) {
-  if (!releaseDate) return null;
-  const ledgerPath = path.join(RELEASES_DIR, releaseDate, 'fact-ledger.json');
-  if (!fs.existsSync(ledgerPath)) return null;
-  return {
-    path: ledgerPath,
-    data: JSON.parse(fs.readFileSync(ledgerPath, 'utf8')),
-  };
+export function loadAllRoasts(roastsDir = ROASTS_DIR) {
+  return listJsonFiles(roastsDir)
+    .map((entry) => entry.data)
+    .sort((a, b) => {
+      const d = String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
+      return d !== 0 ? d : String(a.slug || '').localeCompare(String(b.slug || ''));
+    });
+}
+
+export function loadAllBriefs(briefsDir = BRIEFS_DIR) {
+  return listJsonFiles(briefsDir)
+    .map((entry) => entry.data)
+    .sort((a, b) => {
+      const d = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      return d !== 0 ? d : String(a.slug || '').localeCompare(String(b.slug || ''));
+    });
 }

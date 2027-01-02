@@ -15,19 +15,21 @@ Read [Site Contracts](./references/site-contracts.md) whenever modifying frontma
 - `scripts/editorial-cli.mjs` / `scripts/sync-editorial.mjs` — thin backward-compatible entrypoints
 - `scripts/editorial/lib/` — `config.mjs`, `args.mjs`, `fs-utils.mjs`, `frontmatter.mjs`, `content-refs.mjs`, `inventory-index.mjs`, `markdown-checks.mjs`, `cf-exec.mjs` (retry-safe `cf`), `d1-migrate.mjs`, `release-notes.mjs`, `release-checks.mjs`
 - `scripts/editorial/stores/` — `mdx-store.mjs` (`report`/`learn`), `editorial-store.mjs` (`roast`/`brief`), `glossary-store.mjs` (`glossary`)
-- `scripts/editorial/commands/` — `preflight.mjs`, `inventory.mjs`, `content.mjs`, `scaffold.mjs`, `media.mjs`, `assemble.mjs`, `catalog.mjs`, `sync.mjs`, `release.mjs`
-- `scripts/editorial/verifiers/` — `glossary.mjs`, `mdx-content.mjs`, `release-bundle.mjs`, `site-shell.mjs`, `built-output.mjs`, `api-mcp.mjs`
+- `scripts/editorial/commands/` — `preflight.mjs`, `inventory.mjs`, `content.mjs`, `scaffold.mjs`, `media.mjs`, `catalog.mjs`, `sync.mjs`, `release.mjs`, `rollback.mjs`
+- `scripts/editorial/verifiers/` — `glossary.mjs`, `mdx-content.mjs`, `editorial-content.mjs`, `site-shell.mjs`, `built-output.mjs`, `api-mcp.mjs`
 
-## One-Command Release, Auto-Migration & Release Notes
+## One-Command Zero-Date Release, Auto-Migration, Rollback & Ledger
 
-Prefer the unified orchestrator for repeatable releases (keeps `d1-migrate.mjs` idempotent column migrations, contract checks, post-deploy D1/R2 parity checks, and `RELEASE-NOTES.md` in sync):
+Prefer the unified orchestrator for repeatable releases (zero `--date` flags — operates directly on the Single Source of Truth under `src/content/{reports,learn,roasts,briefs,glossary}`, enforces clean-tree deploys, captures rollback anchors, runs two-phase remote sync `additive upsert -> cf deploy -> post-deploy prune`, checks D1/R2 parity + live HTTP probes, and prepends entries to root `RELEASES.md`):
 
 ```bash
-pnpm run editorial:notes -- --date YYYY-MM-DD --write           # Generate RELEASE-NOTES.md + X/Telegram dispatch
-pnpm run editorial:release -- --date YYYY-MM-DD --dry-run       # Preview steps & diff (zero writes/deploys)
-pnpm run editorial:release -- --date YYYY-MM-DD --notes         # Full local rehearsal (test/check/tsc/sync/build/verify)
-pnpm run editorial:release -- --date YYYY-MM-DD --deploy        # Ship live (remote sync + cf deploy + live check + notes)
-pnpm run editorial:release -- --date YYYY-MM-DD --check-live --remote  # Read-only production D1/R2 parity smoke check
+pnpm run editorial:notes                                    # Preview Git-diff entry for next release/* tag
+pnpm run editorial:release -- --dry-run --deploy            # Preview two-phase deploy plan & clean-tree status
+pnpm run editorial:release                                  # Full local rehearsal (test/check/tsc/sync/build/verify)
+pnpm run editorial:release -- --deploy                      # Ship live (anchor -> additive sync -> deploy -> prune -> HTTP probes -> RELEASES.md)
+pnpm run editorial:release -- --check-live --remote         # Read-only D1/R2 parity + live HTTP smoke check
+pnpm run editorial:rollback                                 # Preview rollback from latest RELEASES.md entry (add --force to execute)
+pnpm run hooks:install                                      # Activate repo .githooks/ (pre-commit + pre-push)
 ```
 
 ## Content CRUD Reference (`editorial:content`)
@@ -38,9 +40,9 @@ Manage all 5 collections (`report`, `learn`, `roast`, `brief`, `glossary`) atomi
 pnpm run editorial:content -- report list --sort date --limit 5
 pnpm run editorial:content -- learn get <slug> --with-body
 pnpm run editorial:content -- brief create --input brief.json --convert-markers --dry-run
-pnpm run editorial:content -- roast update <slug> --caption "..." --sync-shards
+pnpm run editorial:content -- roast update <slug> --caption "..."
 pnpm run editorial:content -- learn delete <slug> --reindex --dry-run
-pnpm run editorial:content -- roast delete <slug> --with-media --sync-shards --dry-run
+pnpm run editorial:content -- roast delete <slug> --with-media --dry-run
 pnpm run editorial:content -- glossary create --id <id> --term "<Term>" --category "<Cat>" --plain-english "..." --cynics-translation "..." --related a,b --bidirectional --dry-run
 pnpm run editorial:content -- glossary delete <id> --clean-related --dry-run
 ```
@@ -57,11 +59,12 @@ Direct shortcuts also work: `node scripts/editorial-cli.mjs <report|learn|roast|
    - Wrap MDX-hazardous prose tokens outside code fences (e.g., `` `<5%` ``, `` `{expr}` ``; write inline math in code spans like `` `P = 2^31 - 2^27 + 1` `` rather than raw LaTeX `{...}` braces) so Astro's MDX compiler never mistakes them for JSX, while avoiding backticks around plain prose numbers/versions (`v3.1.0`, `$10B+`).
    - Recalibrate `readingTime` / `duration` after major SNR expansions to match `estimateReadingMinutes()` (`~210 wpm` + code-line allowance) within `<= 2 min`, and keep Report Bento metrics inside card bounds (`label <= 30`, `value <= 10`).
    - **Curriculum Chain Back-Patching**: Whenever packaging a new Learn guide at `stepOrder: N` (`N > 1`), inspect and update Step `N-1`'s `Next Step` block so learners have a forward link to Step `N`.
-2. **Sharded Release JSONs (`src/data/releases/<YYYY-MM-DD>/direction-*.json`)**:
-   - Stage `roastSignals`, `researchBriefs`, and `glossaryAdditions` in disjoint `direction-*.json` shards (note: `assemble.mjs` ignores `fact-ledger.json` automatically).
+2. **Per-Slug Roast & Brief JSONs (`src/content/{roasts,briefs}/<slug>.json`)**:
+   - Store each Roast and Brief as its own Single-Source-of-Truth JSON file (no date-batch folders, no `carryforward`, no `editorial:assemble`).
+   - Embed the canonical 5-field `cartoonPrompt` JSON object directly inside `src/content/roasts/<slug>.json`.
    - In Brief `summaryMd`, convert every `[[term-id|surface]]` -> `[surface](/glossary/#term-id)` (zero `<Term>` tags) and keep plain currency, dates, and corporate names free of monospace backticks.
    - Strip raw Markdown backticks/asterisks from plain-JSX fields (`roastBody`, `caption`, `keyRisks[]`, `telemetry.sources[]`).
-   - Keep every `roastSignals[].caption` `<= 140` chars, serialize `prompts/<slug>.json` 1-to-1 into `roastSignals[].cartoonPrompt`, and update `src/lib/roast-caption.ts` `ROAST_CAPTION_FALLBACKS` for all active slugs.
+   - Keep every roast `caption` `<= 140` chars and update `src/lib/roast-caption.ts` `ROAST_CAPTION_FALLBACKS` for all active slugs.
 
 ### 2. Whole-Site Shell Parity Gate (Mandatory on Multi-Section / Sitewide Upgrades)
 
@@ -70,11 +73,10 @@ Whenever content direction, visual style, or documented API behavior shifts acro
 - `src/styles/app.css`: Confirm prose elements used by new content (e.g., `.editorial-prose pre` for fenced code blocks) have explicit styling.
 - `src/server/api.ts`: If guides document live `blocking.net` endpoints (e.g., `/api/mcp` `2026-07-28`), verify backend implementation matches documented behavior.
 
-### 3. Perceptually Lossless Cartoon Compression (`Q88` MozJPEG), Shard Assembly & Catalog Sync
+### 3. Perceptually Lossless Cartoon Compression (`Q88` MozJPEG) & Catalog Sync
 
 ```bash
 pnpm run editorial:media /path/to/raw.jpg -- --slug <roast-slug>           # Default MozJPEG Q88 (~65–72% smaller; pass --lossless for jpegtran or --to-jpg for PNG->JPG)
-pnpm run editorial:assemble -- --date YYYY-MM-DD --merge-glossary
 pnpm run editorial:catalog -- --write
 ```
 
@@ -86,28 +88,31 @@ pnpm run editorial:catalog -- --write
 pnpm test
 pnpm run check
 pnpm exec tsc --noEmit
-pnpm run editorial:sync -- --file src/data/editorial-YYYY-MM-DD.json --prune
+pnpm run editorial:sync -- --prune
 pnpm run build
-pnpm run editorial:verify:all -- --date YYYY-MM-DD
+pnpm run editorial:verify:all
 ```
 
 What `editorial:verify:all` enforces automatically (length-neutral SNR policy):
 - Glossary schema + zero dangling `related` edges
 - MDX frontmatter, `readingTime`/`duration` drift, `<Term>` resolution, code-fence-aware `[[...]]` check, MDX prose-hazard precheck (`<5%`, `{...}`, unbalanced fences), plain-number backtick abuse warning, multi-language fenced code-block syntax precheck (`js`/`ts` via `esbuild`, `json`, POSIX `sh`/`bash`, `python3` AST, and `solidity` structure/`pragma`/`IACPHook` `IERC165` check), forbidden URL scan, and `fact-ledger.json` `bannedLegacyTokens` check
 - Site Shell parity (per-entry `catalog.ts` verification across `slug`/`title`/`category`/`readingTime`/`publishedAt`/`track`/`stepOrder`, `.editorial-prose pre` presence, zero banned UI placeholders/counts across `.astro`, `.ts`, and `.tsx`)
-- Release bundle integrity (duplicate `id` & `slug`, plain-JSX leak check including `*italic*` & markdown links, `caption <= 140` warning, `fact-ledger.json` `bannedLegacyTokens`, forbidden URLs on `caption`/`keyRisks`/`telemetry.sources`, 1-to-1 `prompts/<slug>.json` + `other_requirements` subkeys, local cartoon files)
+- Per-slug roast & brief JSON integrity (`src/content/{roasts,briefs}/<slug>.json`, duplicate `id` & `slug`, embedded 5-field `cartoonPrompt` + `other_requirements` subkeys, plain-JSX leak check including `*italic*` & markdown links, `caption <= 140` warning, `fact-ledger.json` `bannedLegacyTokens`, forbidden URLs on `caption`/`keyRisks`/`telemetry.sources`, local cartoon files)
 - Built HTML & `.md` / `llms-full.txt` existence, zero uncompiled `<Term`, exact `llms.txt` counts, built cartoon assets
 - 22-step Hono API & MCP batch (`REST` + `MCP 2025-03-26` + `MCP 2026-07-28` positive & strict `-32020 HeaderMismatch` negative checks) + 3 deep response-body assertions
 
 Per project `AGENTS.md`, verify API/Hono routes exclusively via `pnpm exec hono ...`, never with `curl` or a browser.
 
-### 5. Clean-SHA Git Commits & Remote Production Rollout (Auth-Gated + Sandbox-Aware)
+### 5. Clean-Tree Release, Separate `RELEASES.md` Commit, Tag & Rollback Workflow
 
-1. **Commit Cleanly Before Final `RELEASE-NOTES.md`**: Split unrelated platform/code changes from editorial release artifacts into clean atomic Conventional Commits *before* running `pnpm run editorial:notes -- --date YYYY-MM-DD --write`, so `RELEASE-NOTES.md` records an immutable commit SHA rather than `<sha>+dirty`.
-2. **Remote Deploy (When Network & `cf` Auth Are Available)**: Check auth first (`pnpm exec cf auth whoami`). Never claim production deployment unless confirmed by tool output:
+1. **Commit Content First (Never Deploy Dirty, Never `--amend` Published Receipts)**: `editorial:release --deploy` refuses uncommitted changes by default (pass `--allow-dirty` only for emergencies). Commit changes first, run `--deploy` (which diffs from the latest `release/*` tag and prepends the clean SHA + rollback anchors into `RELEASES.md`), and then commit `RELEASES.md` as a **separate follow-up commit** with an annotated tag:
 
 ```bash
-pnpm run editorial:release -- --date YYYY-MM-DD --merge-glossary --deploy
+git add ... && git commit -m "content: ..."
+pnpm run editorial:release -- --deploy
+git add RELEASES.md && git commit -m "docs(release): record release/<tag>" && git tag -a release/<tag> -m "BLOCKING release/<tag>" && git push && git push --tags
 ```
 
-3. **Restricted Agent Sandbox Fallback (`EPERM 127.0.0.1` / `POLICY_DECISION_DENY`)**: Local Miniflare (`cf d1/r2 --local`) binds `127.0.0.1` and `--deploy` / `git push` require outbound network. If the host agent sandbox blocks loopback sockets or network-enabled shell commands, do **not** retry non-retryable policy blocks: run all offline gates (`pnpm test`, `pnpm run check`, `pnpm exec tsc --noEmit`, `pnpm run build`, `pnpm run editorial:verify:all`), create clean local Git commits, and provide one copy-pasteable `editorial:release --deploy` + `git commit --amend` (for Worker Version ID) + `git push` command for the user's terminal.
+2. **CI & Git Hooks**: `.github/workflows/ci.yml` runs `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm run check`, `tsc --noEmit`, `pnpm run build`, and `editorial:verify:all` on pushes/PRs to `main`. Run `pnpm run hooks:install` locally to enable `.githooks/pre-commit` (blocks `+dirty` SHAs in `RELEASES.md`, obvious secrets, runs fast offline `editorial:verify` on content/data edits) and `.githooks/pre-push` (`test + check + tsc`).
+3. **Rollback**: Preview latest rollback with `pnpm run editorial:rollback` (zero arguments; execute Worker rollback with `--force`; opt into D1 Time Travel restore with `--restore-d1 --force`).
+4. **Restricted Agent Sandbox Fallback (`EPERM 127.0.0.1` / `POLICY_DECISION_DENY`)**: If the host sandbox blocks loopback sockets or outbound network, run all offline gates (`pnpm test`, `pnpm run check`, `pnpm exec tsc --noEmit`, `pnpm run build`, `pnpm run editorial:verify:all`), commit locally, and hand the user the exact `--deploy` + follow-up `docs(release)` commit/tag command.

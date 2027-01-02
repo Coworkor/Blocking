@@ -33,7 +33,6 @@ Filters & Output:
   --order <asc|desc>                  Sort direction
   --offset <n>                        Skip first n rows
   --limit <n>                         Max rows returned
-  --date <YYYY-MM-DD>                 Inspect a specific editorial-YYYY-MM-DD.json release
   --json                              Emit machine-readable JSON for any mode
   --help, -h                          Show this help text
 
@@ -56,7 +55,7 @@ function formatMapCounts(obj) {
 
 function printSummary(summary) {
   const { counts, learnTracks, reportCategories, verdictDistribution, glossaryCoverage, recentVisualStyles } = summary;
-  console.log(`=== BLOCKING Content Inventory (Release: ${summary.releaseDate || 'none'}) ===`);
+  console.log(`=== BLOCKING Content Inventory (Single Source of Truth) ===`);
   console.log(
     `Totals: ${counts.reports} Reports | ${counts.learn} Learn Guides | ${counts.roasts} Roasts | ${counts.briefs} Briefs | ${counts.glossary} Glossary Terms (${counts.total} total)`
   );
@@ -78,9 +77,9 @@ function printSummary(summary) {
   }
 
   console.log('\n--- Verdict / Stance Balance ---');
-  console.log(`  Latest Roast Stamps (${summary.releaseDate || '—'}): ${formatMapCounts(verdictDistribution.recentRoastStamps)}`);
+  console.log(`  Latest Roast Stamps (Last 8): ${formatMapCounts(verdictDistribution.recentRoastStamps)}`);
   console.log(`  All Roast Stamps: ${formatMapCounts(verdictDistribution.roastStamps)}`);
-  console.log(`  Latest Brief Verdicts (${summary.releaseDate || '—'}): ${formatMapCounts(verdictDistribution.recentBriefVerdicts)}`);
+  console.log(`  Latest Brief Verdicts (Last 8): ${formatMapCounts(verdictDistribution.recentBriefVerdicts)}`);
   console.log(`  All Brief Verdicts: ${formatMapCounts(verdictDistribution.briefVerdicts)}`);
 
   if (recentVisualStyles.length > 0) {
@@ -264,9 +263,7 @@ export function cmdInventory(positionals = [], flags = {}) {
   }
 
   const asJson = Boolean(flags.json);
-  const inv = loadContentInventory({
-    date: typeof flags.date === 'string' ? flags.date : undefined,
-  });
+  const inv = loadContentInventory();
 
   const filterOpts = {
     type: typeof flags.type === 'string' ? flags.type : undefined,

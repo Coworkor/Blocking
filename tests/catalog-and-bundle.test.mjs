@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { checkCatalogParity } from '../scripts/editorial/commands/catalog.mjs';
 import { cmdSync } from '../scripts/editorial/commands/sync.mjs';
-import { verifyReleaseBundle } from '../scripts/editorial/verifiers/release-bundle.mjs';
+import { verifyEditorialCollections } from '../scripts/editorial/verifiers/editorial-content.mjs';
 
 describe('catalog parity', () => {
   it('detects swapped per-entry dates, tracks, and stepOrders', () => {
@@ -34,17 +34,17 @@ export const LEARN_CATALOG = [
   });
 });
 
-describe('release-bundle verifier', () => {
-  it('enforces bannedLegacyTokens, duplicate slugs, missing prompts, and caption hygiene', () => {
+describe('editorial-content verifier (per-slug JSON)', () => {
+  it('enforces filename/slug match, duplicate slugs, cartoonPrompt schema, caption hygiene, and forbidden URLs', () => {
     const errors = [];
-    verifyReleaseBundle({
-      editorialPath: 'src/data/editorial-2099-01-01.json',
-      editorial: {
-        releaseDate: '2026-12-22',
-        roastSignals: [
-          {
+    verifyEditorialCollections({
+      roastFiles: [
+        {
+          slug: 'wrong-filename',
+          file: 'wrong-filename.json',
+          data: {
             id: 'r1',
-            slug: 'missing-prompt-slug',
+            slug: 'actual-slug',
             title: 'T',
             kicker: 'K',
             roastBody: 'Plain text body.',
@@ -52,11 +52,16 @@ describe('release-bundle verifier', () => {
             xHeatScore: 50,
             caption: 'Bad *italic* file:///x',
             mediaR2Key: 'cartoons/missing.jpg',
+            cartoonPrompt: { task_name: 'only-one-key' },
             sourceXUrls: [],
           },
-          {
+        },
+        {
+          slug: 'actual-slug',
+          file: 'actual-slug.json',
+          data: {
             id: 'r2',
-            slug: 'missing-prompt-slug',
+            slug: 'actual-slug',
             title: 'T2',
             kicker: 'K',
             roastBody: 'Plain text body.',
@@ -64,11 +69,27 @@ describe('release-bundle verifier', () => {
             xHeatScore: 50,
             caption: 'Clean caption.',
             mediaR2Key: 'cartoons/missing.jpg',
+            cartoonPrompt: {
+              task_name: 't',
+              intent_and_usage: 'u',
+              visual_concept: 'v',
+              core_elements: ['e'],
+              other_requirements: {
+                style: 's',
+                composition: 'c',
+                typography_and_lettering: 'l',
+                text_accuracy: 'a',
+              },
+            },
             sourceXUrls: [],
           },
-        ],
-        researchBriefs: [
-          {
+        },
+      ],
+      briefFiles: [
+        {
+          slug: 'bs',
+          file: 'bs.json',
+          data: {
             id: 'b1',
             slug: 'bs',
             query: 'q',
@@ -76,39 +97,37 @@ describe('release-bundle verifier', () => {
             verdictBadge: 'SHIPPING',
             xSentimentScore: 50,
             keyRisks: ['Clean risk.'],
-            telemetry: { sources: ['arXiv:2606.26028'] },
+            telemetry: { sources: ['Verified source'] },
             summaryMd: 'Ok',
           },
-        ],
-      },
+        },
+      ],
       byId: new Map(),
-      ledger: { data: { bannedLegacyTokens: ['arXiv:2606.26028'] } },
+      imagesDir: os.tmpdir(),
       errors,
       warnings: [],
     });
+    assert.ok(errors.some((e) => e.includes('basename does not match slug')));
     assert.ok(errors.some((e) => e.includes('Duplicate roast slug')));
-    assert.ok(errors.some((e) => e.includes('Missing cartoon prompt file')));
+    assert.ok(errors.some((e) => e.includes('cartoonPrompt missing or empty required field')));
     assert.ok(errors.some((e) => e.includes('caption renders as plain JSX')));
     assert.ok(errors.some((e) => e.includes('file://')));
-    assert.ok(errors.some((e) => e.includes('banned legacy token')));
   });
 });
 
-describe('sync safety guards', () => {
-  it('skips SQL disk writes on --dry-run and refuses empty-bundle --prune before writing SQL', () => {
-    const tmpJson = path.join(os.tmpdir(), `blocking-empty-${Date.now()}.json`);
-    const seedPath = path.join(process.cwd(), 'scripts/seed-2099-12-30.sql');
-    fs.writeFileSync(tmpJson, JSON.stringify({ releaseDate: '2099-12-30', roastSignals: [], researchBriefs: [] }));
+describe('sync safety guards (zero-seed-SQL)', () => {
+  it('supports --dry-run and refuses empty-collection --prune', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'blocking-empty-sync-'));
+    const roastsDir = path.join(tmp, 'roasts');
+    const briefsDir = path.join(tmp, 'briefs');
+    fs.mkdirSync(roastsDir, { recursive: true });
+    fs.mkdirSync(briefsDir, { recursive: true });
     try {
-      cmdSync({ file: tmpJson, 'dry-run': true });
-      assert.equal(fs.existsSync(seedPath), false);
-      assert.throws(() => cmdSync({ file: tmpJson, 'skip-d1': true, prune: true }), /Refusing --prune media sync/);
-      assert.equal(fs.existsSync(seedPath), false);
-      assert.throws(() => cmdSync({ file: tmpJson, 'skip-media': true, prune: true }), /Refusing to prune all roast_signals/);
-      assert.equal(fs.existsSync(seedPath), false);
+      cmdSync({ roastsDir, briefsDir, 'dry-run': true });
+      assert.throws(() => cmdSync({ roastsDir, briefsDir, 'skip-d1': true, prune: true }), /Refusing --prune media sync/);
+      assert.throws(() => cmdSync({ roastsDir, briefsDir, 'skip-media': true, prune: true }), /Refusing to prune all roast_signals/);
     } finally {
-      fs.rmSync(tmpJson, { force: true });
-      fs.rmSync(seedPath, { force: true });
+      fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 });

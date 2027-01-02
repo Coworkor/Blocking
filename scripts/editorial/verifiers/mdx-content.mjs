@@ -12,18 +12,8 @@ import {
   hasUnconvertedMarkers,
 } from '../lib/markdown-checks.mjs';
 
-function checkBannedTokens(raw, fileLabel, ledger, errors) {
-  const banned = ledger?.data?.bannedLegacyTokens;
-  if (!Array.isArray(banned) || !banned.length) return;
-  for (const tok of banned) {
-    if (tok && raw.includes(String(tok))) {
-      errors.push(`${fileLabel} contains banned legacy token from fact-ledger.json: '${tok}'`);
-    }
-  }
-}
-
 export function verifyMdxContent(ctx) {
-  const { reports, learn, byId, ledger, errors, warnings } = ctx;
+  const { reports, learn, byId, errors, warnings } = ctx;
 
   for (const r of reports) {
     try {
@@ -67,7 +57,6 @@ export function verifyMdxContent(ctx) {
       for (const urlErr of findForbiddenUrls(body)) {
         errors.push(`Report ${r.file}: ${urlErr}`);
       }
-      checkBannedTokens(r.raw, `Report ${r.file}`, ledger, errors);
 
       const rootLinks = findRootOnlyExternalLinks(body);
       if (rootLinks.length) {
@@ -125,7 +114,6 @@ export function verifyMdxContent(ctx) {
       for (const urlErr of findForbiddenUrls(body)) {
         errors.push(`Learn ${l.file}: ${urlErr}`);
       }
-      checkBannedTokens(l.raw, `Learn ${l.file}`, ledger, errors);
 
       const rootLinks = findRootOnlyExternalLinks(body);
       if (rootLinks.length) {

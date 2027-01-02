@@ -1,0 +1,35 @@
+{
+  "id": "roast_doe_61_grid_emergencies_fuel_cells",
+  "slug": "doe-61-grid-emergencies-fuel-cell-neoclouds-and-gpu-credit-spreads",
+  "title": "61 Federal Grid Emergencies Later, Neoclouds Are Prepaying $212/kW Unplugged Shells and Bringing Their Own Fuel Cells",
+  "kicker": "DAILY ROAST · COMPUTE & POWER",
+  "roastBody": "Nothing summarizes 2027 AI compute economics better than paying luxury rent for an unplugged warehouse and bringing your own power plant. Through December 30, 2026, the U.S. Department of Energy issued 61 numbered Section 202(c) grid emergency orders across U.S. states and territories—including mainland orders repeatedly authorizing grid operators to fire up data-center backup generators while keeping retiring coal plants on 90-day life support—just as the D.C. Circuit refused to revisit its Michigan v. DOE vacatur. Rather than rot in a five-year utility queue, Duos Technologies and Axe Compute's December 29 SEC Form 8-K revealed how sub-scale neoclouds actually get 10 MW online by June 2027: replace July's $111 million deal with a $127 million contract ($211.67/kW/month 5-year blended non-power cost after 3% annual rent escalators, starting at $201.67/kW/month in Year 1), wire $65 million upfront cash so the landlord issues zero debt, and haul in your own natural-gas solid-oxide fuel cells—while CoreWeave's 325 bps GPU credit gap proves lenders underwrite tenant balance sheets, not bare silicon.",
+  "verdictStamp": "SHIPPING CODE",
+  "xHeatScore": 88,
+  "caption": "After 61 DOE grid emergency orders in 2026, Axe Compute prepaid $65M ($211.67/kW/mo ex-power) and brought on-site fuel cells for 10 MW.",
+  "cartoonPrompt": {
+    "task_name": "doe-61-grid-emergencies-byo-fuel-cell-night-flash-photo",
+    "intent_and_usage": "16:9 Candid Nighttime 35mm Direct-Flash Industrial Street Photography for X, Telegram, and blocking.net contrasting 61 U.S. DOE grid emergency orders and 5-year utility queues against neoclouds prepaying $212/kW/mo shells and bringing their own natural-gas solid-oxide fuel cells. Goal: instant <1.5s anti-PR night-flash contrast.",
+    "visual_concept": "Candid nighttime 35mm direct-flash industrial documentary photograph outside a gravel AI data-center yard—strictly NO 3D claymation, NO comic dots, NO dark-mode UI screen, NO flat poster, and NO polished corporate PR lobby. Left foreground: a dark, leaning wooden electric-utility pole showering tiny orange sparks beside a chain-link fence hung with a large reflective red-and-white metal federal warning sign reading verbatim \"61 GRID EMERGENCIES\"; mounted prominently on a dead gray utility meter box chained shut with a heavy brass padlock right beside the pole is an OVERSIZED high-contrast bright hazard-yellow steel plate stamped in huge bold black stencil capitals reading verbatim \"5-YR QUEUE\". Wide, unmistakably empty gap of wet dark gravel separates the dead left-side utility pole from the right side—strictly ZERO power cables, cords, or wires crossing the ground between the right-side equipment and the left-side pole or fence. Right foreground: a gleaming modular matte-white AI compute container hums brightly at full power, connected by thick short black cables strictly ONLY to an adjacent compact glowing cyan-blue industrial generator unit sitting on the right side, emblazoned on its large front panel in bold dark-navy stencil capitals reading verbatim \"BYO FUEL CELL\".",
+    "core_elements": [
+      "Sparking utility pole & emergency sign (Element 1): left foreground dead wooden grid pole with a large high-contrast reflective red-and-white highway-grade sign reading verbatim \"61 GRID EMERGENCIES\".",
+      "Padlocked dead utility meter with oversized yellow sign (Element 2): lower-left industrial gray utility disconnect box chained shut with a heavy brass padlock wearing an OVERSIZED bright hazard-yellow (#FACC15) rectangular metal plaque with huge bold black stencil capitals reading verbatim \"5-YR QUEUE\"—sized large and bright to match the readability of the other two signs at 350px mobile width.",
+      "Isolated behind-the-meter fuel-cell skid (Element 3): right foreground crisp white-and-cyan on-site solid-oxide fuel-cell unit connected by short cables strictly ONLY into the glowing white AI compute container beside it (with a completely clear, cable-free gap of empty wet gravel separating it from the left-side utility pole and fence), stamped across its broad front housing in huge dark-navy capitals reading verbatim \"BYO FUEL CELL\"."
+    ],
+    "other_requirements": {
+      "style": "Candid Nighttime 35mm Direct-Flash Industrial Street Photography with punchy on-camera flash falloff, wet gravel reflections, glowing cyan turbine LEDs vs. dead sparking utility hardware—strictly NO illustration, NO claymation, NO corporate architectural glamour.",
+      "composition": "16:9 split-contrast medium shot (~82% foreground fill) separated down the middle by an unobstructed empty strip of wet gravel with ZERO cables crossing left-to-right: dead sparking 61 GRID EMERGENCIES pole and oversized yellow 5-YR QUEUE plaque on the left vs. the self-contained white AI container wired solely to the cyan BYO FUEL CELL skid on the right, sizing all three signs equally prominent for 350px mobile feeds.",
+      "typography_and_lettering": "Crisp reflective DOT-style highway sign capitals (red-on-white) for \"61 GRID EMERGENCIES\", oversized bold black-on-hazard-yellow (#FACC15) industrial stencil capitals for \"5-YR QUEUE\", and heavy dark-navy-on-cyan-panel equipment chassis lettering for \"BYO FUEL CELL\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, hyphen, and capitalization, keeping all containers and fences free of extra serial numbers or stray gibberish: \"61 GRID EMERGENCIES\", \"5-YR QUEUE\", and \"BYO FUEL CELL\"."
+    }
+  },
+  "mediaR2Key": "cartoons/doe-61-grid-emergencies-fuel-cell-neoclouds-and-gpu-credit-spreads.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.energy.gov/ceser/2026-doe-202c-orders",
+    "https://www.sec.gov/Archives/edgar/data/1396536/000107997326001664/duot_8k.htm",
+    "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000496/crwv-20261211.htm"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-01T16:00:00Z"
+}

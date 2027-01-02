@@ -1,10 +1,9 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { RELEASES_DIR } from '../lib/config.mjs';
-import { findExecutable } from '../lib/fs-utils.mjs';
+import { BRIEFS_DIR, LEARN_DIR, REPORTS_DIR, ROASTS_DIR } from '../lib/config.mjs';
+import { findExecutable, listJsonFiles, listMdxFiles, loadGlossary } from '../lib/fs-utils.mjs';
 import { checkCfAuth } from '../lib/cf-exec.mjs';
 
-export function cmdPreflight(flags) {
+export function cmdPreflight() {
   const issues = [];
   const nodeMajor = Number(process.versions.node.split('.')[0]);
   const cjpeg = findExecutable(['/opt/homebrew/opt/mozjpeg/bin/cjpeg', 'cjpeg']);
@@ -13,7 +12,7 @@ export function cmdPreflight(flags) {
   const pngquant = findExecutable(['pngquant']);
   const sips = findExecutable(['sips']);
 
-  console.log('=== BLOCKING Editorial Preflight ===');
+  console.log('=== BLOCKING Preflight ===');
   console.log(`Node:     v${process.versions.node} ${nodeMajor >= 20 ? '(OK)' : '(WARN: <20)'}`);
   console.log(`cjpeg:    ${cjpeg || 'MISSING (brew install mozjpeg)'}`);
   console.log(`jpegtran: ${jpegtran || 'MISSING (brew install mozjpeg)'}`);
@@ -34,17 +33,12 @@ export function cmdPreflight(flags) {
     }`
   );
 
-  const date = typeof flags.date === 'string' ? flags.date : null;
-  if (date) {
-    const releaseDir = path.join(RELEASES_DIR, date);
-    console.log(`Release:  ${releaseDir} (${fs.existsSync(releaseDir) ? 'exists' : 'not scaffolded yet'})`);
-    if (fs.existsSync(releaseDir)) {
-      const shards = fs.readdirSync(releaseDir).filter((f) => f.endsWith('.json') && f !== 'fact-ledger.json');
-      const hasLedger = fs.existsSync(path.join(releaseDir, 'fact-ledger.json'));
-      console.log(`Ledger:   ${hasLedger ? 'fact-ledger.json present' : 'not created yet (optional: scaffold --kind fact-ledger)'}`);
-      console.log(`Shards:   ${shards.length ? shards.join(', ') : 'none'}`);
-    }
-  }
+  const reports = listMdxFiles(REPORTS_DIR).length;
+  const learn = listMdxFiles(LEARN_DIR).length;
+  const roasts = listJsonFiles(ROASTS_DIR).length;
+  const briefs = listJsonFiles(BRIEFS_DIR).length;
+  const glossary = fs.existsSync('src/content/glossary/terms.json') ? loadGlossary().terms.length : 0;
+  console.log(`Content:  ${reports} reports | ${learn} learn | ${roasts} roasts | ${briefs} briefs | ${glossary} glossary terms`);
 
   if (issues.length) {
     console.error('\nPreflight issues:');

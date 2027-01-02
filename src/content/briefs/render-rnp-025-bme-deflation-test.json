@@ -1,0 +1,27 @@
+{
+  "id": "brief_render_rnp025_bme",
+  "slug": "render-rnp-025-bme-deflation-test",
+  "query": "Render Network RNP-025 Year-4 emission cut and Burn-Mint Equilibrium deflation test",
+  "topicTag": "DEPIN TOKENOMICS",
+  "verdictBadge": "MIXED EXECUTION",
+  "xSentimentScore": 56,
+  "keyRisks": [
+    "Year-4 scheduled issuance of 4.56M RENDER (~380k/month) still outpaces tracked 2026 burn run-rates (~1.69M YTD including grant-funded burns / ~105k mid-2026 monthly snapshots), keeping net supply inflationary without major demand growth.",
+    "Governance allocates 74% of Year-4 emissions (40% Foundation operations/R&D plus 34% growth and grants) away from direct GPU node operators (26%), alongside up to 0.9M RENDER in VR gallery treasury reserves.",
+    "Centralized neoclouds and fiat-billed inference platforms continue competing aggressively on SLA reliability and procurement simplicity without token-conversion overhead."
+  ],
+  "summaryMd": "## Executive Verdict\n\nRender Network's RNP-025 governance pass (approved December 8, 2026; active December 20, 2026 through December 19, 2027) cuts Year-4 scheduled issuance by roughly 22.7%, stepping annual minting down from 5.90 million to 4.56 million RENDER (~380,000 tokens/month). While supply tightening improves dilution discipline on paper, [Burn-Mint Equilibrium](/glossary/#burn-mint-equilibrium) flips net deflationary only when unsubsidized customer spend exceeds issuance. Today, RNP-025 delivers welcome supply restraint without yet proving commercial job burn velocity can outrun the programmatic token printer across enterprise rendering and AI compute workloads.\n\n## Architecture & Unit Economics\n\nUnder Render's BME mechanics, rendering and AI compute clients settle USD-denominated workloads that permanently burn equivalent RENDER on-chain (95% tied to job burns alongside a 5% OTOY protocol service fee), while scheduled [token emissions](/glossary/#token-emissions) fund operators and ecosystem expansion. RNP-025 allocates the 4.56 million Year-4 budget across three tracks:\n\n- **Node Rewards (~26% / 1.19M RENDER):** Payouts across rendering, Dispersed AI compute, and Salad subnets, paired with a 20% reward boost for node availability and job payouts.\n- **Growth & Grants (~34% / 1.54M RENDER):** Ecosystem growth, artist incentives, AI compute grants, and conferences including RenderCon.\n- **Foundation & VR Reserves (~40% / 1.83M RENDER):** Foundation R&D and operations, plus up to 0.9M RENDER in treasury reserves authorized for an immersive VR gallery track.\n\nEvaluated via the [DePIN Revenue-to-Emission Ratio](/glossary/#depin-utilization)—distinct from physical rack [cluster utilization](/glossary/#cluster-utilization)—tracked 2026 burns (~1.69M YTD inclusive of grant-funded burns, with mid-2026 snapshots near ~105k monthly against ~492k Year-3 monthly emissions) cover roughly one-fifth or less of prior issuance. Stepping mints down to ~380k/month narrows that spread yet still routes 74% (3.37M tokens) to Foundation operations and grants rather than nodes.\n\n## Community Posture vs. Reality\n\nCrypto X greeted RNP-025's decisive vote (~1.8M Yes vs. 679 No) with clear optimism, framing the 22.7% cut alongside Salad subnet node growth as an imminent deflation catalyst. Our 56/100 Conviction Estimate tempers that enthusiasm: although Render avoids acute [FDV overhang](/glossary/#fdv-overhang) thanks to >86% circulating float (~$580M-$600M market cap versus ~$685M-$695M max-supply FDV at ~$1.06-$1.08 on December 21), \"deflation by diet\" is not enterprise product-market fit. Cutting issuance from 5.90M to 4.56M still mints 3.37M tokens annually for non-node budgets before discretionary VR gallery outlays, while centralized neoclouds compete aggressively on fiat billing.\n\n## What to Watch Next\n\n- **Year-End & Q1 Burn Velocity:** Track post-December 20 monthly burn prints through the December 31 year-end settlement milestone and Q1 2027.\n- **Organic BME Crossover:** Conviction upgrades only if unsubsidized rendering and AI compute burns consistently clear 250k-380k RENDER/month and lift the [DePIN Revenue-to-Emission Ratio](/glossary/#depin-utilization) toward 1.0x without relying on treasury reserve grants, VR outlays, or subsidized creator campaigns.\n\n## Related on BLOCKING\n\n- [Full Report: DePIN Power Delivery, GPU Credit & Burn-Mint Reality](/reports/depin-power-delivery-and-compute-credit/)\n- [Skeptic Guide: Separating DePIN Compute Demand From Token Subsidies](/learn/separating-depin-demand-from-token-subsidies/)",
+  "telemetry": {
+    "provider": "blocking-editorial",
+    "fetchedAt": "2026-12-21T15:50:00Z",
+    "seeded": true,
+    "sources": [
+      "Render Network Proposal RNP-025 (Dec 8, 2026 Vote; Dec 20 Effective)",
+      "Render BME Burn & Year-4 Emission Schedule Telemetry",
+      "Late-Dec 2026 Market & FDV Benchmarks"
+    ]
+  },
+  "isPublic": true,
+  "authorUserId": "max-block",
+  "createdAt": "2026-12-21T15:50:00Z"
+}

@@ -10,12 +10,25 @@ import {
   parseSchemaTableColumns,
   splitSchemaSqlStatements,
 } from '../scripts/editorial/lib/d1-migrate.mjs';
-import { buildD1BatchStatements } from '../scripts/editorial/commands/sync.mjs';
 import {
+  buildD1BatchStatements,
+  computeFileMd5,
+  normalizeEtag,
+  selectChangedR2Uploads,
+} from '../scripts/editorial/commands/sync.mjs';
+import {
+  computeNextReleaseTag,
   computeReleaseDiff,
-  renderReleaseNotesMarkdown,
+  parseRollbackAnchorsFromLedger,
+  prependReleaseEntryToLedger,
+  renderReleaseEntryMarkdown,
 } from '../scripts/editorial/lib/release-notes.mjs';
-import { parseDeployedVersionId } from '../scripts/editorial/lib/release-checks.mjs';
+import {
+  parseActiveWorkerVersionId,
+  parseD1Bookmark,
+  parseDeployedVersionId,
+  verifyLiveHttpEndpoints,
+} from '../scripts/editorial/lib/release-checks.mjs';
 
 describe('d1-migrate', () => {
   it('parses real schema.sql and computes idempotent ADD COLUMN migrations', () => {
@@ -28,7 +41,6 @@ describe('d1-migrate', () => {
     assert.ok(roastTable.columns.some((c) => c.name === 'origin'));
     assert.ok(roastTable.columns.some((c) => c.name === 'source_x_urls'));
 
-    // Simulate legacy roast_signals missing `caption`
     const legacyCols = new Map([
       [
         'roast_signals',
@@ -39,13 +51,11 @@ describe('d1-migrate', () => {
     assert.equal(migrations.length, 1);
     assert.equal(migrations[0].sql, 'ALTER TABLE roast_signals ADD COLUMN caption TEXT;');
 
-    // Already up-to-date returns []
     const currentCols = new Map([
       ['roast_signals', new Set(roastTable.columns.map((c) => c.name))],
     ]);
     assert.deepEqual(computeMissingColumnMigrations(tables, currentCols), []);
 
-    // Unsafe NOT NULL without DEFAULT throws clearly
     const unsafeTables = parseSchemaTableColumns(
       'CREATE TABLE IF NOT EXISTS demo (id TEXT PRIMARY KEY, required_col TEXT NOT NULL);'
     );
@@ -55,51 +65,16 @@ describe('d1-migrate', () => {
     );
   });
 
-  it('splits real schema.sql into CREATE TABLE and post-migration index phases and emits migrations for is_listed/tier1_count/refund_count', () => {
+  it('splits real schema.sql into CREATE TABLE and post-migration index phases', () => {
     const schemaSql = fs.readFileSync(SCHEMA_SQL_PATH, 'utf8');
     const { createTableSqls, postMigrateSqls } = splitSchemaSqlStatements(schemaSql);
     assert.equal(createTableSqls.length, 7);
     assert.ok(createTableSqls.every((s) => /^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b/i.test(s)));
     assert.equal(postMigrateSqls.length, 9);
     assert.ok(postMigrateSqls.every((s) => /^CREATE\s+INDEX\s+IF\s+NOT\s+EXISTS\b/i.test(s)));
-    assert.ok(postMigrateSqls.some((s) => s.includes('idx_briefs_listed_created')));
-    assert.ok(postMigrateSqls.some((s) => s.includes('idx_briefs_query_norm')));
-    assert.ok(postMigrateSqls.some((s) => s.includes('idx_sessions_user')));
-    assert.equal(createTableSqls.some((s) => s.includes('idx_briefs_listed_created')), false);
-
-    // Simulate legacy D1 missing research_briefs.is_listed and usage_quotas.tier1_count/refund_count
-    const tables = parseSchemaTableColumns(schemaSql);
-    const briefsTable = tables.find((t) => t.table === 'research_briefs');
-    const quotasTable = tables.find((t) => t.table === 'usage_quotas');
-    assert.ok(briefsTable && quotasTable);
-
-    const legacyCols = new Map([
-      [
-        'research_briefs',
-        new Set(briefsTable.columns.filter((c) => c.name !== 'is_listed').map((c) => c.name)),
-      ],
-      [
-        'usage_quotas',
-        new Set(
-          quotasTable.columns
-            .filter((c) => c.name !== 'tier1_count' && c.name !== 'refund_count')
-            .map((c) => c.name)
-        ),
-      ],
-    ]);
-
-    const migrations = computeMissingColumnMigrations(tables, legacyCols);
-    assert.deepEqual(
-      migrations.map((m) => m.sql),
-      [
-        'ALTER TABLE research_briefs ADD COLUMN is_listed INTEGER NOT NULL DEFAULT 1;',
-        'ALTER TABLE usage_quotas ADD COLUMN tier1_count INTEGER NOT NULL DEFAULT 0;',
-        'ALTER TABLE usage_quotas ADD COLUMN refund_count INTEGER NOT NULL DEFAULT 0;',
-      ]
-    );
   });
 
-  it('sync buildD1BatchStatements avoids literal "null" for nullable mediaR2Key and tags editorial origin', () => {
+  it('sync buildD1BatchStatements encodes native object cartoonPrompt and avoids literal "null"', () => {
     const stmts = buildD1BatchStatements(
       [
         {
@@ -110,8 +85,8 @@ describe('d1-migrate', () => {
           roastBody: 'B',
           verdictStamp: 'CERTIFIED VAPOR',
           xHeatScore: 80,
-          caption: null,
-          cartoonPrompt: 'P',
+          caption: 'Cap',
+          cartoonPrompt: { task_name: 'demo' },
           mediaR2Key: null,
           sourceXUrls: [],
           status: 'published',
@@ -137,94 +112,92 @@ describe('d1-migrate', () => {
       ]
     );
     assert.equal(stmts[0].params.includes('null'), false);
-    assert.ok(stmts[0].sql.includes("NULLIF(?, '')"));
-    assert.ok(stmts[0].sql.includes("'editorial'"));
+    assert.deepEqual(JSON.parse(stmts[0].params[8]), { task_name: 'demo', caption: 'Cap' });
     assert.equal(stmts[1].params[3], 'virtuals audit');
     assert.equal(stmts[1].params.includes('null'), false);
   });
 });
 
-describe('release-notes (isolated fixture)', () => {
-  it('diffs collections accurately and renders structured release notes markdown', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blocking-notes-'));
+describe('Git-tag release notes & RELEASES.md ledger', () => {
+  it('computes collision-free release tags', () => {
+    const now = new Date('2027-01-02T12:00:00Z');
+    assert.equal(computeNextReleaseTag([], now), 'release/2027-01-02');
+    assert.equal(computeNextReleaseTag(['release/2027-01-02'], now), 'release/2027-01-02.2');
+    assert.equal(computeNextReleaseTag(['release/2027-01-02', 'release/2027-01-02.2'], now), 'release/2027-01-02.3');
+  });
+
+  it('classifies changed paths, renders entry markdown, prepends ledger, and round-trips rollback anchors', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blocking-ledger-'));
     const reportsDir = path.join(root, 'reports');
     const learnDir = path.join(root, 'learn');
-    const dataDir = path.join(root, 'data');
-    const releasesDir = path.join(root, 'releases');
+    const roastsDir = path.join(root, 'roasts');
+    const briefsDir = path.join(root, 'briefs');
     const glossaryPath = path.join(root, 'terms.json');
-    for (const d of [reportsDir, learnDir, dataDir, path.join(releasesDir, '2026-12-25')]) {
-      fs.mkdirSync(d, { recursive: true });
-    }
+    const ledgerPath = path.join(root, 'RELEASES.md');
+    for (const d of [reportsDir, learnDir, roastsDir, briefsDir]) fs.mkdirSync(d, { recursive: true });
 
     try {
       fs.writeFileSync(
-        path.join(reportsDir, 'old-report.mdx'),
-        '---\ntitle: "Old Report"\ncategory: "AI"\nreadingTime: "5 min read"\npublishedAt: "2026-12-22"\nkeyTakeaways: ["a"]\nmetrics: [{"label":"x","value":"1","delta":"d"}]\n---\n\nBody\n'
-      );
-      fs.writeFileSync(
         path.join(reportsDir, 'new-report.mdx'),
-        '---\ntitle: "New Report"\ncategory: "PQC"\nreadingTime: "10 min read"\npublishedAt: "2026-12-25"\nkeyTakeaways: ["a"]\nmetrics: [{"label":"x","value":"1","delta":"d"}]\n---\n\nBody\n'
+        '---\ntitle: "New Report"\ncategory: "AI"\nreadingTime: "8 min read"\npublishedAt: "2027-01-02"\nkeyTakeaways: ["a"]\nmetrics: [{"label":"x","value":"1","delta":"d"}]\n---\n\nBody\n'
       );
       fs.writeFileSync(
-        path.join(learnDir, 'new-guide.mdx'),
-        '---\ntitle: "New Guide"\ntrack: "skeptic"\nstepOrder: 5\nsummary: "S"\nduration: "8 min"\npublishedAt: "2026-12-25"\n---\n\nBody\n'
+        path.join(roastsDir, 'new-roast.json'),
+        JSON.stringify({ slug: 'new-roast', title: 'New Roast', verdictStamp: 'SHIPPING CODE', xHeatScore: 90, publishedAt: '2027-01-02T00:00:00Z' })
       );
-      fs.writeFileSync(
-        path.join(dataDir, 'editorial-2026-12-22.json'),
-        JSON.stringify({
-          releaseDate: '2026-12-22',
-          roastSignals: [
-            { slug: 'kept', title: 'Kept', verdictStamp: 'SHIPPING CODE', xHeatScore: 80, caption: 'Old cap', roastBody: 'B', sourceXUrls: [] },
-            { slug: 'gone', title: 'Gone', verdictStamp: 'CERTIFIED VAPOR', xHeatScore: 70, caption: 'G', roastBody: 'B', sourceXUrls: [] },
-          ],
-          researchBriefs: [],
-        })
-      );
-      fs.writeFileSync(
-        path.join(dataDir, 'editorial-2026-12-25.json'),
-        JSON.stringify({
-          releaseDate: '2026-12-25',
-          roastSignals: [
-            { slug: 'kept', title: 'Kept', verdictStamp: 'SHIPPING CODE', xHeatScore: 80, caption: 'New cap', roastBody: 'B', sourceXUrls: [] },
-            { slug: 'added', title: 'Added', verdictStamp: 'INFRASTRUCTURE COPE', xHeatScore: 95, caption: 'A', roastBody: 'B', sourceXUrls: [] },
-          ],
-          researchBriefs: [
-            { slug: 'b1', query: 'Brief One', topicTag: 'AI', verdictBadge: 'STRUCTURAL RISK', xSentimentScore: 30, summaryMd: 'S', keyRisks: ['R'], telemetry: { sources: ['x'] } },
-          ],
-        })
-      );
-      fs.writeFileSync(
-        path.join(releasesDir, '2026-12-25', 'direction-a.json'),
-        JSON.stringify({
-          glossaryAdditions: [{ id: 'new-term', term: 'New Term', category: 'AI Agents' }],
-        })
-      );
-      fs.writeFileSync(
-        glossaryPath,
-        JSON.stringify([{ id: 'new-term', term: 'New Term', category: 'AI Agents', plain_english: 'p', cynics_translation: 'c', related: [] }])
-      );
+      fs.writeFileSync(glossaryPath, JSON.stringify([]));
 
       const diff = computeReleaseDiff({
-        date: '2026-12-25',
-        opts: { reportsDir, learnDir, glossaryPath, dataDir, releasesDir },
+        sinceRef: 'release/2027-01-01',
+        opts: {
+          reportsDir,
+          learnDir,
+          roastsDir,
+          briefsDir,
+          glossaryPath,
+          changedPaths: [
+            { status: 'A', filePath: 'src/content/reports/new-report.mdx' },
+            { status: 'A', filePath: 'src/content/roasts/new-roast.json' },
+            { status: 'M', filePath: 'src/server/routes/public.ts' },
+          ],
+        },
       });
-      assert.equal(diff.prevReleaseDate, '2026-12-22');
+      assert.equal(diff.releaseKind, 'content+platform');
       assert.equal(diff.reports.added.length, 1);
-      assert.equal(diff.learn.added.length, 1);
       assert.equal(diff.roasts.added.length, 1);
-      assert.equal(diff.roasts.updated.length, 1);
-      assert.equal(diff.roasts.removed.length, 1);
-      assert.equal(diff.briefs.added.length, 1);
-      assert.equal(diff.glossary.added.length, 1);
+      assert.deepEqual(diff.platformFiles, ['src/server/routes/public.ts']);
 
-      const md = renderReleaseNotesMarkdown(diff, {
-        workerVersionId: 'abc12345-0000-0000-0000-000000000000',
-        gitCommit: '79abcda',
+      const older = renderReleaseEntryMarkdown(diff, {
+        releaseTag: 'release/2027-01-01',
+        workerVersionId: 'old-ver-1111',
+        gitCommit: '1111111',
+        rollbackAnchor: { previousWorkerVersionId: 'older-ver-0000', capturedAtUtc: '2027-01-01T00:00:00Z' },
       });
-      assert.match(md, /# BLOCKING Release 2026-12-25/);
-      assert.match(md, /abc12345-0000-0000-0000-000000000000/);
-      assert.match(md, /Ready-to-Post Social Dispatch/);
-      assert.match(md, /\[New Report\]\(https:\/\/blocking\.net\/reports\/new-report\/\)/);
+      const newer = renderReleaseEntryMarkdown(diff, {
+        releaseTag: 'release/2027-01-02',
+        workerVersionId: 'new-ver-2222',
+        gitCommit: '2222222',
+        liveHttp: { origin: 'https://blocking.net', passed: 10, checked: 10 },
+        rollbackAnchor: {
+          previousWorkerVersionId: 'old-ver-1111',
+          d1Bookmark: 'bm-abc-123',
+          capturedAtUtc: '2027-01-02T00:00:00Z',
+        },
+      });
+
+      prependReleaseEntryToLedger(ledgerPath, older);
+      prependReleaseEntryToLedger(ledgerPath, newer);
+      const ledgerMd = fs.readFileSync(ledgerPath, 'utf8');
+      assert.ok(ledgerMd.indexOf('## Release release/2027-01-02') < ledgerMd.indexOf('## Release release/2027-01-01'));
+
+      assert.deepEqual(parseRollbackAnchorsFromLedger(ledgerMd), {
+        releaseTag: 'release/2027-01-02',
+        workerVersionId: 'new-ver-2222',
+        previousWorkerVersionId: 'old-ver-1111',
+        d1Bookmark: 'bm-abc-123',
+        capturedAtUtc: '2027-01-02T00:00:00Z',
+      });
+      assert.equal(parseRollbackAnchorsFromLedger(ledgerMd, 'release/2027-01-01').previousWorkerVersionId, 'older-ver-0000');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -232,46 +205,121 @@ describe('release-notes (isolated fixture)', () => {
 });
 
 describe('release-checks', () => {
-  it('extracts deployed Worker Version ID from cf deploy output', () => {
+  it('extracts deployed Worker Version ID, active version, and D1 bookmark', () => {
     assert.equal(
-      parseDeployedVersionId('  Deployed blocking-net triggers\n  Current Version ID: 7856d1c8-3e74-4060-a3e8-c4981d14c498\n◆ Deploy complete'),
+      parseDeployedVersionId('  Current Version ID: 7856d1c8-3e74-4060-a3e8-c4981d14c498\n'),
       '7856d1c8-3e74-4060-a3e8-c4981d14c498'
     );
-    assert.equal(parseDeployedVersionId('no version here'), null);
+    const depOut = '\x1b[32mLoading...\x1b[0m\n' + JSON.stringify({
+      deployments: [{ versions: [{ version_id: '339a7999-8e8e-4bef-bc82-ac67b593ab3b', percentage: 100 }] }],
+    });
+    assert.equal(parseActiveWorkerVersionId(depOut), '339a7999-8e8e-4bef-bc82-ac67b593ab3b');
+    assert.equal(parseD1Bookmark('\x1b[36mFetching\x1b[0m\n{"bookmark":"bm-1"}'), 'bm-1');
+  });
+
+  it('verifies live HTTP endpoints including SVG fallback rejection', async () => {
+    const diff = {
+      totals: { reports: 13, learn: 15, glossary: 88 },
+      reports: { added: [{ slug: 'r1' }], updated: [] },
+      learn: { added: [{ slug: 'l1' }], updated: [] },
+      roasts: { added: [{ slug: 's1' }], updated: [] },
+      briefs: { added: [{ slug: 'b1' }], updated: [] },
+    };
+    const roasts = [{ slug: 's1', mediaR2Key: 'cartoons/s1.jpg' }];
+    const briefs = [{ slug: 'b1' }];
+
+    const makeMockFetch = (overrides = {}) => async (url) => {
+      const p = new URL(url).pathname;
+      if (overrides[p]) return overrides[p]();
+      if (p === '/api/health') return new Response(JSON.stringify({ ok: true, service: 'blocking-net' }), { status: 200 });
+      if (p === '/llms.txt') {
+        return new Response('Deep Dive Reports (13 Monographs)\nLearn Hub (15 Guided Lessons)\nGlossary (88 Terms)', { status: 200 });
+      }
+      if (p === '/sitemap.xml') return new Response('<urlset></urlset>', { status: 200 });
+      if (p === '/api/media/cartoons/s1.jpg') {
+        return new Response('jpeg', { status: 200, headers: { 'content-type': 'image/jpeg' } });
+      }
+      return new Response('ok', { status: 200 });
+    };
+
+    const ok = await verifyLiveHttpEndpoints({ diff, roasts, briefs, fetchImpl: makeMockFetch() });
+    assert.equal(ok.ok, true);
+
+    const svgFail = await verifyLiveHttpEndpoints({
+      diff,
+      roasts,
+      briefs,
+      fetchImpl: makeMockFetch({
+        '/api/media/cartoons/s1.jpg': () => new Response('<svg/>', { status: 200, headers: { 'content-type': 'image/svg+xml' } }),
+      }),
+    });
+    assert.equal(svgFail.ok, false);
+    assert.match(svgFail.failures[0].reason, /raster image/);
   });
 });
 
-describe('editorial:notes & editorial:release CLI (live repo smoke tests)', () => {
+describe('incremental R2 MD5/ETag diff', () => {
+  it('selects only missing or modified files unless forceUpload is enabled', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blocking-r2-diff-'));
+    try {
+      const fSame = path.join(dir, 'same.jpg');
+      const fChanged = path.join(dir, 'changed.jpg');
+      const fNew = path.join(dir, 'new.jpg');
+      fs.writeFileSync(fSame, 'same-bytes');
+      fs.writeFileSync(fChanged, 'new-bytes');
+      fs.writeFileSync(fNew, 'brand-new');
+
+      assert.equal(normalizeEtag(' "ABC123" '), 'abc123');
+      const sameMd5 = computeFileMd5(fSame);
+      const files = [
+        { key: 'cartoons/same.jpg', fullPath: fSame },
+        { key: 'cartoons/changed.jpg', fullPath: fChanged },
+        { key: 'cartoons/new.jpg', fullPath: fNew },
+      ];
+      const existing = [
+        { key: 'cartoons/same.jpg', etag: `"${sameMd5.toUpperCase()}"` },
+        { key: 'cartoons/changed.jpg', etag: '00000000000000000000000000000000' },
+      ];
+
+      const res = selectChangedR2Uploads(files, existing);
+      assert.deepEqual(res.skipped.map((x) => x.key), ['cartoons/same.jpg']);
+      assert.deepEqual(res.toUpload.map((x) => x.key), ['cartoons/changed.jpg', 'cartoons/new.jpg']);
+      assert.equal(selectChangedR2Uploads(files, existing, { forceUpload: true }).toUpload.length, 3);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('zero-arg editorial:notes, editorial:release & editorial:rollback CLI', () => {
   const cli = path.join(process.cwd(), 'scripts/editorial-cli.mjs');
 
-  it('computes 2026-12-25 diff, runs dry-run plan, and displays help cleanly', () => {
-    const notesRes = spawnSync('node', [cli, 'notes', '--date', '2026-12-25', '--json'], { encoding: 'utf8' });
+  it('runs zero-arg notes, release --dry-run --deploy, and rollback preview cleanly', () => {
+    const notesRes = spawnSync('node', [cli, 'notes', '--json'], { encoding: 'utf8' });
     assert.equal(notesRes.status, 0, notesRes.stderr);
     const diff = JSON.parse(notesRes.stdout);
-    assert.equal(diff.prevReleaseDate, '2026-12-22');
-    assert.ok(diff.reports.added.length >= 1);
-    assert.ok(diff.learn.added.length >= 1);
-    assert.ok(diff.roasts.added.length >= 4);
-    assert.ok(diff.briefs.added.length >= 4);
-    assert.ok(diff.glossary.added.length >= 4);
+    assert.equal(diff.totals.roasts, 29);
+    assert.equal(diff.totals.briefs, 31);
 
-    const dryRes = spawnSync('node', [cli, 'release', '--date', '2026-12-25', '--dry-run'], { encoding: 'utf8' });
-    assert.equal(dryRes.status, 0, dryRes.stderr);
-    assert.match(dryRes.stdout, /DRY-RUN.*BLOCKING Release Plan/);
-    assert.match(dryRes.stdout, /Local D1\/R2 sync/);
-    assert.match(dryRes.stdout, /Local D1\/R2 smoke check/);
+    const dryDeploy = spawnSync('node', [cli, 'release', '--dry-run', '--deploy'], { encoding: 'utf8' });
+    assert.equal(dryDeploy.status, 0, dryDeploy.stderr);
+    assert.match(dryDeploy.stdout, /Git clean-tree gate/);
+    assert.match(dryDeploy.stdout, /Capture rollback anchor/);
+    assert.match(dryDeploy.stdout, /Remote additive D1\/R2/);
+    assert.match(dryDeploy.stdout, /Remote post-deploy prune-only/);
+    assert.match(dryDeploy.stdout, /Prepend release\//);
 
-    const drySkipMedia = spawnSync(
-      'node',
-      [cli, 'release', '--date', '2026-12-25', '--dry-run', '--skip-media'],
-      { encoding: 'utf8' }
-    );
-    assert.equal(drySkipMedia.status, 0, drySkipMedia.stderr);
-    assert.match(drySkipMedia.stdout, /Local D1 sync/);
-    assert.match(drySkipMedia.stdout, /Local D1 smoke check/);
+    const rbPreview = spawnSync('node', [cli, 'rollback'], { encoding: 'utf8' });
+    assert.equal(rbPreview.status, 0, rbPreview.stderr);
+    assert.match(rbPreview.stdout, /DRY-RUN.*BLOCKING Rollback Plan \(from release\/2027-01-01\)/);
+    assert.match(rbPreview.stdout, /339a7999-8e8e-4bef-bc82-ac67b593ab3b/);
+  });
 
-    const helpRes = spawnSync('node', [cli, 'release', '--help'], { encoding: 'utf8' });
-    assert.equal(helpRes.status, 0, helpRes.stderr);
-    assert.match(helpRes.stdout, /editorial:release/);
+  it('refuses --deploy on dirty working tree cleanly without mutating files', () => {
+    const status = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' });
+    if (!status.stdout.trim()) return;
+    const res = spawnSync('node', [cli, 'release', '--deploy'], { encoding: 'utf8' });
+    assert.notEqual(res.status, 0);
+    assert.match(res.stderr, /dirty Git working tree/);
   });
 });

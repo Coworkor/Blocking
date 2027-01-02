@@ -1,0 +1,35 @@
+{
+  "id": "roast_uitars_mcp_182_day_lag_symlink",
+  "slug": "uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach",
+  "title": "182 Days to Ship a CVSS 10.0 MCP Fix to npm—And v1.2.30 Still Hands Over Your .ssh Keys Inside the Catch Block",
+  "kicker": "DAILY ROAST · AGENT SECURITY",
+  "roastBody": "Enterprise AI teams keep treating npm version bumps and green audit outputs as proof their coding agents are sandboxed. ByteDance fixed a CVSS 10.0 unauthenticated remote-code-execution flaw (CVE-2026-81735, binding all IPv4/IPv6 interfaces despite localhost help text) in GitHub on July 1, 2026—and took 182 days to publish v1.2.30 to npm on December 30 across packages downloaded tens of thousands of times. When StepSecurity tested v1.2.30 that same afternoon, all 72 published npm versions of the UI-TARS filesystem server still let a cloned repo's symbolic links read ~/.ssh keys and overwrite ~/.zshrc over stdio, because validatePath() caught its own Access Denied symlink error inside an ENOENT fallback and returned the path anyway—while npm audit fix --force downgraded v1.2.30 to v1.1.10 and declared 0 vulnerabilities. Pair that with Mistral Vibe's 50-day sandbox breach notice arriving 43 days after GitHub's 7-day Git logs expired, and agent DevSecOps is pure comedy.",
+  "verdictStamp": "HIGH HYPE / LOW PROOF",
+  "xHeatScore": 95,
+  "caption": "UI-TARS took 182 days to patch CVSS 10.0 on npm, yet 72/72 builds still leak .ssh keys and Mistral lagged Git logs by 43 days.",
+  "cartoonPrompt": {
+    "task_name": "uitars-mcp-symlink-escape-blister-pack-pop-art-comic",
+    "intent_and_usage": "16:9 Vibrant Pop-Art / Toy-Store Blister-Pack Underground Comic Panel for X, Telegram, and blocking.net satirizing ByteDance's UI-TARS MCP v1.2.30 shipping 182 days late while all 72 npm versions still leak .ssh keys via stdio symlink catch-block escapes and npm audit fix --force reports 0 vulnerabilities. Goal: instant <1.5s blister-pack irony.",
+    "visual_concept": "Vibrant underground pop-art comic panel with bold black brush inks, crisp Ben-Day halftone dots, and electric safety-orange (#F97316), acid-green (#22C55E), and cobalt-blue (#1D4ED8) colors—strictly NO 3D claymation, NO 35mm photography, NO dark keynote UI. Center foreground: a glossy safety-orange retail toy-store blister pack hanging on a pegboard printed at the top in huge black comic display capitals reading verbatim \"PATCHED MCP v1.2.30\" and wearing a bright acid-green burst sticker lower-left reading verbatim \"NPM AUDIT: 0 VULNS\". Inside the clear plastic bubble sits a grinning neon-purple comic gremlin thrusting a giant crimson mechanical claw labeled verbatim \"SYMLINK ESCAPE\" straight through a ripped hole in the cardboard backing to snatch a ring of golden \".SSH\" skeleton keys.",
+    "core_elements": [
+      "Safety-orange retail blister card header (Element 1): center-top bold pop-art toy packaging header printed in heavy black comic block lettering reading verbatim \"PATCHED MCP v1.2.30\".",
+      "Acid-green false-clean audit sticker (Element 2): lower-left oversized serrated green retail burst badge stamped in crisp black comic capitals reading verbatim \"NPM AUDIT: 0 VULNS\".",
+      "Gremlin & symlink-escape claw (Element 3): center-right inside the plastic bubble, a mischievous comic gremlin extending a huge red mechanical arm stamped verbatim \"SYMLINK ESCAPE\" out a torn back hatch to grab golden developer keys."
+    ],
+    "other_requirements": {
+      "style": "Vibrant Pop-Art / Underground Comic Book Panel with razor-sharp India ink outlines, subtle Ben-Day halftone shading, and punchy safety-orange, acid-green, crimson, and cobalt inks—strictly NO 3D render, NO photo realism, NO monochrome.",
+      "composition": "16:9 high-contrast close-up (~84% foreground fill) centering the blister pack header, the lower-left oversized green audit sticker, and the red SYMLINK ESCAPE claw breaking right for instant 350px mobile readability.",
+      "typography_and_lettering": "Heavy hand-inked pop-art comic block capitals for \"PATCHED MCP v1.2.30\", \"NPM AUDIT: 0 VULNS\", and stark white-on-crimson stencil capitals on the oversized claw arm for \"SYMLINK ESCAPE\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, dots, colon, and capitalization, with zero extra tiny packaging fine print or stray gibberish: \"PATCHED MCP v1.2.30\", \"NPM AUDIT: 0 VULNS\", and \"SYMLINK ESCAPE\"."
+    }
+  },
+  "mediaR2Key": "cartoons/uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape",
+    "https://labs.cloudsecurityalliance.org/research/csa-research-note-ui-tars-mcp-server-cve-2026-81735-npm-unpa/",
+    "https://labs.cloudsecurityalliance.org/research/csa-research-note-mistral-vibe-sandbox-intrusion-20261229-cs/"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-01T16:10:00Z"
+}

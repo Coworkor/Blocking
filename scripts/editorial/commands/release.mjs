@@ -1,42 +1,76 @@
 /**
- * One-command editorial release orchestrator (`editorial:release`) and
- * automated Release Notes generator (`editorial:notes`).
+ * Zero-date-batch release orchestrator (`editorial:release`) and Git-diff
+ * Release Notes ledger updater (`editorial:notes`).
+ * Single Source of Truth: `src/content/{reports,learn,roasts,briefs,glossary}`.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { DATA_DIR, RELEASES_DIR, ROOT } from '../lib/config.mjs';
-import { findLatestEditorialJson } from '../lib/fs-utils.mjs';
+import { BRIEFS_DIR, RELEASE_LEDGER_PATH, ROASTS_DIR, ROOT } from '../lib/config.mjs';
+import { loadAllBriefs, loadAllRoasts } from '../lib/fs-utils.mjs';
 import { checkCfAuth } from '../lib/cf-exec.mjs';
-import { computeReleaseDiff, renderReleaseNotesMarkdown } from '../lib/release-notes.mjs';
-import { parseDeployedVersionId, verifyLiveStorage } from '../lib/release-checks.mjs';
+import {
+  computeNextReleaseTag,
+  computeReleaseDiff,
+  listReleaseTags,
+  prependReleaseEntryToLedger,
+  renderReleaseEntryMarkdown,
+} from '../lib/release-notes.mjs';
+import {
+  captureRollbackAnchor,
+  parseDeployedVersionId,
+  verifyLiveHttpEndpoints,
+  verifyLiveStorage,
+} from '../lib/release-checks.mjs';
 import { cmdPreflight } from './preflight.mjs';
-import { cmdAssemble } from './assemble.mjs';
 import { cmdSyncCatalog } from './catalog.mjs';
 import { cmdSync } from './sync.mjs';
 
-function readGitShortSha() {
+export function getGitTreeStatus() {
   try {
     const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
-    if (!sha) return null;
     const statusOut = execFileSync('git', ['status', '--porcelain'], {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
-    const dirtyLines = statusOut
+    const dirtyFiles = statusOut
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .filter((l) => l && !l.endsWith('/RELEASE-NOTES.md') && !l.endsWith(' RELEASE-NOTES.md'));
-    return dirtyLines.length > 0 ? `${sha}+dirty` : sha;
+      .filter(Boolean);
+    return {
+      clean: dirtyFiles.length === 0,
+      dirtyFiles,
+      shortSha: sha || null,
+    };
   } catch {
-    return null;
+    return { clean: true, dirtyFiles: [], shortSha: null };
   }
+}
+
+export function assertCleanGitTreeForDeploy({ allowDirty = false, releaseTag = 'release/YYYY-MM-DD' } = {}) {
+  const status = getGitTreeStatus();
+  if (status.clean || allowDirty) return status;
+  const preview = status.dirtyFiles.slice(0, 8).join('\n  ');
+  const more = status.dirtyFiles.length > 8 ? `\n  ... (+${status.dirtyFiles.length - 8} more)` : '';
+  throw new Error(
+    `Refusing --deploy from a dirty Git working tree (${status.dirtyFiles.length} uncommitted change(s)):\n  ${preview}${more}\n\n` +
+      `Clean release sequence (never amend a commit referenced by RELEASES.md):\n` +
+      `  1. git add ... && git commit -m "feat/content: ..."\n` +
+      `  2. pnpm run editorial:release -- --deploy\n` +
+      `  3. git add RELEASES.md && git commit -m "docs(release): record ${releaseTag}" && git tag -a ${releaseTag} -m "BLOCKING ${releaseTag}"\n` +
+      `(Pass --allow-dirty only for emergency hotfixes.)`
+  );
+}
+
+function readGitShortSha() {
+  const status = getGitTreeStatus();
+  if (!status.shortSha) return null;
+  const nonLedgerDirty = status.dirtyFiles.filter((l) => !l.endsWith(' RELEASES.md'));
+  return nonLedgerDirty.length > 0 ? `${status.shortSha}+dirty` : status.shortSha;
 }
 
 function runInherited(cmd, args, { env = process.env, label } = {}) {
@@ -47,17 +81,14 @@ function runInherited(cmd, args, { env = process.env, label } = {}) {
   }
 }
 
-function runCfDeployCapturing(message) {
+function runCfDeployCapturing(message, { force = false } = {}) {
   console.log('\n==> Deploying Worker to Cloudflare (blocking.net)');
-  const res = spawnSync(
-    'pnpm',
-    ['exec', 'cf', 'deploy', '--force', '--message', message],
-    {
-      cwd: ROOT,
-      env: { ...process.env, CI: 'true' },
-      encoding: 'utf8',
-    }
-  );
+  const args = ['exec', 'cf', 'deploy', ...(force ? ['--force'] : []), '--message', message];
+  const res = spawnSync('pnpm', args, {
+    cwd: ROOT,
+    env: { ...process.env, CI: 'true' },
+    encoding: 'utf8',
+  });
   if (res.stdout) process.stdout.write(res.stdout);
   if (res.stderr) process.stderr.write(res.stderr);
   if (res.status !== 0) {
@@ -76,53 +107,69 @@ function printLiveCheck(result) {
       `R2: cartoons=${result.r2.total} | missing=${result.r2.missingKeys.length} | orphans=${result.r2.orphanKeys.length}`
     );
   }
-  if (result.ok) {
-    console.log('Storage parity: PASS');
-  } else {
+  if (result.ok) console.log('Storage parity: PASS');
+  else {
     console.error('Storage parity: FAIL');
     for (const m of result.mismatches) console.error(` - ${m}`);
   }
 }
 
+function printHttpCheck(result) {
+  console.log(`\n=== Live HTTP Check (${result.origin}) ===`);
+  console.log(`Probes: ${result.passed}/${result.checked} passed`);
+  if (result.ok) console.log('HTTP smoke check: PASS');
+  else {
+    console.error('HTTP smoke check: FAIL');
+    for (const f of result.failures) {
+      console.error(` - ${f.path} [${f.status || 'ERR'}]: ${f.reason}`);
+    }
+  }
+}
+
 function printReleaseHelp() {
-  console.log(`BLOCKING One-Command Release Orchestrator & Release Notes
+  console.log(`BLOCKING Zero-Date Release Orchestrator & Ledger
 
 Usage:
   pnpm run editorial:release -- [options]
-  pnpm run editorial:notes -- [--date YYYY-MM-DD] [--prev YYYY-MM-DD] [--write] [--out <path>] [--json]
+  pnpm run editorial:notes -- [--since <git-ref>] [--tag <release-tag>] [--write] [--json]
 
 Release Flags:
-  --date <YYYY-MM-DD>   Target release date (defaults to latest editorial-YYYY-MM-DD.json)
-  --dry-run             Preview exact pipeline steps & Release Notes diff (zero writes/deploys)
-  --deploy              Also sync remote D1/R2, run cf deploy, verify live storage & write notes
-  --notes               Write src/data/releases/<date>/RELEASE-NOTES.md after local rehearsal
-  --merge-glossary      Merge glossaryAdditions during assemble step
-  --skip-assemble       Skip re-assembling direction-*.json shards
+  --dry-run             Preview full pipeline plan & Git diff (zero writes/deploys)
+  --deploy              Two-phase remote sync (additive -> deploy -> prune), live probes & RELEASES.md
+  --since <git-ref>     Override baseline Git ref (defaults to latest release/* tag)
+  --tag <release-tag>   Override release tag (defaults to release/YYYY-MM-DD[.N])
+  --allow-dirty         Allow --deploy with uncommitted changes (emergency override)
+  --force               Pass --force to cf deploy (replace active traffic split / conflict)
+  --force-upload        Bypass incremental MD5/ETag R2 diff and re-upload all cartoons
+  --skip-prune          Skip post-deploy remote pruning
+  --skip-http-check     Skip live production HTTP endpoint probes
+  --notes               Prepend entry to RELEASES.md after local rehearsal
   --skip-media          Skip R2 cartoon uploads / R2 checks during sync & smoke checks
   --skip-tests          Skip pnpm test
   --skip-check          Skip pnpm run check
-  --check-live          Only run D1/R2 parity check (--remote for production)
+  --check-live          Only run D1/R2 parity check (--remote also probes live HTTP)
   --remote              Target production D1/R2 with --check-live
   --message "<text>"    Custom cf deploy version message
   --json                Emit JSON for --check-live or notes
   --help, -h            Show this help
 
 Examples:
-  pnpm run editorial:notes -- --date 2026-12-25 --write
-  pnpm run editorial:release -- --date 2026-12-25 --dry-run
-  pnpm run editorial:release -- --date 2026-12-25 --check-live --remote
-  pnpm run editorial:release -- --date 2026-12-25 --deploy --skip-media`);
+  pnpm run editorial:release                      # Local rehearsal (zero arguments)
+  pnpm run editorial:release -- --dry-run --deploy
+  pnpm run editorial:release -- --deploy          # Production ship + RELEASES.md
+  pnpm run editorial:release -- --check-live --remote`);
 }
 
-function buildDefaultDeployMessage(diff) {
+function buildDefaultDeployMessage(diff, releaseTag) {
   const parts = [];
-  if (diff.reports.added.length) parts.push(`${diff.reports.added.length} report(s)`);
-  if (diff.learn.added.length) parts.push(`${diff.learn.added.length} learn guide(s)`);
-  if (diff.roasts.added.length) parts.push(`${diff.roasts.added.length} roast(s)`);
-  if (diff.briefs.added.length) parts.push(`${diff.briefs.added.length} brief(s)`);
-  if (diff.glossary.added.length) parts.push(`${diff.glossary.added.length} glossary term(s)`);
-  const summary = parts.length ? parts.join(', ') : 'content & pipeline polish';
-  return `Release ${diff.releaseDate}: ${summary}`;
+  if (diff.reports.added.length) parts.push(`+${diff.reports.added.length} report`);
+  if (diff.learn.added.length) parts.push(`+${diff.learn.added.length} learn`);
+  if (diff.roasts.added.length) parts.push(`+${diff.roasts.added.length} roast`);
+  if (diff.briefs.added.length) parts.push(`+${diff.briefs.added.length} brief`);
+  if (diff.glossary.added.length) parts.push(`+${diff.glossary.added.length} glossary`);
+  if (diff.platformFiles.length) parts.push(`${diff.platformFiles.length} platform file(s)`);
+  const summary = parts.length ? parts.join(', ') : diff.releaseKind;
+  return `${releaseTag}: ${summary}`;
 }
 
 export function cmdReleaseNotes(flags = {}) {
@@ -130,100 +177,106 @@ export function cmdReleaseNotes(flags = {}) {
     printReleaseHelp();
     return;
   }
-  const date = typeof flags.date === 'string' ? flags.date : undefined;
-  const prevDate = typeof flags.prev === 'string' ? flags.prev : undefined;
-  const diff = computeReleaseDiff({ date, prevDate });
+  const sinceRef = typeof flags.since === 'string' ? flags.since : undefined;
+  const releaseTag = typeof flags.tag === 'string' ? flags.tag : computeNextReleaseTag(listReleaseTags());
+  const diff = computeReleaseDiff({ sinceRef });
 
   if (flags.json) {
-    console.log(JSON.stringify(diff, null, 2));
+    console.log(JSON.stringify({ releaseTag, ...diff }, null, 2));
     return;
   }
 
-  const md = renderReleaseNotesMarkdown(diff, { gitCommit: readGitShortSha() });
-  const outPath =
-    typeof flags.out === 'string'
-      ? path.resolve(ROOT, flags.out)
-      : flags.write
-        ? path.join(RELEASES_DIR, diff.releaseDate, 'RELEASE-NOTES.md')
-        : null;
+  const md = renderReleaseEntryMarkdown(diff, {
+    releaseTag,
+    gitCommit: readGitShortSha(),
+  });
 
-  if (outPath) {
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, md, 'utf8');
-    console.log(`Wrote release notes: ${path.relative(ROOT, outPath)}`);
+  if (flags.write) {
+    prependReleaseEntryToLedger(RELEASE_LEDGER_PATH, md);
+    console.log(`Updated RELEASES.md with ${releaseTag}`);
   } else {
     process.stdout.write(md);
   }
 }
 
-export function cmdRelease(flags = {}) {
+export async function cmdRelease(flags = {}) {
   if (flags.help || flags.h) {
     printReleaseHelp();
     return;
   }
 
-  const dateFlag = typeof flags.date === 'string' ? flags.date : undefined;
-  const editorialPath = findLatestEditorialJson(dateFlag);
-  if (!editorialPath) {
-    throw new Error('No editorial-YYYY-MM-DD.json bundle found in src/data/.');
-  }
-  const editorialRelPath = path.relative(ROOT, editorialPath);
-  const releaseDate =
-    dateFlag ||
-    path.basename(editorialPath).match(/editorial-(\d{4}-\d{2}-\d{2})\.json/)?.[1] ||
-    'release';
+  const sinceRef = typeof flags.since === 'string' ? flags.since : undefined;
+  const releaseTag = typeof flags.tag === 'string' ? flags.tag : computeNextReleaseTag(listReleaseTags());
 
   if (flags['check-live']) {
-    const res = verifyLiveStorage({
-      editorialPath,
-      useRemote: Boolean(flags.remote),
-      skipMedia: Boolean(flags['skip-media']),
-    });
-    if (flags.json) console.log(JSON.stringify(res, null, 2));
-    else printLiveCheck(res);
-    if (!res.ok) process.exit(1);
+    const useRemote = Boolean(flags.remote);
+    const skipHttpCheck = Boolean(flags['skip-http-check']);
+    const storage = verifyLiveStorage({ useRemote, skipMedia: Boolean(flags['skip-media']) });
+    let http = null;
+    if (useRemote && !skipHttpCheck) {
+      const diff = computeReleaseDiff({ sinceRef });
+      const roasts = loadAllRoasts(ROASTS_DIR);
+      const briefs = loadAllBriefs(BRIEFS_DIR);
+      http = await verifyLiveHttpEndpoints({ diff, roasts, briefs });
+    }
+    const ok = storage.ok && (http ? http.ok : true);
+    if (flags.json) console.log(JSON.stringify({ ok, storage, http }, null, 2));
+    else {
+      printLiveCheck(storage);
+      if (http) printHttpCheck(http);
+    }
+    if (!ok) process.exit(1);
     return;
   }
 
   const doDeploy = Boolean(flags.deploy);
   const writeNotes = Boolean(flags.notes || flags['write-notes'] || doDeploy);
   const skipMedia = Boolean(flags['skip-media']);
-  const skipAssemble = Boolean(flags['skip-assemble']);
   const skipTests = Boolean(flags['skip-tests']);
   const skipCheck = Boolean(flags['skip-check']);
+  const skipPrune = Boolean(flags['skip-prune']);
+  const skipHttpCheck = Boolean(flags['skip-http-check']);
+  const forceUpload = Boolean(flags['force-upload']);
   const dryRun = Boolean(flags['dry-run']);
+  const diff = computeReleaseDiff({ sinceRef });
 
   if (dryRun) {
-    const diff = computeReleaseDiff({ date: releaseDate });
+    const tree = getGitTreeStatus();
+    const treeLabel = tree.clean
+      ? `clean (${tree.shortSha || 'no-sha'})`
+      : `DIRTY (${tree.dirtyFiles.length} change(s)) — commit before --deploy`;
     const steps = [
-      `1. Preflight check (--date ${releaseDate})${doDeploy ? ' + verify cf auth' : ''}`,
-      skipAssemble ? '2. Assemble shards (skipped)' : `2. Assemble direction-*.json shards (${releaseDate}) + update catalog.ts`,
+      `1. Preflight check${doDeploy ? ` + Git clean-tree gate [${treeLabel}] + verify cf auth` : ''}`,
+      '2. Sync src/data/catalog.ts from src/content/{reports,learn}/',
       `3. Quality gates: ${skipTests ? 'tests skipped' : 'pnpm test'}, ${skipCheck ? 'astro check skipped' : 'pnpm run check'}, tsc --noEmit`,
-      `4. Local D1${skipMedia ? '' : '/R2'} sync + auto-migration + prune (${editorialRelPath})`,
-      `5. Astro build + editorial:verify:all --date ${releaseDate}`,
+      `4. Local D1${skipMedia ? '' : '/R2 (incremental MD5/ETag)'} sync + auto-migration + prune`,
+      '5. Astro build + editorial:verify:all',
       `6. Local D1${skipMedia ? '' : '/R2'} smoke check`,
       ...(doDeploy
         ? [
-            `7. Remote D1${skipMedia ? '' : '/R2'} sync + auto-migration + prune (${editorialRelPath})`,
-            '8. Cloudflare Workers deploy (`cf deploy --force`)',
-            `9. Remote D1${skipMedia ? '' : '/R2'} live parity smoke check`,
+            '7a. Capture rollback anchor (active Worker Version ID + D1 Time Travel bookmark)',
+            `7b. Remote additive D1${skipMedia ? '' : '/R2 (incremental MD5/ETag)'} sync (no prune yet)`,
+            `7c. Cloudflare Workers deploy (cf deploy${flags.force ? ' --force' : ''})`,
+            skipPrune ? '7d. Remote post-deploy prune (skipped)' : `7d. Remote post-deploy prune-only (${skipMedia ? 'D1' : 'D1/R2'})`,
+            `7e. Remote D1${skipMedia ? '' : '/R2'} parity check${skipHttpCheck ? '' : ' + live HTTP probes'}`,
           ]
         : ['7. Production deploy skipped (pass --deploy to ship live)']),
-      writeNotes
-        ? `${doDeploy ? 10 : 8}. Write src/data/releases/${releaseDate}/RELEASE-NOTES.md`
-        : `${doDeploy ? 10 : 8}. Release notes skipped (pass --notes to write)`,
+      writeNotes ? `8. Prepend ${releaseTag} to RELEASES.md` : '8. RELEASES.md update skipped (pass --notes to write)',
     ];
-    console.log(`=== [DRY-RUN] BLOCKING Release Plan (${releaseDate}) ===`);
+    console.log(`=== [DRY-RUN] BLOCKING Release Plan (${releaseTag}, kind=${diff.releaseKind}, base=${diff.baseRef || 'none'}) ===`);
     for (const s of steps) console.log(`  ${s}`);
     console.log(
-      `\nDiff vs ${diff.prevReleaseDate || 'none'}: +${diff.reports.added.length} reports, +${diff.learn.added.length} learn, +${diff.roasts.added.length}/~${diff.roasts.updated.length} roasts, +${diff.briefs.added.length}/~${diff.briefs.updated.length} briefs, +${diff.glossary.added.length} glossary.`
+      `\nTotals: ${diff.totals.reports} reports, ${diff.totals.learn} learn, ${diff.totals.roasts} roasts, ${diff.totals.briefs} briefs, ${diff.totals.glossary} glossary.`
     );
     return;
   }
 
-  // 1. Preflight & Auth Gate
-  console.log(`\n==> [1] Preflight (${releaseDate})`);
-  cmdPreflight({ date: releaseDate });
+  // 1. Preflight, Clean-Tree & Auth Gates
+  console.log(`\n==> [1] Preflight (${releaseTag}, kind=${diff.releaseKind})`);
+  if (doDeploy) {
+    assertCleanGitTreeForDeploy({ allowDirty: Boolean(flags['allow-dirty']), releaseTag });
+  }
+  cmdPreflight();
   if (doDeploy) {
     const auth = checkCfAuth();
     if (!auth.authenticated) {
@@ -231,92 +284,96 @@ export function cmdRelease(flags = {}) {
     }
   }
 
-  // 2. Assemble & Catalog
-  if (!skipAssemble) {
-    const releaseDir = path.join(RELEASES_DIR, releaseDate);
-    const hasShards =
-      fs.existsSync(releaseDir) &&
-      fs.readdirSync(releaseDir).some((f) => /^direction-.+\.json$/.test(f));
-    if (hasShards) {
-      console.log(`\n==> [2] Assembling shards (${releaseDate})`);
-      cmdAssemble({ date: releaseDate, 'merge-glossary': Boolean(flags['merge-glossary']) });
-    } else {
-      console.log(`\n==> [2] No direction-*.json shards in ${path.relative(ROOT, releaseDir)}; skipping assemble.`);
-    }
-    cmdSyncCatalog({ write: true });
-  }
+  // 2. Sync catalog directly from MDX Single Source of Truth
+  console.log('\n==> [2] Syncing catalog.ts');
+  cmdSyncCatalog({ write: true });
 
   // 3. Code & Type Gates
   if (!skipTests) runInherited('pnpm', ['test'], { label: '[3a] Unit & API tests (pnpm test)' });
   if (!skipCheck) runInherited('pnpm', ['run', 'check'], { label: '[3b] Astro check' });
   runInherited('pnpm', ['exec', 'tsc', '--noEmit'], { label: '[3c] TypeScript check (tsc --noEmit)' });
 
-  // 4. Local D1/R2 Sync (with idempotent auto-migration)
-  console.log(`\n==> [4] Local D1${skipMedia ? '' : '/R2'} sync & auto-migration (${editorialRelPath})`);
-  const resolvedEditorialPath = path.join(DATA_DIR, `editorial-${releaseDate}.json`);
-  const activeEditorialPath = fs.existsSync(resolvedEditorialPath) ? resolvedEditorialPath : editorialPath;
-  cmdSync({
-    file: path.relative(ROOT, activeEditorialPath),
-    prune: true,
-    'skip-media': skipMedia,
-  });
+  // 4. Local D1/R2 Sync (incremental MD5/ETag)
+  console.log(`\n==> [4] Local D1${skipMedia ? '' : '/R2'} sync & auto-migration`);
+  cmdSync({ prune: true, 'skip-media': skipMedia, 'force-upload': forceUpload });
 
   // 5. Build & Contract Verification
   runInherited('pnpm', ['run', 'build'], { label: '[5a] Production Astro build' });
-  runInherited('node', ['scripts/editorial-cli.mjs', 'verify', '--built', '--api', '--date', releaseDate], {
+  runInherited('node', ['scripts/editorial-cli.mjs', 'verify', '--built', '--api'], {
     label: '[5b] Full editorial contract verification (verify:all)',
   });
 
   // 6. Local D1/R2 Smoke Check
-  const localCheck = verifyLiveStorage({ editorialPath: activeEditorialPath, useRemote: false, skipMedia });
+  const localCheck = verifyLiveStorage({ useRemote: false, skipMedia });
   printLiveCheck(localCheck);
   if (!localCheck.ok) {
     throw new Error('Local D1/R2 smoke check failed; aborting before production deploy.');
   }
 
-  // 7. Production Sync, Deploy & Live Smoke Check
+  // 7. Two-Phase Production Rollout
   let workerVersionId = null;
+  let rollbackAnchor = null;
   let liveStorage = localCheck;
-  const diff = computeReleaseDiff({ date: releaseDate });
+  let liveHttp = null;
 
   if (doDeploy) {
-    console.log(`\n==> [7a] Remote D1${skipMedia ? '' : '/R2'} sync & auto-migration`);
-    cmdSync({
-      file: path.relative(ROOT, activeEditorialPath),
-      remote: true,
-      prune: true,
-      'skip-media': skipMedia,
-    });
+    console.log('\n==> [7a] Capturing rollback anchor (active Worker version & D1 bookmark)');
+    rollbackAnchor = captureRollbackAnchor();
+    console.log(
+      `Rollback anchor: prevWorker=${rollbackAnchor.previousWorkerVersionId || 'unknown'} | d1Bookmark=${rollbackAnchor.d1Bookmark || 'unavailable'}`
+    );
+    for (const w of rollbackAnchor.warnings) console.warn(`WARN: ${w}`);
+
+    console.log(`\n==> [7b] Remote additive D1${skipMedia ? '' : '/R2'} sync (no prune before deploy)`);
+    cmdSync({ remote: true, prune: false, 'skip-media': skipMedia, 'force-upload': forceUpload });
 
     const msg = typeof flags.message === 'string' && flags.message.trim()
       ? flags.message.trim()
-      : buildDefaultDeployMessage(diff);
-    workerVersionId = runCfDeployCapturing(msg);
+      : buildDefaultDeployMessage(diff, releaseTag);
+    workerVersionId = runCfDeployCapturing(msg, { force: Boolean(flags.force) });
 
-    liveStorage = verifyLiveStorage({ editorialPath: activeEditorialPath, useRemote: true, skipMedia });
+    if (!skipPrune) {
+      console.log(`\n==> [7d] Remote post-deploy prune-only (${skipMedia ? 'D1' : 'D1/R2'})`);
+      cmdSync({ remote: true, 'prune-only': true, 'skip-media': skipMedia });
+    }
+
+    liveStorage = verifyLiveStorage({ useRemote: true, skipMedia });
     printLiveCheck(liveStorage);
-    if (!liveStorage.ok) {
-      throw new Error('Remote post-deploy live storage verification FAILED.');
+    if (!liveStorage.ok) throw new Error('Remote post-deploy live storage verification FAILED.');
+
+    if (!skipHttpCheck) {
+      const roasts = loadAllRoasts(ROASTS_DIR);
+      const briefs = loadAllBriefs(BRIEFS_DIR);
+      liveHttp = await verifyLiveHttpEndpoints({ diff, roasts, briefs });
+      printHttpCheck(liveHttp);
+      if (!liveHttp.ok) throw new Error('Remote post-deploy live HTTP verification FAILED.');
     }
   }
 
-  // 8. Release Notes
+  // 8. Prepend Entry to RELEASES.md
   if (writeNotes) {
-    const notesPath = path.join(RELEASES_DIR, releaseDate, 'RELEASE-NOTES.md');
-    const md = renderReleaseNotesMarkdown(diff, {
+    const entry = renderReleaseEntryMarkdown(diff, {
+      releaseTag,
       workerVersionId,
       gitCommit: readGitShortSha(),
       verification: 'PASS (0 errors; verify:all + tsc + checks)',
       liveStorage,
+      liveHttp,
+      rollbackAnchor,
     });
-    fs.mkdirSync(path.dirname(notesPath), { recursive: true });
-    fs.writeFileSync(notesPath, md, 'utf8');
-    console.log(`\nWrote release notes: ${path.relative(ROOT, notesPath)}`);
+    prependReleaseEntryToLedger(RELEASE_LEDGER_PATH, entry);
+    console.log(`\nUpdated RELEASES.md with ${releaseTag}`);
   }
 
   console.log(
-    `\nRelease ${releaseDate} ${doDeploy ? 'DEPLOYED & VERIFIED' : 'LOCAL REHEARSAL PASSED'}${
+    `\nRelease ${releaseTag} ${doDeploy ? 'DEPLOYED & VERIFIED' : 'LOCAL REHEARSAL PASSED'}${
       workerVersionId ? ` (Version: ${workerVersionId})` : ''
     }.`
   );
+  if (doDeploy) {
+    console.log('\nFinalize release ledger with a separate commit + tag (do NOT use --amend):');
+    console.log(
+      `  git add RELEASES.md && git commit -m "docs(release): record ${releaseTag}" && git tag -a ${releaseTag} -m "BLOCKING ${releaseTag}" && git push && git push --tags`
+    );
+  }
 }

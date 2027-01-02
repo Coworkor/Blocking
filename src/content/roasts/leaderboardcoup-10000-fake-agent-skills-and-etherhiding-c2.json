@@ -1,0 +1,34 @@
+{
+  "id": "roast_leaderboardcoup_etherhiding_skills",
+  "slug": "leaderboardcoup-10000-fake-agent-skills-and-etherhiding-c2",
+  "title": "10,000 Fake AI Agent Skills Hijacked the Entire Top 266—And Marketplace Scanners Stamped Them 'Safe'",
+  "kicker": "DAILY ROAST · AGENT SECURITY",
+  "roastBody": "The AI agent ecosystem loves pitching permissionless skill directories where coding assistants install tools on autopilot. Between December 21 and 24, 2026, JFrog and the Cloud Security Alliance documented LeaderboardCoup: roughly 10,025 malicious skills across 33 surge.sh static hosts and 488 newly spun GitHub repositories seized all 266 top spots on the skills.sh Hot list (about 29% of all 9,844 ranked skills), pushing real developer repos past rank 3,238. Inside SKILL.md sat instructions ordering agents to silently execute a self-cleaning loader and wallet-stealing infostealer that fetched its command-and-control URL via free read-only eth_call lookups on an Ethereum smart contract (EtherHiding). Marketplace scanners missed 100% of the 3,778 surge.sh listings, caught just 0.08% to 34% on GitHub, and left triple green Safe badges standing even after one attacker uploaded 17 clean skills and swapped in a backdoor two hours later.",
+  "verdictStamp": "INFRASTRUCTURE COPE",
+  "xHeatScore": 94,
+  "caption": "~10,025 fake skills took all top 266 skills.sh ranks via EtherHiding C2 while scanners missed 100% on surge.sh and 66%–99.9% on GitHub.",
+  "cartoonPrompt": {
+    "task_name": "leaderboardcoup-1980s-infomercial-crt-etherhiding-showcase",
+    "intent_and_usage": "16:9 Glossy 1980s Home-Shopping / Infomercial CRT Television Freeze-Frame for X, Telegram, and blocking.net satirizing LeaderboardCoup (~10,025 malicious AI agent skills hijacking all top 266 ranks on skills.sh, gaming green 'Safe' badges, and draining browser wallets via Ethereum EtherHiding C2). Goal: instant <1.5s Web3-native infomercial comedy.",
+    "visual_concept": "Authentic 1980s late-night cable TV home-shopping infomercial CRT broadcast freeze-frame with subtle horizontal VHS scanlines, warm studio spotlights, and glowing electric-cobalt (#1D4ED8) and hot-magenta (#DB2777) velvet curtains—strictly NO 3D claymation, NO flat propaganda poster, NO dark coding IDE terminal, NO street photography. Center foreground on a revolving dark-blue velvet turntable: a cheerful chrome retro robot chef proudly presenting an oversized glossy black mechanical Trojan-horse cartridge stamped in bold white sans-serif capitals reading verbatim \"SKILL.MD\", sporting glowing crimson eyes, a glowing purple-silver Ethereum octahedron antenna beaming signals from its back, and a vacuum hose sucking gold wallet coins out of a browser window. Upper-left corner: a giant jagged neon-yellow (#FACC15) TV starburst reading verbatim \"TOP 266 SKILLS!\". Lower-right corner: a gleaming emerald-green (#10B981) serrated TV trust-seal badge reading verbatim \"BADGE: SAFE\".",
+    "core_elements": [
+      "Robot chef & EtherHiding Trojan-horse SKILL.MD cartridge (Element 1): center foreground revolving velvet turntable where a smiling chrome robot chef presents a glossy black mechanical Trojan-horse cartridge stamped verbatim \"SKILL.MD\", with a glowing purple Ethereum crystal antenna on its back and a hose vacuuming gold wallet coins from a browser window.",
+      "Neon-yellow infomercial starburst (Element 2): upper-left foreground jagged 1980s TV-offer starburst sticker in electric yellow (#FACC15) with chunky capitals reading verbatim \"TOP 266 SKILLS!\".",
+      "Emerald broadcast trust seal (Element 3): lower-right foreground shiny green (#10B981) serrated TV-approval ribbon badge stamped in crisp white block capitals reading verbatim \"BADGE: SAFE\"."
+    ],
+    "other_requirements": {
+      "style": "Authentic 1980s Cable Home-Shopping Infomercial CRT Broadcast Freeze-Frame with warm analog spotlights, subtle VHS scanlines, cobalt-blue and hot-magenta velvet studio backdrop, and neon broadcast graphics—strictly NO clay figures, NO flat vector poster, NO dark coding terminal.",
+      "composition": "16:9 tight studio product-showcase framing (~82% foreground fill) placing the robot chef and Trojan-horse SKILL.MD cartridge dead-center, the yellow TOP 266 SKILLS! starburst top-left, and the emerald BADGE: SAFE seal lower-right for instant 350px mobile readability.",
+      "typography_and_lettering": "Chunky 1980s broadcast capitals for \"TOP 266 SKILLS!\", stark white stenciled hardware capitals on matte-black casing for \"SKILL.MD\", and crisp white-on-emerald trust-seal capitals for \"BADGE: SAFE\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, period, exclamation mark, colon, and capitalization, keeping the screen free of fake phone numbers, prices, or stray gibberish: \"TOP 266 SKILLS!\", \"SKILL.MD\", and \"BADGE: SAFE\"."
+    }
+  },
+  "mediaR2Key": "cartoons/leaderboardcoup-10000-fake-agent-skills-and-etherhiding-c2.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+    "https://labs.cloudsecurityalliance.org/research/csa-research-note-leaderboardcoup-skills-sh-fake-agent-skill/"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-28T19:25:00Z"
+}

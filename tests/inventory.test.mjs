@@ -18,14 +18,14 @@ function makeFixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blocking-inv-'));
   const reportsDir = path.join(root, 'reports');
   const learnDir = path.join(root, 'learn');
-  const dataDir = path.join(root, 'data');
-  const releasesDir = path.join(root, 'releases');
+  const roastsDir = path.join(root, 'roasts');
+  const briefsDir = path.join(root, 'briefs');
   const glossaryPath = path.join(root, 'terms.json');
 
   fs.mkdirSync(reportsDir, { recursive: true });
   fs.mkdirSync(learnDir, { recursive: true });
-  fs.mkdirSync(dataDir, { recursive: true });
-  fs.mkdirSync(path.join(releasesDir, '2026-12-25'), { recursive: true });
+  fs.mkdirSync(roastsDir, { recursive: true });
+  fs.mkdirSync(briefsDir, { recursive: true });
 
   fs.writeFileSync(
     path.join(reportsDir, 'post-quantum-audit.mdx'),
@@ -94,49 +94,53 @@ publishedAt: "2026-12-20"
   );
 
   fs.writeFileSync(
-    path.join(dataDir, 'editorial-2026-12-25.json'),
+    path.join(roastsDir, 'evernode-no-pause-roast.json'),
     JSON.stringify({
-      releaseDate: '2026-12-25',
-      roastSignals: [
-        {
-          id: 'r1',
-          slug: 'evernode-no-pause-roast',
-          title: 'Evernode DePIN Ships Without Pause Button',
-          kicker: 'DAILY ROAST · DEPIN SECURITY',
-          verdictStamp: 'INFRASTRUCTURE COPE',
-          xHeatScore: 95,
-          caption: 'Sashimono drain forced a snapshot relaunch.',
-          roastBody: 'Plain text roast about Sashimono and EVR.',
-          mediaR2Key: 'cartoons/evernode-no-pause-roast.jpg',
-          publishedAt: '2026-12-25T14:30:00Z',
-        },
-        {
-          id: 'r2',
-          slug: 'x402-ships-live',
-          title: 'x402 Ships Cross-Chain USDC',
-          kicker: 'DAILY ROAST · RAILS',
-          verdictStamp: 'SHIPPING CODE',
-          xHeatScore: 90,
-          caption: 'Real settlement beats vapor.',
-          roastBody: 'Agents pay USDC across chains.',
-          mediaR2Key: 'cartoons/x402-ships-live.jpg',
-          publishedAt: '2026-12-25T14:20:00Z',
-        },
-      ],
-      researchBriefs: [
-        {
-          id: 'b1',
-          slug: 'evernode-brief',
-          query: 'Evernode Sashimono Exploit Analysis',
-          topicTag: 'DEPIN SECURITY',
-          verdictBadge: 'STRUCTURAL RISK',
-          xSentimentScore: 28,
-          createdAt: '2026-12-25T14:30:00Z',
-          keyRisks: ['Uncapped hooks drain reserves.'],
-          telemetry: { sources: ['evernode.org'] },
-          summaryMd: '## Verdict\n\nSee [spec gap](/glossary/#spec-gap) for details.',
-        },
-      ],
+      id: 'r1',
+      slug: 'evernode-no-pause-roast',
+      title: 'Evernode DePIN Ships Without Pause Button',
+      kicker: 'DAILY ROAST · DEPIN SECURITY',
+      verdictStamp: 'INFRASTRUCTURE COPE',
+      xHeatScore: 95,
+      caption: 'Sashimono drain forced a snapshot relaunch.',
+      roastBody: 'Plain text roast about Sashimono and EVR.',
+      mediaR2Key: 'cartoons/evernode-no-pause-roast.jpg',
+      cartoonPrompt: {
+        other_requirements: { style: '3D claymation fire drill' },
+      },
+      publishedAt: '2026-12-25T14:30:00Z',
+    })
+  );
+
+  fs.writeFileSync(
+    path.join(roastsDir, 'x402-ships-live.json'),
+    JSON.stringify({
+      id: 'r2',
+      slug: 'x402-ships-live',
+      title: 'x402 Ships Cross-Chain USDC',
+      kicker: 'DAILY ROAST · RAILS',
+      verdictStamp: 'SHIPPING CODE',
+      xHeatScore: 90,
+      caption: 'Real settlement beats vapor.',
+      roastBody: 'Agents pay USDC across chains.',
+      mediaR2Key: 'cartoons/x402-ships-live.jpg',
+      publishedAt: '2026-12-25T14:20:00Z',
+    })
+  );
+
+  fs.writeFileSync(
+    path.join(briefsDir, 'evernode-brief.json'),
+    JSON.stringify({
+      id: 'b1',
+      slug: 'evernode-brief',
+      query: 'Evernode Sashimono Exploit Analysis',
+      topicTag: 'DEPIN SECURITY',
+      verdictBadge: 'STRUCTURAL RISK',
+      xSentimentScore: 28,
+      createdAt: '2026-12-25T14:30:00Z',
+      keyRisks: ['Uncapped hooks drain reserves.'],
+      telemetry: { sources: ['evernode.org'] },
+      summaryMd: '## Verdict\n\nSee [spec gap](/glossary/#spec-gap) for details.',
     })
   );
 
@@ -170,19 +174,9 @@ publishedAt: "2026-12-20"
     ])
   );
 
-  fs.writeFileSync(
-    path.join(releasesDir, '2026-12-25', 'fact-ledger.json'),
-    JSON.stringify({
-      releaseDate: '2026-12-25',
-      visualStyleSlots: {
-        'evernode-no-pause-roast': '3D claymation fire drill',
-      },
-    })
-  );
-
   return {
     root,
-    opts: { reportsDir, learnDir, glossaryPath, dataDir, releasesDir },
+    opts: { reportsDir, learnDir, roastsDir, briefsDir, glossaryPath },
   };
 }
 

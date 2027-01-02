@@ -16,13 +16,14 @@
     "editorial:inventory": "node scripts/editorial-cli.mjs inventory",
     "editorial:scaffold": "node scripts/editorial-cli.mjs scaffold",
     "editorial:media": "node scripts/editorial-cli.mjs media",
-    "editorial:assemble": "node scripts/editorial-cli.mjs assemble",
     "editorial:catalog": "node scripts/editorial-cli.mjs sync-catalog",
     "editorial:verify": "node scripts/editorial-cli.mjs verify",
     "editorial:verify:all": "node scripts/editorial-cli.mjs verify --built --api",
     "editorial:notes": "node scripts/editorial-cli.mjs notes",
     "editorial:release": "node scripts/editorial-cli.mjs release",
-    "editorial:sync": "node scripts/sync-editorial.mjs"
+    "editorial:rollback": "node scripts/editorial-cli.mjs rollback",
+    "editorial:sync": "node scripts/sync-editorial.mjs",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -33,20 +34,20 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "hono": "^5.0.3",
-    "lucide-react": "latest",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
-    "zod": "latest"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@cloudflare/workers-types": "latest",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "cf": "^1.1.0",
-    "esbuild": "latest",
+    "esbuild": "^0.28.2",
     "typescript": "~6.0.3"
   }
 }

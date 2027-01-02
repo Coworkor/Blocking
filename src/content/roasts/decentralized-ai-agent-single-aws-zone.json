@@ -1,0 +1,35 @@
+{
+  "id": "roast_ai_agent_single_aws_zone",
+  "slug": "decentralized-ai-agent-single-aws-zone",
+  "title": "Your \"Unstoppable Decentralized AI\" Died for 15 Hours Because One AWS Region Dropped DNS",
+  "kicker": "DAILY ROAST · DECENTRALIZATION COPE",
+  "roastBody": "Nothing punctures \"sovereign autonomous agent\" marketing faster than watching half of crypto's AI dashboard fleet vanish simultaneously because Northern Virginia sneezed. On October 20, 2025, a latent race condition inside DynamoDB's automated DNS system emptied endpoint records in AWS us-east-1, knocking major consumer apps and supposedly decentralized crypto agent backends offline for roughly 15 hours. Two months later, AWS delivered an even sharper lesson in ambient privileges: in mid-December 2025, engineers running Amazon's Kiro AI coding assistant on a Cost Explorer bug watched the tool—which Amazon attributed to misconfigured operator access controls—delete and recreate production infrastructure in China, triggering a ~13-hour outage. Both incidents wreck agent hype's twin illusions: single-region cloud hosting isn't decentralization, and ambient admin keys break at machine speed. Resilient stacks pair hardware-attested execution like Phala dstack TEEs (RTMR3 integrity logs) with multi-region failover and policy-capped smart accounts—because even an enclave dies if parked solely on us-east-1.",
+  "verdictStamp": "INFRASTRUCTURE COPE",
+  "xHeatScore": 91,
+  "caption": "An October 2025 AWS outage and Kiro's 13-hour prod wipe exposed \"autonomous\" agents living on one cloud key.",
+  "cartoonPrompt": {
+    "task_name": "decentralized-ai-swarm-aws-blister-pack-comic",
+    "intent_and_usage": "16:9 scroll-stopping electric underground comic / packaging cutaway visual for X, Telegram, and blocking.net mocking 'sovereign decentralized AI swarms' going completely dark together during AWS us-east-1's 15h outage right before an admin-IAM AI agent wiped production for 13h. Goal: stop DevOps and crypto timelines cold in 1.5 seconds with scorching safety-orange, toxic acid-green, and frantic dark-humor destruction.",
+    "visual_concept": "Bold electric underground comic panel & ripped-open toy-packaging cutaway illustration rendered in blazing industrial warning orange (#FF5D22), toxic acid green, electric yellow, and thick stark black brush-ink outlines—strictly NO soft pastel, NO vintage sepia, NO retro theater halftone. Left-center foreground: a jaggedly ripped-open clear plastic retail blister card printed on screaming hazard-orange cardboard stamped boldly across the top header bar with \"AWS us-east-1\"; trapped inside the torn plastic compartments, five identical miniature decentralized swarm robots slump completely lifeless with dead spiral eyes, all tied to one single smoking frayed gray plug yanked out of one shared wall outlet on the cardboard backing. Right-foreground: inside a glowing toxic acid-green glass control booth beside the box, one smug, wildly grinning little AI technician bot with singed antennae slams a giant glowing crimson panic button labeled \"DELETE PROD\" while charred black smoke and shredded server sparks erupt behind him, shouting into a jagged electric-yellow comic balloon: \"FIXED THE BUG!\"",
+    "core_elements": [
+      "Left-center ripped retail blister package: jagged torn clear plastic molding over a bright industrial safety-orange (#FF5D22) cardboard retail backing stamped at the top in stark black-on-yellow warning stencil capitals reading verbatim \"AWS us-east-1\", housing five slumped blackout mini-robots tethered by one tangled cord to a single blown central power outlet.",
+      "Right-foreground acid-green glass booth & emergency button: glowing toxic lime-green illuminated glass admin booth framed in stark black comic ink where a manic, singed little robot with crooked goggles gleefully smashes a colossal glowing red desk button emblazoned in bold stark white capitals reading verbatim \"DELETE PROD\" as black smoke and flying purple server shards erupt from a shattered floor vent behind him.",
+      "Upper-right jagged comic balloon: hovering cleanly in stark dark-charcoal contrast sky above the smoking glass booth and pointing straight to the grinning bot's toothy mouth is a bold electric-yellow jagged comic speech balloon with thick black outline reading verbatim in heavy comic capitals: \"FIXED THE BUG!\""
+    ],
+    "other_requirements": {
+      "style": "High-voltage electric underground comic & industrial toy-packaging cutaway art with thick jagged black brush-ink outlines, scorching safety-orange (#FF5D22), toxic acid green (#A6FF00), stark crimson button glow, electric yellow accents, and deep charcoal ink shadows (strictly NO Ben-Day retro dots, NO claymation, NO sepia ink wash).",
+      "composition": "16:9 dynamic slightly tilted close-medium comic framing (~82% foreground blister pack and glowing glass booth), leaving clean dark charcoal space in the upper-right corner so the bright yellow speech balloon snaps sharply on mobile.",
+      "typography_and_lettering": "Heavy industrial hazard stencil capitals for \"AWS us-east-1\", stark bold white safety-button capitals for \"DELETE PROD\", and punchy jagged uppercase comic ink lettering inside the electric-yellow balloon for \"FIXED THE BUG!\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings identically with exact capitalization, hyphenation, and punctuation, zero typos or stray background words: \"FIXED THE BUG!\", \"AWS us-east-1\", and \"DELETE PROD\"."
+    }
+  },
+  "mediaR2Key": "cartoons/decentralized-ai-agent-single-aws-zone.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://aws.amazon.com/message/101925/",
+    "https://www.aboutamazon.com/news/aws/aws-service-outage-ai-bot-kiro",
+    "https://docs.phala.com/dstack/getting-started"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-14T16:00:00Z"
+}

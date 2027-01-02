@@ -2,7 +2,7 @@
 
 The Creative Track (`blocking-editorial-creation` + `blocking-cartoon-generation`) delivers pure analytical prose, verified facts, and audited visuals to the **Site Packager** (`blocking-site-publishing`). Writers never write Astro imports, `<Term>` JSX, `catalog.ts`, CSS, or D1 SQL.
 
-## 1. Shared Release Truth (`src/data/releases/<YYYY-MM-DD>/fact-ledger.json`)
+## 1. Shared Release Truth (Working Fact Ledger)
 
 Maintained by the Coordinator from Phase 0 through Phase 3 so parallel authors never contradict each other on shared metrics, protocol timelines, or official domains:
 - `canonicalFacts[]`: `{ topic, claim, denominator, verifiedUrls[] }` — single source of truth whenever two deliverables cite the same dataset or event.
@@ -14,7 +14,7 @@ Run `pnpm run editorial:inventory -- --check "<topic>"` during Phase 0.5 scoutin
 
 ## 2. Creative Track Outputs
 
-1. **Approved Manuscripts** (`src/data/releases/<YYYY-MM-DD>/manuscripts/<name>.md`):
+1. **Approved Manuscripts** (passed directly to disjoint Site Packagers; scratch drafts never committed under `src/data/releases/`):
    - **Reports / Learn**: Clean Markdown prose, tables, runnable code fences, explicit `**Sources & As-Of (YYYY-MM-DD UTC):**` with verified `https://` links, and inline glossary markers `[[term-id|surface phrase]]`.
    - **Plain-JSX vs. Markdown Field Awareness**:
      - *Markdown-rendered*: Report MDX body, Learn MDX body, Research Brief `summaryMd`.
@@ -22,7 +22,7 @@ Run `pnpm run editorial:inventory -- --check "<topic>"` during Phase 0.5 scoutin
    - **Editorial Caption**: `<= 140` chars (`editorial:verify` warns above 140). Must complement—not repeat verbatim—the text already rendered inside the cartoon image.
 
 2. **Visual Director Deliverables** (`blocking-cartoon-generation`):
-   - Canonical 5-field JSON prompt saved at `src/data/releases/<YYYY-MM-DD>/prompts/<slug>.json` (`task_name`, `intent_and_usage`, `visual_concept`, `core_elements`, `other_requirements`).
+   - Canonical 5-field JSON prompt embedded directly in `src/content/roasts/<slug>.json` (`cartoonPrompt`: `task_name`, `intent_and_usage`, `visual_concept`, `core_elements`, `other_requirements`).
    - Verified raw artifact image path (inspected via `read_file` for comedic punch and exact verbatim spelling).
 
 ## 3. Site Packager Ownership (Automated via `scripts/editorial/`)
@@ -30,5 +30,5 @@ Run `pnpm run editorial:inventory -- --check "<topic>"` during Phase 0.5 scoutin
 - Transform `[[term-id|surface]]` -> `<Term id="term-id">surface</Term>` (MDX, importing `../../components/editorial/Term.astro`) or `[surface](/glossary/#term-id)` (Brief `summaryMd`).
 - Keep Report Bento metrics concise (`label <= 30`, `value <= 10`) without altering underlying facts.
 - Wrap MDX-hazardous prose tokens outside code fences (e.g., `` `<5%` ``, `` `{expr}` ``) and strip raw Markdown from plain-JSX fields.
-- Run `editorial:media`, `editorial:assemble --merge-glossary`, `editorial:catalog --write`, `editorial:sync --prune`, `pnpm run build`, and `editorial:verify:all`.
+- Run `editorial:media`, `editorial:catalog -- --write`, `editorial:sync -- --prune`, `pnpm run build`, and `editorial:verify:all`.
 - On multi-section/sitewide upgrades, complete the **Whole-Site Shell Gate** (`src/pages/`, `src/components/`, `src/styles/app.css`, `src/server/api.ts`).

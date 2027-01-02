@@ -1,170 +1,129 @@
 /**
- * Pure release diffing & Release Notes Markdown generator comparing a target
- * editorial release against the immediately preceding release bundle.
+ * Git-tag-based release diffing and single root `RELEASES.md` ledger helpers.
+ * Zero date-batch bundles or carryforward snapshots required.
  */
 
 import fs from 'node:fs';
-import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
-  DATA_DIR,
+  BRIEFS_DIR,
+  D1_ID,
   GLOSSARY_PATH,
   LEARN_DIR,
-  RELEASES_DIR,
   REPORTS_DIR,
+  ROASTS_DIR,
+  ROOT,
+  SITE_ORIGIN,
+  WORKER_NAME,
 } from './config.mjs';
-import { listMdxFiles, parseFrontmatter } from './fs-utils.mjs';
+import { listMdxFiles, loadAllBriefs, loadAllRoasts, parseFrontmatter } from './fs-utils.mjs';
 
-const SITE_ORIGIN = 'https://blocking.net';
+const PLATFORM_PREFIX_RE = /^(?:src\/(?:server|pages|components|styles|layouts|lib)\/|src\/middleware\.ts$|scripts\/|\.github\/|\.githooks\/|cloudflare\.config\.ts$|astro\.config\.mjs$|package\.json$|pnpm-lock\.yaml$)/;
 
-function listReleaseDates(dataDir) {
-  if (!dataDir || !fs.existsSync(dataDir)) return [];
-  return fs
-    .readdirSync(dataDir)
-    .map((f) => f.match(/^editorial-(\d{4}-\d{2}-\d{2})\.json$/)?.[1])
-    .filter(Boolean)
-    .sort();
+function runGit(args, cwd = ROOT) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
 }
 
-export function resolveReleasePair({ dataDir = DATA_DIR, date, prevDate } = {}) {
-  const dates = listReleaseDates(dataDir);
-  if (!dates.length) {
-    throw new Error(`No editorial-YYYY-MM-DD.json bundles found in ${dataDir}`);
+export function listReleaseTags(cwd = ROOT) {
+  try {
+    return runGit(['tag', '-l', 'release/*', '--sort=-creatordate'], cwd)
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
   }
-  const targetDate = typeof date === 'string' && date.trim() ? date.trim() : dates[dates.length - 1];
-  const targetPath = path.join(dataDir, `editorial-${targetDate}.json`);
-  if (!fs.existsSync(targetPath)) {
-    throw new Error(`Target release bundle not found: ${targetPath}`);
-  }
+}
 
-  let resolvedPrevDate = null;
-  if (typeof prevDate === 'string' && prevDate.trim()) {
-    resolvedPrevDate = prevDate.trim();
-  } else {
-    const earlier = dates.filter((d) => d < targetDate);
-    resolvedPrevDate = earlier.length ? earlier[earlier.length - 1] : null;
+export function findLatestReleaseTag(cwd = ROOT) {
+  const tags = listReleaseTags(cwd);
+  return tags.length ? tags[0] : null;
+}
+
+export function computeNextReleaseTag(existingTags = [], now = new Date()) {
+  const datePart = now.toISOString().slice(0, 10);
+  const base = `release/${datePart}`;
+  const tagSet = new Set(existingTags);
+  if (!tagSet.has(base)) return base;
+  for (let n = 2; n < 1000; n++) {
+    const candidate = `${base}.${n}`;
+    if (!tagSet.has(candidate)) return candidate;
   }
-  const prevPath = resolvedPrevDate ? path.join(dataDir, `editorial-${resolvedPrevDate}.json`) : null;
-  return {
-    targetDate,
-    targetPath,
-    prevDate: prevPath && fs.existsSync(prevPath) ? resolvedPrevDate : null,
-    prevPath: prevPath && fs.existsSync(prevPath) ? prevPath : null,
+  return `${base}.${Date.now()}`;
+}
+
+function classifyChangedPaths(changedEntries) {
+  const buckets = {
+    reports: { added: [], updated: [], removed: [] },
+    learn: { added: [], updated: [], removed: [] },
+    roasts: { added: [], updated: [], removed: [] },
+    briefs: { added: [], updated: [], removed: [] },
+    glossaryChanged: false,
+    platformFiles: [],
   };
-}
 
-function stableJson(val) {
-  return JSON.stringify(val ?? null);
-}
+  for (const { status, filePath } of changedEntries) {
+    const code = String(status || '').charAt(0).toUpperCase();
+    const bucket = code === 'A' ? 'added' : code === 'D' ? 'removed' : 'updated';
 
-function diffCollectionBySlug(currentItems, prevItems, signatureFn) {
-  if (!prevItems) {
-    return { added: [...currentItems], updated: [], removed: [] };
-  }
-  const prevMap = new Map(prevItems.map((item) => [item.slug, item]));
-  const currMap = new Map(currentItems.map((item) => [item.slug, item]));
-  const added = [];
-  const updated = [];
-  const removed = [];
-
-  for (const item of currentItems) {
-    const prev = prevMap.get(item.slug);
-    if (!prev) {
-      added.push(item);
-    } else if (signatureFn(item) !== signatureFn(prev)) {
-      updated.push(item);
+    const rMatch = filePath.match(/^src\/content\/reports\/([^/]+)\.mdx$/);
+    if (rMatch) {
+      buckets.reports[bucket].push(rMatch[1]);
+      continue;
+    }
+    const lMatch = filePath.match(/^src\/content\/learn\/([^/]+)\.mdx$/);
+    if (lMatch) {
+      buckets.learn[bucket].push(lMatch[1]);
+      continue;
+    }
+    const roMatch = filePath.match(/^src\/content\/roasts\/([^/]+)\.json$/);
+    if (roMatch) {
+      buckets.roasts[bucket].push(roMatch[1]);
+      continue;
+    }
+    const bMatch = filePath.match(/^src\/content\/briefs\/([^/]+)\.json$/);
+    if (bMatch) {
+      buckets.briefs[bucket].push(bMatch[1]);
+      continue;
+    }
+    if (filePath === 'src/content/glossary/terms.json') {
+      buckets.glossaryChanged = true;
+      continue;
+    }
+    if (PLATFORM_PREFIX_RE.test(filePath)) {
+      buckets.platformFiles.push(filePath);
     }
   }
-  for (const prev of prevItems) {
-    if (!currMap.has(prev.slug)) removed.push(prev);
+  return buckets;
+}
+
+function parseGitNameStatus(output) {
+  const entries = [];
+  for (const rawLine of String(output || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const cols = line.split('\t');
+    if (cols.length < 2) continue;
+    const status = cols[0];
+    const filePath = status.startsWith('R') && cols.length >= 3 ? cols[2] : cols[1];
+    entries.push({ status, filePath });
   }
-  return { added, updated, removed };
+  return entries;
 }
 
-function isInReleaseWindow(itemDate, targetDate, prevDate) {
-  if (!itemDate) return false;
-  if (prevDate) return itemDate > prevDate && itemDate <= targetDate;
-  return itemDate === targetDate;
-}
-
-function loadNewGlossaryTerms({ releasesDir, releaseDate, glossaryPath }) {
-  const glossaryRaw = glossaryPath && fs.existsSync(glossaryPath)
-    ? JSON.parse(fs.readFileSync(glossaryPath, 'utf8'))
-    : [];
-  const glossaryById = new Map(glossaryRaw.map((t) => [t.id, t]));
-  const addedMap = new Map();
-
-  const releaseDir = releasesDir && releaseDate ? path.join(releasesDir, releaseDate) : null;
-  if (releaseDir && fs.existsSync(releaseDir)) {
-    const shards = fs
-      .readdirSync(releaseDir)
-      .filter((f) => /^direction-.+\.json$/.test(f))
-      .sort();
-    for (const sf of shards) {
-      const parsed = JSON.parse(fs.readFileSync(path.join(releaseDir, sf), 'utf8'));
-      for (const term of parsed.glossaryAdditions || []) {
-        if (term?.id && !addedMap.has(term.id)) {
-          addedMap.set(term.id, term);
-        }
-      }
-    }
-    if (addedMap.size === 0) {
-      const ledgerPath = path.join(releaseDir, 'fact-ledger.json');
-      if (fs.existsSync(ledgerPath)) {
-        const ledger = JSON.parse(fs.readFileSync(ledgerPath, 'utf8'));
-        for (const id of ledger.approvedGlossaryIds || []) {
-          const found = glossaryById.get(id);
-          if (found && !addedMap.has(id)) addedMap.set(id, found);
-        }
-      }
-    }
-  }
-
-  return {
-    total: glossaryRaw.length,
-    added: [...addedMap.values()],
-  };
-}
-
-export function computeReleaseDiff({ date, prevDate, opts = {} } = {}) {
+export function computeReleaseDiff({ sinceRef, opts = {} } = {}) {
+  const cwd = opts.cwd ?? ROOT;
   const reportsDir = opts.reportsDir ?? REPORTS_DIR;
   const learnDir = opts.learnDir ?? LEARN_DIR;
+  const roastsDir = opts.roastsDir ?? ROASTS_DIR;
+  const briefsDir = opts.briefsDir ?? BRIEFS_DIR;
   const glossaryPath = opts.glossaryPath ?? GLOSSARY_PATH;
-  const dataDir = opts.dataDir ?? DATA_DIR;
-  const releasesDir = opts.releasesDir ?? RELEASES_DIR;
 
-  const pair = resolveReleasePair({ dataDir, date, prevDate });
-  const targetBundle = JSON.parse(fs.readFileSync(pair.targetPath, 'utf8'));
-  const prevBundle = pair.prevPath ? JSON.parse(fs.readFileSync(pair.prevPath, 'utf8')) : null;
-
-  const roastDiff = diffCollectionBySlug(
-    targetBundle.roastSignals || [],
-    prevBundle ? prevBundle.roastSignals || [] : null,
-    (r) =>
-      stableJson({
-        title: r.title,
-        caption: r.caption,
-        roastBody: r.roastBody,
-        verdictStamp: r.verdictStamp,
-        xHeatScore: r.xHeatScore,
-        sourceXUrls: r.sourceXUrls || [],
-        mediaR2Key: r.mediaR2Key,
-      })
-  );
-
-  const briefDiff = diffCollectionBySlug(
-    targetBundle.researchBriefs || [],
-    prevBundle ? prevBundle.researchBriefs || [] : null,
-    (b) =>
-      stableJson({
-        query: b.query,
-        verdictBadge: b.verdictBadge,
-        xSentimentScore: b.xSentimentScore,
-        summaryMd: b.summaryMd,
-        keyRisks: b.keyRisks,
-        telemetry: b.telemetry,
-      })
-  );
-
+  const baseRef = sinceRef !== undefined ? sinceRef : findLatestReleaseTag(cwd);
   const allReports = listMdxFiles(reportsDir).map((f) => {
     const { data } = parseFrontmatter(f.raw, f.file);
     return {
@@ -172,14 +131,9 @@ export function computeReleaseDiff({ date, prevDate, opts = {} } = {}) {
       title: String(data.title || f.slug),
       category: String(data.category || ''),
       readingTime: String(data.readingTime || ''),
-      publishedAt: data.publishedAt ? String(data.publishedAt) : null,
       url: `${SITE_ORIGIN}/reports/${f.slug}/`,
     };
   });
-  const newReports = allReports
-    .filter((r) => isInReleaseWindow(r.publishedAt, pair.targetDate, pair.prevDate))
-    .sort((a, b) => a.slug.localeCompare(b.slug));
-
   const allLearn = listMdxFiles(learnDir).map((f) => {
     const { data } = parseFrontmatter(f.raw, f.file);
     return {
@@ -188,84 +142,169 @@ export function computeReleaseDiff({ date, prevDate, opts = {} } = {}) {
       track: String(data.track || ''),
       stepOrder: Number(data.stepOrder ?? 0),
       duration: String(data.duration || ''),
-      publishedAt: data.publishedAt ? String(data.publishedAt) : null,
       url: `${SITE_ORIGIN}/learn/${f.slug}/`,
     };
   });
-  const newLearn = allLearn
-    .filter((l) => isInReleaseWindow(l.publishedAt, pair.targetDate, pair.prevDate))
-    .sort((a, b) => a.track.localeCompare(b.track) || a.stepOrder - b.stepOrder);
-
-  const glossaryInfo = loadNewGlossaryTerms({
-    releasesDir,
-    releaseDate: pair.targetDate,
-    glossaryPath,
-  });
-
-  const stripRoast = (r) => ({
+  const allRoasts = loadAllRoasts(roastsDir).map((r) => ({
     slug: r.slug,
     title: r.title,
     verdictStamp: r.verdictStamp,
     xHeatScore: r.xHeatScore,
-    caption: r.caption || '',
+    mediaR2Key: r.mediaR2Key,
     url: `${SITE_ORIGIN}/signals/${r.slug}`,
-  });
-  const stripBrief = (b) => ({
+  }));
+  const allBriefs = loadAllBriefs(briefsDir).map((b) => ({
     slug: b.slug,
     query: b.query,
-    topicTag: b.topicTag,
     verdictBadge: b.verdictBadge,
     xSentimentScore: b.xSentimentScore,
     url: `${SITE_ORIGIN}/briefs/${b.slug}`,
-  });
-  const stripTerm = (t) => ({
-    id: t.id,
-    term: t.term,
-    category: t.category,
-    url: `${SITE_ORIGIN}/glossary/#${t.id}`,
-  });
+  }));
+  const allGlossary = glossaryPath && fs.existsSync(glossaryPath)
+    ? JSON.parse(fs.readFileSync(glossaryPath, 'utf8'))
+    : [];
+
+  const reportsBySlug = new Map(allReports.map((r) => [r.slug, r]));
+  const learnBySlug = new Map(allLearn.map((l) => [l.slug, l]));
+  const roastsBySlug = new Map(allRoasts.map((r) => [r.slug, r]));
+  const briefsBySlug = new Map(allBriefs.map((b) => [b.slug, b]));
+
+  let changedEntries = [];
+  if (Array.isArray(opts.changedPaths)) {
+    changedEntries = opts.changedPaths;
+  } else if (baseRef) {
+    try {
+      changedEntries = parseGitNameStatus(runGit(['diff', '--name-status', `${baseRef}..HEAD`], cwd));
+    } catch {
+      changedEntries = [];
+    }
+  }
+
+  const classified = classifyChangedPaths(changedEntries);
+  const mapSlugs = (slugs, bySlug, prefix) =>
+    slugs.map((slug) => bySlug.get(slug) || { slug, title: slug, query: slug, url: `${SITE_ORIGIN}${prefix}${slug}` });
+
+  const glossaryAdded = [];
+  const glossaryRemoved = [];
+  if (baseRef && classified.glossaryChanged && !opts.changedPaths) {
+    try {
+      const oldTerms = JSON.parse(runGit(['show', `${baseRef}:src/content/glossary/terms.json`], cwd));
+      const oldIds = new Set(oldTerms.map((t) => t.id));
+      const currIds = new Set(allGlossary.map((t) => t.id));
+      for (const t of allGlossary) {
+        if (!oldIds.has(t.id)) {
+          glossaryAdded.push({ id: t.id, term: t.term, category: t.category, url: `${SITE_ORIGIN}/glossary/#${t.id}` });
+        }
+      }
+      for (const t of oldTerms) {
+        if (!currIds.has(t.id)) glossaryRemoved.push({ id: t.id, term: t.term });
+      }
+    } catch {
+      // glossary not present in baseRef
+    }
+  }
+
+  const hasContentChange =
+    classified.reports.added.length +
+      classified.reports.updated.length +
+      classified.reports.removed.length +
+      classified.learn.added.length +
+      classified.learn.updated.length +
+      classified.learn.removed.length +
+      classified.roasts.added.length +
+      classified.roasts.updated.length +
+      classified.roasts.removed.length +
+      classified.briefs.added.length +
+      classified.briefs.updated.length +
+      classified.briefs.removed.length +
+      glossaryAdded.length +
+      glossaryRemoved.length >
+    0;
+  const hasPlatformChange = classified.platformFiles.length > 0;
+  const releaseKind = !baseRef
+    ? 'baseline'
+    : hasContentChange && hasPlatformChange
+      ? 'content+platform'
+      : hasContentChange
+        ? 'content'
+        : 'platform';
 
   return {
-    releaseDate: pair.targetDate,
-    prevReleaseDate: pair.prevDate,
+    baseRef: baseRef || null,
+    releaseKind,
     generatedAtUtc: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     totals: {
       reports: allReports.length,
       learn: allLearn.length,
-      roasts: (targetBundle.roastSignals || []).length,
-      briefs: (targetBundle.researchBriefs || []).length,
-      glossary: glossaryInfo.total,
+      roasts: allRoasts.length,
+      briefs: allBriefs.length,
+      glossary: allGlossary.length,
     },
-    reports: { added: newReports },
-    learn: { added: newLearn },
+    reports: {
+      added: mapSlugs(classified.reports.added, reportsBySlug, '/reports/'),
+      updated: mapSlugs(classified.reports.updated, reportsBySlug, '/reports/'),
+      removed: classified.reports.removed.map((slug) => ({ slug })),
+    },
+    learn: {
+      added: mapSlugs(classified.learn.added, learnBySlug, '/learn/'),
+      updated: mapSlugs(classified.learn.updated, learnBySlug, '/learn/'),
+      removed: classified.learn.removed.map((slug) => ({ slug })),
+    },
     roasts: {
-      added: roastDiff.added.map(stripRoast),
-      updated: roastDiff.updated.map(stripRoast),
-      removed: roastDiff.removed.map(stripRoast),
+      added: mapSlugs(classified.roasts.added, roastsBySlug, '/signals/'),
+      updated: mapSlugs(classified.roasts.updated, roastsBySlug, '/signals/'),
+      removed: classified.roasts.removed.map((slug) => ({ slug })),
     },
     briefs: {
-      added: briefDiff.added.map(stripBrief),
-      updated: briefDiff.updated.map(stripBrief),
-      removed: briefDiff.removed.map(stripBrief),
+      added: mapSlugs(classified.briefs.added, briefsBySlug, '/briefs/'),
+      updated: mapSlugs(classified.briefs.updated, briefsBySlug, '/briefs/'),
+      removed: classified.briefs.removed.map((slug) => ({ slug })),
     },
-    glossary: { added: glossaryInfo.added.map(stripTerm) },
+    glossary: {
+      added: glossaryAdded,
+      removed: glossaryRemoved,
+    },
+    platformFiles: classified.platformFiles,
   };
 }
 
-function formatDelta(added, removed = 0) {
-  if (!added && !removed) return '—';
-  const parts = [];
-  if (added) parts.push(`+${added}`);
-  if (removed) parts.push(`-${removed}`);
-  return parts.join(' / ');
+export function parseRollbackAnchorsFromLedger(markdown, targetTag = null) {
+  const text = String(markdown || '');
+  const sections = [...text.matchAll(/^##\s+Release\s+(\S+)\s*$/gm)];
+  if (!sections.length) {
+    return { releaseTag: null, workerVersionId: null, previousWorkerVersionId: null, d1Bookmark: null, capturedAtUtc: null };
+  }
+
+  let selectedIdx = 0;
+  if (targetTag) {
+    selectedIdx = sections.findIndex((m) => m[1] === targetTag);
+    if (selectedIdx === -1) {
+      return { releaseTag: null, workerVersionId: null, previousWorkerVersionId: null, d1Bookmark: null, capturedAtUtc: null };
+    }
+  }
+
+  const start = sections[selectedIdx].index;
+  const end = selectedIdx + 1 < sections.length ? sections[selectedIdx + 1].index : text.length;
+  const block = text.slice(start, end);
+  const pick = (re) => block.match(re)?.[1]?.trim() || null;
+
+  return {
+    releaseTag: sections[selectedIdx][1],
+    workerVersionId: pick(/\*\*Worker Version ID:\*\*\s*`([^`]+)`/i),
+    previousWorkerVersionId: pick(/\*\*Previous Worker Version ID:\*\*\s*`([^`]+)`/i),
+    d1Bookmark: pick(/\*\*Pre-Deploy D1 Bookmark:\*\*\s*`([^`]+)`/i),
+    capturedAtUtc: pick(/\*\*Anchor Captured UTC:\*\*\s*([^\s].*?)\s*$/im),
+  };
 }
 
-export function renderReleaseNotesMarkdown(diff, meta = {}) {
+export function renderReleaseEntryMarkdown(diff, meta = {}) {
+  const tag = meta.releaseTag || computeNextReleaseTag();
   const lines = [
-    `# BLOCKING Release ${diff.releaseDate}`,
+    `## Release ${tag}`,
     '',
-    `- **Baseline:** ${diff.prevReleaseDate || 'Initial release'}`,
-    `- **Generated UTC:** ${diff.generatedAtUtc}`,
+    `- **Release Kind:** \`${diff.releaseKind}\``,
+    `- **Baseline Ref:** \`${diff.baseRef || 'none'}\``,
+    `- **Released UTC:** ${diff.generatedAtUtc}`,
     `- **Live Site:** ${SITE_ORIGIN}`,
   ];
   if (meta.workerVersionId) lines.push(`- **Worker Version ID:** \`${meta.workerVersionId}\``);
@@ -273,66 +312,36 @@ export function renderReleaseNotesMarkdown(diff, meta = {}) {
 
   lines.push(
     '',
-    '## Corpus Totals',
+    '### Corpus Totals',
     '',
-    '| Surface | Total | Delta |',
-    '| --- | ---: | ---: |',
-    `| Deep Dive Reports | ${diff.totals.reports} | ${formatDelta(diff.reports.added.length)} |`,
-    `| Learn Hub Guides | ${diff.totals.learn} | ${formatDelta(diff.learn.added.length)} |`,
-    `| Daily Roasts | ${diff.totals.roasts} | ${formatDelta(diff.roasts.added.length, diff.roasts.removed.length)} |`,
-    `| Research Briefs | ${diff.totals.briefs} | ${formatDelta(diff.briefs.added.length, diff.briefs.removed.length)} |`,
-    `| Glossary Terms | ${diff.totals.glossary} | ${formatDelta(diff.glossary.added.length)} |`
+    '| Surface | Total |',
+    '| --- | ---: |',
+    `| Deep Dive Reports | ${diff.totals.reports} |`,
+    `| Learn Hub Guides | ${diff.totals.learn} |`,
+    `| Daily Roasts | ${diff.totals.roasts} |`,
+    `| Research Briefs | ${diff.totals.briefs} |`,
+    `| Glossary Terms | ${diff.totals.glossary} |`
   );
 
-  if (diff.reports.added.length) {
-    lines.push('', '## New Deep Dive Reports', '');
-    for (const r of diff.reports.added) {
-      lines.push(`- [${r.title}](${r.url}) — *${r.category}* (${r.readingTime})`);
-    }
+  const changes = [];
+  for (const r of diff.reports.added) changes.push(`- **[NEW Report]** [${r.title}](${r.url})`);
+  for (const r of diff.reports.updated) changes.push(`- **[Updated Report]** [${r.title}](${r.url})`);
+  for (const l of diff.learn.added) changes.push(`- **[NEW Learn]** [${l.title}](${l.url})`);
+  for (const l of diff.learn.updated) changes.push(`- **[Updated Learn]** [${l.title}](${l.url})`);
+  for (const r of diff.roasts.added) changes.push(`- **[NEW Roast]** [${r.title}](${r.url}) — \`${r.verdictStamp || ''}\``);
+  for (const r of diff.roasts.updated) changes.push(`- **[Updated Roast]** [${r.title}](${r.url})`);
+  for (const b of diff.briefs.added) changes.push(`- **[NEW Brief]** [${b.query || b.slug}](${b.url}) — \`${b.verdictBadge || ''}\``);
+  for (const b of diff.briefs.updated) changes.push(`- **[Updated Brief]** [${b.query || b.slug}](${b.url})`);
+  for (const t of diff.glossary.added) changes.push(`- **[NEW Term]** [${t.term}](${t.url}) (\`${t.id}\`)`);
+  if (diff.platformFiles?.length) {
+    changes.push(`- **Platform files changed (${diff.platformFiles.length}):** ${diff.platformFiles.slice(0, 8).map((p) => `\`${p}\``).join(', ')}${diff.platformFiles.length > 8 ? ', …' : ''}`);
+  }
+  if (changes.length) {
+    lines.push('', '### Changes Since Baseline', '', ...changes);
   }
 
-  if (diff.learn.added.length) {
-    lines.push('', '## New Learn Hub Guides', '');
-    for (const l of diff.learn.added) {
-      lines.push(`- [${l.title}](${l.url}) — \`${l.track}\` Step ${l.stepOrder} (${l.duration})`);
-    }
-  }
-
-  if (diff.roasts.added.length || diff.roasts.updated.length || diff.roasts.removed.length) {
-    lines.push('', '## Daily Roasts', '');
-    for (const r of diff.roasts.added) {
-      lines.push(`- **[NEW]** [${r.title}](${r.url}) — \`${r.verdictStamp}\` (heat ${r.xHeatScore})`);
-    }
-    if (diff.roasts.updated.length) {
-      lines.push(`- **Updated:** ${diff.roasts.updated.length} existing roast(s) (${diff.roasts.updated.map((r) => `\`${r.slug}\``).slice(0, 6).join(', ')}${diff.roasts.updated.length > 6 ? ', …' : ''})`);
-    }
-    for (const r of diff.roasts.removed) {
-      lines.push(`- **[REMOVED]** \`${r.slug}\` — ${r.title}`);
-    }
-  }
-
-  if (diff.briefs.added.length || diff.briefs.updated.length || diff.briefs.removed.length) {
-    lines.push('', '## Research Briefs', '');
-    for (const b of diff.briefs.added) {
-      lines.push(`- **[NEW]** [${b.query}](${b.url}) — \`${b.verdictBadge}\` (sentiment ${b.xSentimentScore}/100)`);
-    }
-    if (diff.briefs.updated.length) {
-      lines.push(`- **Updated:** ${diff.briefs.updated.length} existing brief(s)`);
-    }
-    for (const b of diff.briefs.removed) {
-      lines.push(`- **[REMOVED]** \`${b.slug}\` — ${b.query}`);
-    }
-  }
-
-  if (diff.glossary.added.length) {
-    lines.push('', '## Glossary Additions', '');
-    for (const t of diff.glossary.added) {
-      lines.push(`- [${t.term}](${t.url}) (\`${t.id}\`, *${t.category}*)`);
-    }
-  }
-
-  if (meta.verification || meta.liveStorage) {
-    lines.push('', '## Verification & Live Deployment Receipts', '');
+  if (meta.verification || meta.liveStorage || meta.liveHttp) {
+    lines.push('', '### Verification & Live Receipts', '');
     if (meta.verification) lines.push(`- **Verification:** ${meta.verification}`);
     if (meta.liveStorage) {
       const ls = meta.liveStorage;
@@ -345,24 +354,61 @@ export function renderReleaseNotesMarkdown(diff, meta = {}) {
         );
       }
     }
+    if (meta.liveHttp) {
+      lines.push(
+        `- **Live HTTP (${meta.liveHttp.origin}):** ${meta.liveHttp.passed}/${meta.liveHttp.checked} probes passed`
+      );
+    }
   }
 
-  const dispatchLines = [`BLOCKING ${diff.releaseDate} Release is live on blocking.net:`];
-  for (const r of diff.reports.added) dispatchLines.push(`• Report: ${r.title} ${r.url}`);
-  for (const l of diff.learn.added) dispatchLines.push(`• Guide (${l.track} #${l.stepOrder}): ${l.title} ${l.url}`);
-  for (const r of diff.roasts.added) dispatchLines.push(`• Roast [${r.verdictStamp}]: ${r.url}`);
-  if (diff.glossary.added.length) {
-    dispatchLines.push(`• +${diff.glossary.added.length} Glossary terms: ${diff.glossary.added.map((t) => t.id).join(', ')}`);
+  const ra = meta.rollbackAnchor;
+  if (ra && (ra.previousWorkerVersionId || ra.d1Bookmark)) {
+    lines.push('', '### Rollback Anchors & Runbook', '');
+    if (ra.previousWorkerVersionId) {
+      lines.push(`- **Previous Worker Version ID:** \`${ra.previousWorkerVersionId}\``);
+    }
+    if (ra.d1Bookmark) {
+      lines.push(`- **Pre-Deploy D1 Bookmark:** \`${ra.d1Bookmark}\``);
+    }
+    if (ra.capturedAtUtc) {
+      lines.push(`- **Anchor Captured UTC:** ${ra.capturedAtUtc}`);
+    }
+    const rbCmds = [
+      `pnpm run editorial:rollback -- --tag ${tag}`,
+    ];
+    if (ra.previousWorkerVersionId) {
+      rbCmds.push(
+        `pnpm exec cf workers deployments create --script-name ${WORKER_NAME} --strategy percentage --versions '[{"version_id":"${ra.previousWorkerVersionId}","percentage":100}]'`
+      );
+    }
+    if (ra.d1Bookmark) {
+      rbCmds.push(
+        `pnpm exec cf d1 time-travel restore ${D1_ID} --bookmark ${ra.d1Bookmark} --dry-run`
+      );
+    }
+    lines.push('', '```bash', ...rbCmds, '```');
   }
 
-  lines.push(
-    '',
-    '## Ready-to-Post Social Dispatch (X / Telegram)',
-    '',
-    '```text',
-    ...dispatchLines,
-    '```',
-    ''
-  );
-  return lines.join('\n');
+  return lines.join('\n') + '\n';
+}
+
+export function prependReleaseEntryToLedger(ledgerPath, entryMarkdown) {
+  const header =
+    '# BLOCKING Releases\n\nSingle chronological ledger of production releases on [blocking.net](https://blocking.net). Each entry records its immutable Git commit SHA, deployed Worker Version ID, rollback anchors, and diff summary computed directly from Git history.\n\n';
+  const entry = entryMarkdown.trim() + '\n';
+
+  if (!fs.existsSync(ledgerPath)) {
+    fs.writeFileSync(ledgerPath, `${header}${entry}`, 'utf8');
+    return;
+  }
+
+  const existing = fs.readFileSync(ledgerPath, 'utf8');
+  const firstReleaseIdx = existing.search(/^##\s+Release\s+/m);
+  if (firstReleaseIdx === -1) {
+    fs.writeFileSync(ledgerPath, `${existing.trimEnd()}\n\n${entry}`, 'utf8');
+    return;
+  }
+  const preamble = existing.slice(0, firstReleaseIdx).trimEnd();
+  const rest = existing.slice(firstReleaseIdx).trimStart();
+  fs.writeFileSync(ledgerPath, `${preamble}\n\n${entry}\n${rest}`, 'utf8');
 }

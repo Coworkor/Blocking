@@ -20,7 +20,7 @@ We design **scroll-stopping, share-worthy satirical visuals for X, Telegram, and
 
 ### Step 2: Compile Canonical 5-Field JSON Prompt + Complementary Web Caption
 
-Save the winning concept to `src/data/releases/<YYYY-MM-DD>/prompts/<slug>.json` (scaffoldable via `pnpm run editorial:scaffold -- --kind cartoon-prompt --date YYYY-MM-DD --slug <slug>`) following [JSON Prompt Schema](./references/json-prompt-schema.md):
+Embed the winning 5-field `cartoonPrompt` JSON object directly inside `src/content/roasts/<slug>.json` (scaffoldable via `pnpm run editorial:scaffold -- --kind roast --slug <slug>`) following [JSON Prompt Schema](./references/json-prompt-schema.md):
 - `task_name`
 - `intent_and_usage`
 - `visual_concept`
@@ -38,4 +38,4 @@ Save the winning concept to `src/data/releases/<YYYY-MM-DD>/prompts/<slug>.json`
    - *Direction of irony & anti-PR tension*: Does the visual clearly satirize the friction/trap rather than accidentally looking like polite corporate promotional art?
    - *Mobile `350px` legibility (especially low floor props)*: Labels on floor wedges, pedestals, or small badges shrink fastest on phone feeds—oversize prop faces and regenerate if secondary text looks cramped next to top banners.
    - *Exact typography*: Every double-quoted string matches verbatim with zero misspelled characters or stray gibberish. Regenerate or apply a targeted edit if any word or gag direction misses.
-3. **Hand Off to Site Packager**: Deliver verified artifact path + `prompts/<slug>.json` + `roastSignals[].caption` (synced 1-to-1 into `roastSignals[].cartoonPrompt` and `src/lib/roast-caption.ts`) for perceptual Q88 compression via `pnpm run editorial:media`.
+3. **Hand Off to Site Packager**: Deliver verified artifact path + 5-field `cartoonPrompt` JSON object + `caption` (stored directly in `src/content/roasts/<slug>.json` and mirrored in `src/lib/roast-caption.ts`) for perceptual Q88 compression via `pnpm run editorial:media`.

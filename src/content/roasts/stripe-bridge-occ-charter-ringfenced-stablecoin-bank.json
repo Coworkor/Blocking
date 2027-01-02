@@ -1,0 +1,35 @@
+{
+  "id": "roast_stripe_bridge_occ_charter",
+  "slug": "stripe-bridge-occ-charter-ringfenced-stablecoin-bank",
+  "title": "Stripe Just Won a Federal Stablecoin Bank Charter—Inside a $45M Glass Box With 60-Day Permission Slips",
+  "kicker": "DAILY ROAST · STABLECOIN RAILS",
+  "roastBody": "Crypto Twitter celebrated Stripe's December 21, 2026 final OCC approval for Bridge National Trust Bank as the day stablecoins officially ate legacy banking. Read the charter conditions and a sharper institutional reality emerges: Bridge is a federally supervised uninsured national trust bank authorized to issue GENIUS Act dollar stablecoins, backed by a $45 million minimum Tier 1 capital floor, a $22.5 million liquid buffer, 180 days of operating expenses, zero deposit lending, and 60-day OCC prior-notice gates on third-party reserves and crypto orchestration. Four days later, Coinbase's December 25 deposit-processing bug exposed the clock-speed mismatch federal charters cannot fix: issuer solvency runs on a 60-day supervisory clock, whereas attackers swapped ~99% of an estimated $85.6M–$86.4M outflow out of freezable USDC into ETH and DAI on sub-hour DEX rails before issuers could freeze more than $604,095 (0.7%).",
+  "verdictStamp": "SHIPPING CODE",
+  "xHeatScore": 89,
+  "caption": "Bridge won a federal OCC charter on a 60-day supervisory clock—days before Coinbase's exploit exited 99% of ~$86M on sub-hour DEX rails.",
+  "cartoonPrompt": {
+    "task_name": "stripe-bridge-occ-charter-daylight-glass-box-comedy",
+    "intent_and_usage": "16:9 Hyper-Real 35mm Daylight Architectural & Commercial Comedy Photography for X, Telegram, and blocking.net satirizing Stripe's Bridge National Trust Bank winning final OCC federal charter approval while being tightly ring-fenced inside a $45M capital glass box behind 60-day OCC non-objection gates. Goal: instant <1.5s visual comedy contrasting federal charter prestige with claustrophobic regulatory guardrails.",
+    "visual_concept": "Hyper-real 35mm daylight architectural comedy photograph inside a sunlit classical Wall Street marble-and-limestone federal trust bank lobby—strictly NO 3D claymation, NO VHS scanlines, NO Constructivist poster, NO comic halftone dots. Upper-left marble pillar: a gleaming brushed-brass federal bank plaque with sharp dark-bronze serif capitals reading verbatim \"OCC CHARTER\". Center foreground: a comically cramped crystal-clear bulletproof glass display box on a granite pedestal where a sleek white-and-cobalt autonomous AI payment robot wearing a tiny green banker's visor is squeezed inside with its metal hands pressed eagerly against the glass above neat stacks of blue digital-dollar coins, bearing a brushed-steel pedestal nameplate reading verbatim \"$45M GLASS BOX\". Right foreground blocking the exit: a polished-brass stanchion, plush red velvet rope, and locked stainless-steel turnstile topped with a crisp navy-and-white federal regulatory sign reading verbatim \"60-DAY GATE\".",
+    "core_elements": [
+      "Brushed-brass federal bank plaque (Element 1): upper-left sunlit limestone pillar displaying an engraved brushed-brass architectural plaque with sharp dark-bronze serif capitals reading verbatim \"OCC CHARTER\".",
+      "Cramped bulletproof glass terrarium vault (Element 2): center foreground crystal-clear armored glass display box on a granite plinth holding a sleek white-and-blue autonomous payment robot in a green banker's visor pressed eagerly against the glass above stacks of blue digital-dollar coins, labeled on its steel plate reading verbatim \"$45M GLASS BOX\".",
+      "Velvet-rope regulatory turnstile (Element 3): right foreground polished brass stanchion, crimson velvet rope, and locked stainless-steel security turnstile topped with a navy-and-white metal sign reading verbatim \"60-DAY GATE\"."
+    ],
+    "other_requirements": {
+      "style": "Hyper-Real 35mm Daylight Architectural & Commercial Comedy Photography shot on a 50mm prime lens with natural morning window light, crisp marble reflections, realistic brass patina, and shallow depth of field—strictly NO illustration, NO claymation, NO VHS glow, NO flat poster colors.",
+      "composition": "16:9 balanced architectural medium shot (~82% foreground fill) guiding the eye from the OCC CHARTER brass plaque upper-left to the trapped payment robot inside the $45M GLASS BOX center and the 60-DAY GATE turnstile right for instant 350px mobile readability.",
+      "typography_and_lettering": "Crisp engraved bronze serif capitals on brushed brass for \"OCC CHARTER\", clean architectural dark sans-serif on brushed steel for \"$45M GLASS BOX\", and sharp federal-signage white-on-navy grotesque capitals for \"60-DAY GATE\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, dollar sign, hyphen, and capitalization, keeping all background walls and teller counters free of extra text or gibberish: \"OCC CHARTER\", \"$45M GLASS BOX\", and \"60-DAY GATE\"."
+    }
+  },
+  "mediaR2Key": "cartoons/stripe-bridge-occ-charter-ringfenced-stablecoin-bank.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://stripe.com/newsroom/news/bridge-national-trust-bank-receives-final-occ-approval",
+    "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1365.pdf",
+    "https://bitcoinmagazine.com/news/coinbase-coin-confirms-christmas-exploit"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-28T19:20:00Z"
+}

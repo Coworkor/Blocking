@@ -41,17 +41,15 @@ function makeCrudFixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blocking-crud-'));
   const reportsDir = path.join(root, 'reports');
   const learnDir = path.join(root, 'learn');
-  const dataDir = path.join(root, 'data');
-  const releasesDir = path.join(root, 'releases');
-  const releaseDir = path.join(releasesDir, '2026-12-25');
-  const promptsDir = path.join(releaseDir, 'prompts');
+  const roastsDir = path.join(root, 'roasts');
+  const briefsDir = path.join(root, 'briefs');
   const imagesDir = path.join(root, 'public/images');
   const cartoonsDir = path.join(imagesDir, 'cartoons');
   const glossaryPath = path.join(root, 'terms.json');
   const catalogPath = path.join(root, 'catalog.ts');
   const captionPath = path.join(root, 'roast-caption.ts');
 
-  for (const d of [reportsDir, learnDir, dataDir, promptsDir, cartoonsDir]) {
+  for (const d of [reportsDir, learnDir, roastsDir, briefsDir, cartoonsDir]) {
     fs.mkdirSync(d, { recursive: true });
   }
 
@@ -93,59 +91,48 @@ export function resolveRoastCaption(r: RoastSignalRecord): string {
   );
 
   fs.writeFileSync(
-    path.join(dataDir, 'editorial-2026-12-25.json'),
+    path.join(roastsDir, 'seed-roast.json'),
     JSON.stringify({
-      releaseDate: '2026-12-25',
-      roastSignals: [
-        {
-          id: 'roast_seed_roast',
-          slug: 'seed-roast',
-          title: 'Seed Roast',
-          kicker: 'DAILY ROAST · TEST',
-          roastBody: 'Plain body with zero markdown.',
-          verdictStamp: 'INFRASTRUCTURE COPE',
-          xHeatScore: 80,
-          caption: "Kiro's 13-hour wipe proved ambient keys fail.",
-          cartoonPrompt: '{"task_name":"seed"}',
-          mediaR2Key: 'cartoons/seed-roast.jpg',
-          mediaType: 'image/jpeg',
-          sourceXUrls: [],
-          status: 'published',
-          publishedAt: '2026-12-25T10:00:00Z',
-        },
-      ],
-      researchBriefs: [],
-    }, null, 2)
-  );
-
-  fs.writeFileSync(
-    path.join(releaseDir, 'direction-a.json'),
-    JSON.stringify({
-      releaseDate: '2026-12-25',
-      roastSignals: [],
-      researchBriefs: [],
-      glossaryAdditions: [],
-    }, null, 2)
+      id: 'roast_seed_roast',
+      slug: 'seed-roast',
+      title: 'Seed Roast',
+      kicker: 'DAILY ROAST · TEST',
+      roastBody: 'Plain body with zero markdown.',
+      verdictStamp: 'INFRASTRUCTURE COPE',
+      xHeatScore: 80,
+      caption: "Kiro's 13-hour wipe proved ambient keys fail.",
+      cartoonPrompt: {
+        task_name: 'seed',
+        intent_and_usage: 'u',
+        visual_concept: 'v',
+        core_elements: ['e'],
+        other_requirements: { style: 's', composition: 'c', typography_and_lettering: 'l', text_accuracy: 'a' },
+      },
+      mediaR2Key: 'cartoons/seed-roast.jpg',
+      mediaType: 'image/jpeg',
+      sourceXUrls: [],
+      status: 'published',
+      publishedAt: '2026-12-25T10:00:00Z',
+    }, null, 2) + '\n'
   );
 
   fs.writeFileSync(path.join(cartoonsDir, 'seed-roast.jpg'), 'fakejpg');
-  fs.writeFileSync(path.join(promptsDir, 'seed-roast.json'), '{"task_name":"seed"}');
 
   return {
     root,
     opts: {
       reportsDir,
       learnDir,
-      dataDir,
-      releasesDir,
+      roastsDir,
+      briefsDir,
       glossaryPath,
       catalogPath,
       captionPath,
       imagesDir,
     },
+    roastsDir,
+    briefsDir,
     cartoonsDir,
-    promptsDir,
-    releaseDir,
   };
 }
 
@@ -362,8 +349,8 @@ describe('mdx-store CRUD (report & learn)', () => {
   });
 });
 
-describe('editorial-store CRUD (roast & brief)', () => {
-  it('supports roast CRUD, plain-JSX leak guard, dry-run, shard sync, caption sync & --with-media', () => {
+describe('editorial-store CRUD (per-slug roast & brief JSON)', () => {
+  it('supports roast CRUD, plain-JSX leak guard, dry-run, caption sync & --with-media', () => {
     const fx = makeCrudFixture();
     try {
       // Plain-JSX leak rejected
@@ -385,7 +372,7 @@ describe('editorial-store CRUD (roast & brief)', () => {
         /plain-JSX leak/
       );
 
-      // Dry-run does not modify bundle or caption file
+      // Dry-run does not create file or modify caption file
       const dry = createEditorialRecord(
         'roast',
         {
@@ -402,7 +389,7 @@ describe('editorial-store CRUD (roast & brief)', () => {
       assert.equal(dry.dryRun, true);
       assert.equal(getEditorialRecord('roast', 'dry-roast', fx.opts), null);
 
-      // Real create into shard + caption sync
+      // Real create writes native object cartoonPrompt & syncs caption
       createEditorialRecord(
         'roast',
         {
@@ -413,32 +400,33 @@ describe('editorial-store CRUD (roast & brief)', () => {
           verdictStamp: 'SHIPPING CODE',
           xHeatScore: 92,
           caption: 'Fresh caption.',
+          cartoonPrompt: '{"task_name":"fresh","other_requirements":{"style":"clay"}}',
           publishedAt: '2026-12-25T15:00:00Z',
         },
-        { shard: 'direction-a.json', opts: fx.opts }
+        { opts: fx.opts }
       );
       fs.writeFileSync(path.join(fx.cartoonsDir, 'fresh-roast.jpg'), 'img');
-      fs.writeFileSync(path.join(fx.promptsDir, 'fresh-roast.json'), '{"task_name":"fresh"}');
+      assert.equal(typeof getEditorialRecord('roast', 'fresh-roast', fx.opts).cartoonPrompt, 'object');
       assert.ok(fs.readFileSync(fx.opts.captionPath, 'utf8').includes('Fresh caption.'));
 
-      // Update syncs bundle, shard & caption
+      // Update updates per-slug JSON & caption
       updateEditorialRecord(
         'roast',
         'fresh-roast',
         { caption: 'Updated caption.', xHeatScore: 98 },
-        { syncShards: true, opts: fx.opts }
+        { opts: fx.opts }
       );
       assert.equal(getEditorialRecord('roast', 'fresh-roast', fx.opts).xHeatScore, 98);
       assert.ok(fs.readFileSync(fx.opts.captionPath, 'utf8').includes('Updated caption.'));
-      const shardAfterUpd = JSON.parse(fs.readFileSync(path.join(fx.releaseDir, 'direction-a.json'), 'utf8'));
-      assert.equal(shardAfterUpd.roastSignals[0].caption, 'Updated caption.');
+      const diskRoast = JSON.parse(fs.readFileSync(path.join(fx.roastsDir, 'fresh-roast.json'), 'utf8'));
+      assert.equal(diskRoast.caption, 'Updated caption.');
 
-      // Delete with --with-media and --sync-shards cleans everything
-      const del = deleteEditorialRecord('roast', 'fresh-roast', { withMedia: true, syncShards: true, opts: fx.opts });
+      // Delete with --with-media cleans JSON, caption fallback & cartoon image
+      const del = deleteEditorialRecord('roast', 'fresh-roast', { withMedia: true, opts: fx.opts });
       assert.equal(del.captionRemoved, true);
-      assert.equal(del.removedFiles.length, 2);
+      assert.equal(del.removedFiles.length, 1);
+      assert.equal(fs.existsSync(path.join(fx.roastsDir, 'fresh-roast.json')), false);
       assert.equal(fs.existsSync(path.join(fx.cartoonsDir, 'fresh-roast.jpg')), false);
-      assert.equal(fs.existsSync(path.join(fx.promptsDir, 'fresh-roast.json')), false);
     } finally {
       fs.rmSync(fx.root, { recursive: true, force: true });
     }

@@ -1,0 +1,34 @@
+{
+  "id": "roast_bn254_classical_warning_panic",
+  "slug": "bn254-classical-warning-and-109m-zk-panic",
+  "title": "Crypto Panicked About 2030s Quantum Computers—Then Classical Math Cracked BN254's Sleep Schedule",
+  "kicker": "DAILY ROAST · ZK CRYPTOGRAPHY",
+  "roastBody": "After a full year of pitching quantum-doomsday bunkers, Ethereum Foundation researchers Justin Drake and Antonio Sanso dropped a December 6, 2026 warning that BN254—the pairing curve underneath Tornado Cash, RAILGUN, Privacy Pools, and legacy zk-SNARK rollups since 2017—should now be treated as insecure against classical, non-quantum attackers. Within twelve days, Arkham tracked roughly $109 million in net withdrawals sprinting out of Tornado Cash even though zero forged BN254 proofs have appeared in the wild and published Special Tower NFS estimates still demand roughly 2^97 bytes of memory. The plot thickened mid-month when an AI-generated L[1/2] preprint hit the internet awaiting human review while seven EF researchers teased an unpublished curve attack in a December 16 webinar. Yet as zkSecurity's Kobi Gurkan warned, panic-rushing a BN254 migration—and skipping a fresh Groth16 Phase 2 trusted setup—has historically caused far more real exploits than a theoretical curve degradation with zero live forgeries.",
+  "verdictStamp": "HIGH HYPE / LOW PROOF",
+  "xHeatScore": 91,
+  "caption": "EF's Dec 6 classical warning on BN254 triggered ~$109M in Tornado Cash exits despite 0 forged proofs and ~2^97 B public attack memory.",
+  "cartoonPrompt": {
+    "task_name": "bn254-classical-warning-atomic-age-safety-poster",
+    "intent_and_usage": "16:9 Mid-Century 1950s Glossy Magazine Atomic-Age Safety Poster for X, Telegram, and blocking.net satirizing the December 6, 2026 Ethereum Foundation classical security warning on BN254 that triggered ~$109M in Tornado Cash withdrawals despite 0 confirmed forged proofs while cryptographers warned against panicking into rushed migrations. Goal: deliver an instant <1.5s mid-century ironic grin contrasting classical math anxiety against zero live exploits.",
+    "visual_concept": "Glossy Mid-Century 1950s Atomic-Age industrial safety poster illustrated in clean gouache-and-lithograph print style on warm cream paper stock (#F6EFE2) with crisp mint-teal (#2BB3A3), coral-red (#E84A3A), and charcoal-navy (#1B2432) ink—strictly NO 3D claymation, NO dark-mode IDE terminal, NO wheatpaste street collage, NO Ben-Day underground comic panels. Left-center foreground: a massive gleaming mid-century round mint-teal bank vault door with chrome spoked wheel, boldly lettered across its top arc in vintage navy sans-serif capitals reading verbatim \"BN254 (2017)\", showing one tiny jagged coral-red hairline crack on its rim neatly pointed to by a crisp coral callout arrow reading verbatim \"CLASSICAL MATH\". Right foreground: two stylized 1950s cartoon depositors in fedoras sprint wildly toward the right edge clutching bulging cash suitcases, running straight past a calm, sturdy vintage cream-and-navy tabletop safety easel sign reading verbatim \"0 FORGED PROOFS\".",
+    "core_elements": [
+      "Retro mint-teal bank vault door (Element 1): left-center foreground circular mid-century steel vault door in mint-teal (#2BB3A3) and brushed chrome, boldly lettered along its rim in dark navy capitals reading verbatim \"BN254 (2017)\", featuring a single small coral-red hairline fracture.",
+      "Coral-red diagnostic callout tag (Element 2): crisp mid-century coral-red (#E84A3A) arrow banner pointing directly at the vault door's tiny hairline crack with clean cream block lettering reading verbatim \"CLASSICAL MATH\".",
+      "Panicked 1950s depositors & calm easel sign (Element 3): right foreground pair of stylized mid-century silhouettes in hats bolting away with suitcases right past an upright, prominent cream-and-navy safety sign reading verbatim \"0 FORGED PROOFS\"."
+    ],
+    "other_requirements": {
+      "style": "Mid-Century 1950s Glossy Magazine Atomic-Age Safety Poster with clean gouache brushwork, subtle warm cream lithograph paper grain (#F6EFE2), vibrant mint-teal (#2BB3A3), coral-red (#E84A3A), mustard-gold (#E9B949), and deep navy (#1B2432) flat-color print registration (strictly NO 3D clay render, NO dark UI terminal, NO photorealistic street collage, NO Ben-Day pop-art comic dots).",
+      "composition": "16:9 balanced horizontal mid-century poster composition (~82% foreground figure-ground density) anchoring the huge BN254 (2017) vault door on the left, the CLASSICAL MATH tag center, and the sprinting depositors passing the bold 0 FORGED PROOFS sign on the right for effortless 350px mobile readability.",
+      "typography_and_lettering": "Crisp 1950s geometric Futura-style navy capitals on the vault rim for \"BN254 (2017)\", punchy cream condensed grotesque capitals on coral-red banner for \"CLASSICAL MATH\", and bold navy industrial safety-sign capitals on cream card for \"0 FORGED PROOFS\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, parentheses, and numeral, keeping all poster margins completely free of extra tiny captions or stray gibberish: \"BN254 (2017)\", \"CLASSICAL MATH\", and \"0 FORGED PROOFS\"."
+    }
+  },
+  "mediaR2Key": "cartoons/bn254-classical-warning-and-109m-zk-panic.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://blog.ethereum.org/2026/12/06/bn254-security-warning",
+    "https://blog.zksecurity.xyz/posts/migrating-from-bn254/"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-25T19:25:00Z"
+}

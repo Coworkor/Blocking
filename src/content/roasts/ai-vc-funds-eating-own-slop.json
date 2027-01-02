@@ -1,0 +1,35 @@
+{
+  "id": "roast_ai_vc_funds_slop",
+  "slug": "ai-vc-funds-eating-own-slop",
+  "title": "Autonomous AI Venture DAOs Ate Their Own Slop—All the Way to a Federal Settlement",
+  "kicker": "DAILY ROAST · AI MEME FUNDS",
+  "roastBody": "For six glorious months, crypto convinced retail buyers that chatbots wearing venture-capitalist parodies could out-allocate human investment committees. Solana's ai16z—later forced by trademark pressure to rebrand as ELIZAOS—surged near a $2.5 billion peak market cap pitching an autonomous AI fund (\"Marc AIndreessen\") before plunging over 99%. In April 2026, Burwick Law filed a federal class action in New York (Doe v. Walters), alleging human insiders actually steered decisions behind the autonomous marketing wrapper. By August 2026, founder Shaw Walters declared the token dead and wound down the foundation, handing remaining liquid treasury funds to settle the suit. Across on-chain agent launchpads, the revenue collapse proved equally brutal: Virtuals Protocol peaked above $1 million in daily revenue on January 2, 2025 before plunging 96%–98% by spring (~$35,000/day in late February and under $1,000/day by April 2025) as circular agent-token speculation dried up. Turns out an autonomous fund powered by meme-coin reflexivity doesn't disrupt Sand Hill Road—it just automates exit liquidity straight into litigation.",
+  "verdictStamp": "EXIT LIQUIDITY",
+  "xHeatScore": 94,
+  "caption": "A $2.5B peak-cap \"AI-managed\" fund collapsed >99% into litigation while Virtuals daily fees fell 96%–98%.",
+  "cartoonPrompt": {
+    "task_name": "ai-vc-funds-courtroom-paparazzi-photo-meme",
+    "intent_and_usage": "16:9 sun-drenched Daylight Outdoor Paparazzi Courtroom-Step Photo-Meme for X, Telegram, and blocking.net satirizing ai16z/ELIZAOS falling >99% from ~$2.5B into an April 2026 class-action lawsuit and settlement alongside Virtuals' >96-98% revenue collapse. Goal: trigger an immediate TMZ/tabloid laugh in <1.5 seconds by catching an 'autonomous AI VC' red-handed in broad daylight as a sweating guy in a pathetic cardboard bot costume.",
+    "visual_concept": "Harsh midday outdoor 35mm telephoto paparazzi street photography outside real sun-bleached white limestone courthouse steps and towering classical marble pillars under a bright natural sky—strictly NO indoor conference room, NO illustration, NO comic ink, NO sepia wash. Center foreground: caught mid-stride scrambling frantically down the sunlit marble steps while raising one panicked arm to shield his face from the telephoto camera is a sweating, flushed human promoter in a rumpled charcoal business suit wearing an absurdly makeshift, lopsided silver-spray-painted corrugated cardboard robot box over his head and torso with crude Sharpie LED eyes, crinkled silver dryer-vent tube arms, and a bright neon-green taped chest sign scribbled in heavy black marker reading verbatim \"AUTONOMOUS AI VC\". Lower-left foreground: his popped-open black leather briefcase tumbles across the sunny steps spilling crumpled paper flyers beside a cracked handheld digital ticker screen glaringly illuminated in bold red pixels reading verbatim \"ELIZAOS TOKEN: -99%\". Right foreground: an out-of-frame process server's suit sleeve thrusts a thick tan legal manilla complaint dossier directly toward his cardboard chest, stamped boldly across the front in massive unmistakable bright scarlet ink reading verbatim \"CLASS ACTION\".",
+    "core_elements": [
+      "Fleeing promoter in makeshift cardboard robot costume (Element 1): center-frame sweating, frantic man in a wrinkled charcoal suit caught mid-sprint down bright sunlit marble courthouse steps shielding his eyes from the camera, wearing a hilariously shoddy spray-painted corrugated cardboard robot torso box with sagging flexible foil dryer-vent sleeves and a crooked duct-taped bright neon-lime placard reading verbatim in thick black marker \"AUTONOMOUS AI VC\".",
+      "Spilled briefcase & glowing crash ticker on steps (Element 2): crashing open on the lower-left bright limestone steps is a scuffed black leather briefcase spilling blank crumpled flyers around a battered pocket display clearly flashing stark bright red LED numerals reading verbatim \"ELIZAOS TOKEN: -99%\".",
+      "Process server's legal complaint dossier (Element 3): thrust prominently into the right foreground by a crisp extended forearm in a dark sleeve is a thick tan manilla legal court filing stamped boldly across the center in giant crisp scarlet-red rubber-stamp block letters reading verbatim \"CLASS ACTION\"."
+    ],
+    "other_requirements": {
+      "style": "Candid harsh-midday outdoor 35mm telephoto paparazzi street photography with crisp natural sunlight, hard noon shadows on gleaming white marble courthouse steps, realistic sweat sheen, corrugated cardboard grain, crushed aluminum dryer-vent reflections, and shallow telephoto background blur of classical columns and bright blue sky (strictly NO illustration, NO indoor office flash, NO monochrome sepia).",
+      "composition": "16:9 tight telephoto street-capture medium shot (~80% foreground action density) angling slightly upward from the bottom of the sunlit steps so the cardboard chest sign, glowing -99% screen, and scarlet legal stamp sit unmistakably clear on mobile thumbnails.",
+      "typography_and_lettering": "Thick hand-scrawled black permanent marker on the taped lime chest placard, crisp glowing red pixel-display digits on the pocket ticker screen, and bold distressed scarlet rubber-stamp legal block caps on the manilla dossier.",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling and punctuation, zero background courthouse lettering or stray numbers: \"AUTONOMOUS AI VC\", \"ELIZAOS TOKEN: -99%\", and \"CLASS ACTION\"."
+    }
+  },
+  "mediaR2Key": "cartoons/ai-vc-funds-eating-own-slop.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.burwick.law/",
+    "https://thedefiant.io/eliza-labs-shaw-walters-says-ai16z-token-is-dead-after-settling-burwick-law",
+    "https://thedefiant.io/news/blockchains/virtuals-protocol-revenue-craters-by-95"
+  ],
+  "status": "published",
+  "publishedAt": "2026-12-18T16:00:00Z"
+}

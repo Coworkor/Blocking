@@ -1,20 +1,25 @@
 /**
- * Pure domain CRUD store for D1-backed release bundle collections (`roast` and `brief`).
- * Supports shard synchronization, `roast-caption.ts` fallback syncing, optional
- * cartoon/prompt cleanup, plain-JSX leak validation, and inbound delete guards.
+ * Pure domain CRUD store for per-slug JSON collections:
+ *   - Roasts: `src/content/roasts/<slug>.json`
+ *   - Briefs: `src/content/briefs/<slug>.json`
+ *
+ * Single Source of Truth (no date-batch bundles or carryforward shards).
+ * Supports `roast-caption.ts` fallback syncing, optional cartoon cleanup,
+ * plain-JSX leak validation, glossary validation, and inbound delete guards.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  BRIEFS_DIR,
   BRIEF_VERDICTS,
-  DATA_DIR,
   GLOSSARY_PATH,
   LIMITS,
-  RELEASES_DIR,
+  ROASTS_DIR,
   ROAST_STAMPS,
   ROOT,
 } from '../lib/config.mjs';
+import { listJsonFiles } from '../lib/fs-utils.mjs';
 import {
   findForbiddenUrls,
   findPlainJsxMarkdownLeaks,
@@ -31,44 +36,14 @@ import { formatEntryLinks } from '../lib/inventory-index.mjs';
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function resolveBundleContext(opts = {}) {
-  const dataDir = opts.dataDir ?? DATA_DIR;
-  const releasesDir = opts.releasesDir ?? RELEASES_DIR;
+function resolveStoreContext(kind, opts = {}) {
+  const roastsDir = opts.roastsDir ?? ROASTS_DIR;
+  const briefsDir = opts.briefsDir ?? BRIEFS_DIR;
   const glossaryPath = opts.glossaryPath ?? GLOSSARY_PATH;
   const captionPath = opts.captionPath ?? DEFAULT_ROAST_CAPTION_PATH;
   const imagesDir = opts.imagesDir ?? path.join(ROOT, 'public/images');
-
-  let editorialPath = null;
-  if (opts.file) {
-    editorialPath = path.resolve(opts.file);
-  } else if (opts.date) {
-    editorialPath = path.join(dataDir, `editorial-${opts.date}.json`);
-  } else if (fs.existsSync(dataDir)) {
-    const latest = fs
-      .readdirSync(dataDir)
-      .filter((f) => /^editorial-\d{4}-\d{2}-\d{2}\.json$/.test(f))
-      .sort()
-      .reverse()[0];
-    if (latest) editorialPath = path.join(dataDir, latest);
-  }
-  if (!editorialPath || !fs.existsSync(editorialPath)) {
-    throw new Error(`Editorial release bundle not found: ${editorialPath || '(none)'}`);
-  }
-  const bundle = JSON.parse(fs.readFileSync(editorialPath, 'utf8'));
-  const releaseDate = String(
-    bundle.releaseDate || path.basename(editorialPath).match(/(\d{4}-\d{2}-\d{2})/)?.[1] || ''
-  );
-  bundle.roastSignals = Array.isArray(bundle.roastSignals) ? bundle.roastSignals : [];
-  bundle.researchBriefs = Array.isArray(bundle.researchBriefs) ? bundle.researchBriefs : [];
-  return { bundle, editorialPath, releaseDate, dataDir, releasesDir, glossaryPath, captionPath, imagesDir };
-}
-
-function saveBundle(editorialPath, bundle, dryRun) {
-  bundle.roastSignals.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
-  bundle.researchBriefs.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  if (!dryRun) {
-    fs.writeFileSync(editorialPath, JSON.stringify(bundle, null, 2) + '\n', 'utf8');
-  }
+  const dir = kind === 'roast' ? roastsDir : briefsDir;
+  return { dir, roastsDir, briefsDir, glossaryPath, captionPath, imagesDir };
 }
 
 function loadGlossaryIds(glossaryPath) {
@@ -77,8 +52,23 @@ function loadGlossaryIds(glossaryPath) {
   return new Set(terms.map((t) => String(t.id)));
 }
 
-function collectionKey(kind) {
-  return kind === 'roast' ? 'roastSignals' : 'researchBriefs';
+function normalizeCartoonPrompt(rawPrompt) {
+  if (rawPrompt && typeof rawPrompt === 'object' && !Array.isArray(rawPrompt)) {
+    return rawPrompt;
+  }
+  if (typeof rawPrompt === 'string') {
+    const trimmed = rawPrompt.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      } catch {
+        // leave as string
+      }
+    }
+    return trimmed;
+  }
+  return '';
 }
 
 function validateRoast(record, { imagesDir }) {
@@ -177,45 +167,7 @@ function validateBrief(record, { glossaryIds }) {
   return warnings;
 }
 
-function syncRecordToShard({ releasesDir, releaseDate, shardName, kind, action, record, dryRun }) {
-  const key = collectionKey(kind);
-  const releaseDir = path.join(releasesDir, releaseDate);
-  const updatedShards = [];
-  if (!releaseDate || !fs.existsSync(releaseDir)) return updatedShards;
-
-  if (action === 'create' && shardName) {
-    const safeName = shardName.endsWith('.json') ? shardName : `${shardName}.json`;
-    const shardPath = path.join(releaseDir, safeName);
-    const shard = fs.existsSync(shardPath)
-      ? JSON.parse(fs.readFileSync(shardPath, 'utf8'))
-      : { releaseDate, roastSignals: [], researchBriefs: [], glossaryAdditions: [] };
-    const list = Array.isArray(shard[key]) ? shard[key] : [];
-    const idx = list.findIndex((item) => item.slug === record.slug);
-    if (idx >= 0) list[idx] = record;
-    else list.push(record);
-    shard[key] = list;
-    if (!dryRun) fs.writeFileSync(shardPath, JSON.stringify(shard, null, 2) + '\n', 'utf8');
-    updatedShards.push(shardPath);
-    return updatedShards;
-  }
-
-  const shardFiles = fs.readdirSync(releaseDir).filter((f) => /^direction-.+\.json$/.test(f)).sort();
-  for (const sf of shardFiles) {
-    const shardPath = path.join(releaseDir, sf);
-    const shard = JSON.parse(fs.readFileSync(shardPath, 'utf8'));
-    const list = Array.isArray(shard[key]) ? shard[key] : [];
-    const idx = list.findIndex((item) => item.slug === record.slug);
-    if (idx === -1) continue;
-    if (action === 'update') list[idx] = record;
-    else if (action === 'delete') list.splice(idx, 1);
-    shard[key] = list;
-    if (!dryRun) fs.writeFileSync(shardPath, JSON.stringify(shard, null, 2) + '\n', 'utf8');
-    updatedShards.push(shardPath);
-  }
-  return updatedShards;
-}
-
-function decorateRecord(kind, record) {
+function decorateRecord(kind, record, filePath = null) {
   const itemPath = kind === 'roast' ? `/signals/${record.slug}` : `/briefs/${record.slug}`;
   const title = kind === 'roast' ? record.title : record.query;
   const dateRaw = kind === 'roast' ? record.publishedAt : record.createdAt;
@@ -226,14 +178,19 @@ function decorateRecord(kind, record) {
     date: typeof dateRaw === 'string' ? dateRaw.slice(0, 10) : null,
     path: itemPath,
     url: `https://blocking.net${itemPath}`,
+    ...(filePath ? { filePath } : {}),
   };
   return { ...base, ...formatEntryLinks(base) };
 }
 
+function findEntry(slugOrId, dir) {
+  const files = listJsonFiles(dir);
+  return files.find((f) => f.slug === slugOrId || f.data.slug === slugOrId || f.data.id === slugOrId) || null;
+}
+
 export function listEditorialRecords(kind, filters = {}, opts = {}) {
-  const { bundle, editorialPath, releaseDate } = resolveBundleContext(opts);
-  const key = collectionKey(kind);
-  let items = bundle[key].map((r) => decorateRecord(kind, r));
+  const ctx = resolveStoreContext(kind, opts);
+  let items = listJsonFiles(ctx.dir).map((f) => decorateRecord(kind, f.data, f.fullPath));
 
   if (filters.verdict) {
     const needle = String(filters.verdict).toLowerCase();
@@ -283,19 +240,16 @@ export function listEditorialRecords(kind, filters = {}, opts = {}) {
   const offset = filters.offset && Number(filters.offset) > 0 ? Number(filters.offset) : 0;
   const limit = filters.limit && Number(filters.limit) > 0 ? Number(filters.limit) : null;
   const sliced = limit ? items.slice(offset, offset + limit) : items.slice(offset);
-  return { releaseDate, editorialPath, total, items: sliced };
+  return { total, items: sliced };
 }
 
 export function getEditorialRecord(kind, slugOrId, opts = {}) {
-  const { bundle, editorialPath, releaseDate } = resolveBundleContext(opts);
-  const key = collectionKey(kind);
-  const found = bundle[key].find((r) => r.slug === slugOrId || r.id === slugOrId);
-  if (!found) return null;
-  const inboundRefs = findInboundReferences(kind, found.slug, opts);
+  const ctx = resolveStoreContext(kind, opts);
+  const entry = findEntry(slugOrId, ctx.dir);
+  if (!entry) return null;
+  const inboundRefs = findInboundReferences(kind, entry.data.slug || entry.slug, opts);
   return {
-    ...decorateRecord(kind, found),
-    releaseDate,
-    editorialPath,
+    ...decorateRecord(kind, entry.data, entry.fullPath),
     inboundRefs,
   };
 }
@@ -308,26 +262,21 @@ export function createEditorialRecord(
     force = false,
     convertMarkers = false,
     captionSync = true,
-    shard = null,
     opts = {},
   } = {}
 ) {
-  const ctx = resolveBundleContext(opts);
-  const key = collectionKey(kind);
+  const ctx = resolveStoreContext(kind, opts);
   const slug = String(payload.slug || '').trim();
   if (!slug) throw new Error(`'slug' is required to create a ${kind}.`);
 
-  const existingIdx = ctx.bundle[key].findIndex((r) => r.slug === slug);
-  if (existingIdx >= 0 && !force) {
-    throw new Error(`${kind} '${slug}' already exists in ${path.basename(ctx.editorialPath)} (use 'update' or --force).`);
+  const filePath = path.join(ctx.dir, `${slug}.json`);
+  if (fs.existsSync(filePath) && !force) {
+    throw new Error(`${kind} '${slug}' already exists at ${path.relative(ROOT, filePath)} (use 'update' or --force).`);
   }
 
   let record;
   let warnings = [];
   if (kind === 'roast') {
-    const promptPath = path.join(ctx.releasesDir, ctx.releaseDate, 'prompts', `${slug}.json`);
-    const defaultPrompt = fs.existsSync(promptPath) ? fs.readFileSync(promptPath, 'utf8').trim() : '';
-    const rawPrompt = payload.cartoonPrompt ?? defaultPrompt;
     record = {
       id: String(payload.id || `roast_${slug.replace(/-/g, '_')}`),
       slug,
@@ -337,7 +286,7 @@ export function createEditorialRecord(
       verdictStamp: String(payload.verdictStamp || '').trim(),
       xHeatScore: Number(payload.xHeatScore ?? 85),
       caption: String(payload.caption || '').trim(),
-      cartoonPrompt: typeof rawPrompt === 'string' ? rawPrompt : JSON.stringify(rawPrompt),
+      cartoonPrompt: normalizeCartoonPrompt(payload.cartoonPrompt),
       mediaR2Key: String(payload.mediaR2Key || `cartoons/${slug}.jpg`),
       mediaType: String(payload.mediaType || 'image/jpeg'),
       sourceXUrls: Array.isArray(payload.sourceXUrls) ? payload.sourceXUrls : [],
@@ -373,37 +322,25 @@ export function createEditorialRecord(
     warnings = validateBrief(record, { glossaryIds: loadGlossaryIds(ctx.glossaryPath) });
   }
 
-  if (existingIdx >= 0) ctx.bundle[key][existingIdx] = record;
-  else ctx.bundle[key].push(record);
-
-  saveBundle(ctx.editorialPath, ctx.bundle, dryRun);
+  if (!dryRun) {
+    fs.mkdirSync(ctx.dir, { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(record, null, 2) + '\n', 'utf8');
+  }
 
   let captionResult = { updated: false };
   if (kind === 'roast' && captionSync) {
     captionResult = syncRoastCaptionFallback(slug, record.caption, { captionPath: ctx.captionPath, dryRun });
   }
-  const updatedShards = shard
-    ? syncRecordToShard({
-        releasesDir: ctx.releasesDir,
-        releaseDate: ctx.releaseDate,
-        shardName: shard,
-        kind,
-        action: 'create',
-        record,
-        dryRun,
-      })
-    : [];
 
   return {
     action: 'create',
     kind,
     slug,
     dryRun,
-    editorialPath: ctx.editorialPath,
+    filePath,
     captionUpdated: captionResult.updated,
-    updatedShards,
     warnings,
-    record: decorateRecord(kind, record),
+    record: decorateRecord(kind, record, filePath),
   };
 }
 
@@ -415,17 +352,15 @@ export function updateEditorialRecord(
     dryRun = false,
     convertMarkers = false,
     captionSync = true,
-    syncShards = false,
     opts = {},
   } = {}
 ) {
-  const ctx = resolveBundleContext(opts);
-  const key = collectionKey(kind);
-  const idx = ctx.bundle[key].findIndex((r) => r.slug === slugOrId || r.id === slugOrId);
-  if (idx === -1) {
-    throw new Error(`${kind} '${slugOrId}' not found in ${path.basename(ctx.editorialPath)}.`);
+  const ctx = resolveStoreContext(kind, opts);
+  const entry = findEntry(slugOrId, ctx.dir);
+  if (!entry) {
+    throw new Error(`${kind} '${slugOrId}' not found in ${path.relative(ROOT, ctx.dir)}.`);
   }
-  const existing = ctx.bundle[key][idx];
+  const existing = entry.data;
   if (patch.slug && patch.slug !== existing.slug) {
     throw new Error(`Cannot mutate slug via update ('${existing.slug}' -> '${patch.slug}'). Delete and recreate instead.`);
   }
@@ -439,8 +374,8 @@ export function updateEditorialRecord(
       next.telemetry = { ...(next.telemetry || {}), ...v };
     } else if (k === 'xHeatScore' || k === 'xSentimentScore') {
       next[k] = Number(v);
-    } else if (k === 'cartoonPrompt' && typeof v !== 'string') {
-      next[k] = JSON.stringify(v);
+    } else if (k === 'cartoonPrompt') {
+      next[k] = normalizeCartoonPrompt(v);
     } else {
       next[k] = v;
     }
@@ -454,34 +389,24 @@ export function updateEditorialRecord(
       ? validateRoast(next, { imagesDir: ctx.imagesDir })
       : validateBrief(next, { glossaryIds: loadGlossaryIds(ctx.glossaryPath) });
 
-  ctx.bundle[key][idx] = next;
-  saveBundle(ctx.editorialPath, ctx.bundle, dryRun);
+  if (!dryRun) {
+    fs.writeFileSync(entry.fullPath, JSON.stringify(next, null, 2) + '\n', 'utf8');
+  }
 
   let captionResult = { updated: false };
   if (kind === 'roast' && captionSync && patch.caption !== undefined) {
     captionResult = syncRoastCaptionFallback(next.slug, next.caption, { captionPath: ctx.captionPath, dryRun });
   }
-  const updatedShards = syncShards
-    ? syncRecordToShard({
-        releasesDir: ctx.releasesDir,
-        releaseDate: ctx.releaseDate,
-        kind,
-        action: 'update',
-        record: next,
-        dryRun,
-      })
-    : [];
 
   return {
     action: 'update',
     kind,
     slug: next.slug,
     dryRun,
-    editorialPath: ctx.editorialPath,
+    filePath: entry.fullPath,
     captionUpdated: captionResult.updated,
-    updatedShards,
     warnings,
-    record: decorateRecord(kind, next),
+    record: decorateRecord(kind, next, entry.fullPath),
   };
 }
 
@@ -492,18 +417,16 @@ export function deleteEditorialRecord(
     dryRun = false,
     force = false,
     captionSync = true,
-    syncShards = false,
     withMedia = false,
     opts = {},
   } = {}
 ) {
-  const ctx = resolveBundleContext(opts);
-  const key = collectionKey(kind);
-  const idx = ctx.bundle[key].findIndex((r) => r.slug === slugOrId || r.id === slugOrId);
-  if (idx === -1) {
-    throw new Error(`${kind} '${slugOrId}' not found in ${path.basename(ctx.editorialPath)}.`);
+  const ctx = resolveStoreContext(kind, opts);
+  const entry = findEntry(slugOrId, ctx.dir);
+  if (!entry) {
+    throw new Error(`${kind} '${slugOrId}' not found in ${path.relative(ROOT, ctx.dir)}.`);
   }
-  const target = ctx.bundle[key][idx];
+  const target = entry.data;
   const inboundRefs = findInboundReferences(kind, target.slug, opts);
   if (inboundRefs.articleRefs.length > 0 && !force) {
     const refs = inboundRefs.articleRefs.map((r) => `[${r.type}] ${r.slug} (${r.path})`).join(', ');
@@ -512,37 +435,21 @@ export function deleteEditorialRecord(
     );
   }
 
-  ctx.bundle[key].splice(idx, 1);
-  saveBundle(ctx.editorialPath, ctx.bundle, dryRun);
+  if (!dryRun) {
+    fs.unlinkSync(entry.fullPath);
+  }
 
   let captionRemoved = false;
   if (kind === 'roast' && captionSync) {
     captionRemoved = removeRoastCaptionFallback(target.slug, { captionPath: ctx.captionPath, dryRun }).removed;
   }
-  const updatedShards = syncShards
-    ? syncRecordToShard({
-        releasesDir: ctx.releasesDir,
-        releaseDate: ctx.releaseDate,
-        kind,
-        action: 'delete',
-        record: target,
-        dryRun,
-      })
-    : [];
 
   const removedFiles = [];
-  if (kind === 'roast' && withMedia) {
-    if (target.mediaR2Key) {
-      const imgFile = path.join(ctx.imagesDir, target.mediaR2Key);
-      if (fs.existsSync(imgFile)) {
-        if (!dryRun) fs.unlinkSync(imgFile);
-        removedFiles.push(imgFile);
-      }
-    }
-    const promptFile = path.join(ctx.releasesDir, ctx.releaseDate, 'prompts', `${target.slug}.json`);
-    if (fs.existsSync(promptFile)) {
-      if (!dryRun) fs.unlinkSync(promptFile);
-      removedFiles.push(promptFile);
+  if (kind === 'roast' && withMedia && target.mediaR2Key) {
+    const imgFile = path.join(ctx.imagesDir, target.mediaR2Key);
+    if (fs.existsSync(imgFile)) {
+      if (!dryRun) fs.unlinkSync(imgFile);
+      removedFiles.push(imgFile);
     }
   }
 
@@ -551,9 +458,8 @@ export function deleteEditorialRecord(
     kind,
     slug: target.slug,
     dryRun,
-    editorialPath: ctx.editorialPath,
+    filePath: entry.fullPath,
     captionRemoved,
-    updatedShards,
     removedFiles,
     inboundRefs,
   };
