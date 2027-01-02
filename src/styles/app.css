@@ -713,6 +713,75 @@ astro-island {
   padding-inline-start: 0.6rem;
 }
 
+/* Native accessible disclosure accordions (Methodology & Explainers) */
+.method-disclosure {
+  border: 1px solid var(--border-grid);
+  background-color: var(--surface-canvas);
+}
+
+.method-disclosure > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6ch;
+  padding: 0.9rem 1.1rem;
+  cursor: pointer;
+  user-select: none;
+  background-color: var(--surface-elevated);
+  transition: background-color 140ms ease;
+}
+
+.method-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.method-disclosure > summary:hover {
+  background-color: var(--surface-sunken);
+}
+
+.method-disclosure > summary::before {
+  content: '▾';
+  display: inline-block;
+  font-size: 0.85em;
+  line-height: 1;
+  color: var(--accent-indigo-ink);
+  transform: rotate(-90deg);
+}
+
+.method-disclosure[open] > summary::before {
+  transform: rotate(0deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .method-disclosure > summary::before {
+    transition: transform 0.2s ease;
+  }
+}
+
+.method-disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.method-disclosure:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .method-disclosure::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.25s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.method-disclosure__body {
+  padding: 1rem 1.15rem;
+  border-top: 1px solid var(--border-grid);
+}
+
 .max-block-island {
   color-scheme: dark;
 }

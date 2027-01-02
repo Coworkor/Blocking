@@ -1185,8 +1185,8 @@
     "id": "discretionary-bad-debt-backstop",
     "term": "Discretionary Bad-Debt Backstop",
     "category": "Market Structure",
-    "plain_english": "A DeFi lending governance practice in which residual pool shortfalls caused by external collateral exploits or oracle failures are covered partially and months after the fact through ad-hoc DAO treasury votes rather than contractual or statutory deposit guarantees. Illustrated by Aave DAO's December 2026 vote covering 48.9% (4,016 of 8,219 ETH) of residual Kelp rsETH bad debt eight months post-exploit.",
-    "cynics_translation": "Calling a shared lending pool battle-tested until an external restaking token blows up and depositors wait eight months for a 49-cent-on-the-dollar DAO bailout.",
+    "plain_english": "A DeFi lending governance practice in which residual pool shortfalls caused by external collateral exploits or oracle failures are covered months after the fact through ad-hoc DAO treasury votes rather than contractual or statutory deposit guarantees. Illustrated by Aave DAO's December 2026 AIP-565 vote (up to 39,639 ETH) clearing 52,964 WETH on Ethereum Core eight months post-exploit while 29,835 WETH on Arbitrum remained in court.",
+    "cynics_translation": "Calling a shared lending pool immutable until an external restaking token blows up and depositors wait eight months for a $63M DAO rescue while a second chain waits on a judge.",
     "related": [
       "governance-pause-deadlock",
       "oracle-resolution-risk",

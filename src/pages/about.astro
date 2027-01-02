@@ -1,6 +1,8 @@
 ---
 export const prerender = true;
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { LEARN_CATALOG, REPORT_CATALOG } from '../data/catalog';
+import { GLOSSARY_TERMS } from '../data/glossary';
 import { ORG_ENTITY, buildBreadcrumbList } from '../lib/seo';
 
 const jsonLd = {
@@ -13,38 +15,74 @@ const jsonLd = {
     ]),
   ],
 };
+
+const tocItems = [
+  { href: '#how-we-think', label: '01 · Analytical Logic' },
+  { href: '#evidence-hierarchy', label: '02 · Verification Pipeline' },
+  { href: '#scoring-verdicts', label: '03 · Verdicts & Scores' },
+  { href: '#live-vs-editorial', label: '04 · Editorial vs. Live AI' },
+  { href: '#corrections-policy', label: '05 · Corrections & Policy' },
+  { href: '#partnerships', label: '06 · Partnerships & API' },
+];
 ---
 
 <BaseLayout
-  title="Methodology, Partnerships & Disclosures | BLOCKING"
-  description="Editorial standards, AI synthesis transparency, partner advisory intake, and conflict-of-interest disclosures for blocking.net."
+  title="Methodology, Analytical Logic & Disclosures | BLOCKING"
+  description="How BLOCKING audits AI × Blockchain claims: denominator-first math, primary-source verification, transparent verdict rubrics, live AI provenance, and corrections policy."
   canonical="https://blocking.net/about/"
   jsonLd={jsonLd}
 >
   <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35 space-y-3">
     <span class="eth-pill-purple">
-      Editorial Standards &amp; Governance Charter
+      Editorial Standards &amp; Reader Guide
     </span>
     <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
       Methodology &amp; Disclosures
     </h1>
     <p class="text-base text-secondary max-w-2xl leading-relaxed">
-      How BLOCKING separates verifiable on-chain telemetry from probabilistic AI synthesis, and our strict non-shill editorial policy.
+      How BLOCKING separates verifiable filings, on-chain state, and reproducible math from hype—plus exactly what every verdict stamp, score, and AI-generated brief means.
     </p>
+    <div class="pt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] text-secondary">
+      <span>{REPORT_CATALOG.length} DEEP DIVE REPORTS</span>
+      <span>&middot;</span>
+      <span>{LEARN_CATALOG.length} LEARN GUIDES</span>
+      <span>&middot;</span>
+      <span>{GLOSSARY_TERMS.length} GLOSSARY TERMS</span>
+      <span>&middot;</span>
+      <span class="text-ink font-semibold">ZERO UNDISCLOSED PAID PLACEMENTS</span>
+    </div>
   </header>
 
   <div class="grid grid-cols-1 lg:grid-cols-12 items-start">
-    <!-- Left Sticky Governance Rail directly on canvas with single 1px border -->
-    <aside class="lg:col-span-4 lg:sticky lg:top-16 lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-8 py-10 space-y-5">
+    <!-- Left Sticky Governance & Scrollspy TOC Rail -->
+    <aside class="lg:col-span-4 lg:sticky lg:top-16 lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-8 py-10 space-y-6">
       <div class="space-y-1.5">
         <span class="font-mono text-[11px] uppercase tracking-widest text-brand-ink font-semibold block">
           Independence Guarantee
         </span>
         <h2 class="font-sans font-bold text-xl text-ink">Zero undisclosed paid placements.</h2>
         <p class="text-xs text-secondary leading-relaxed">
-          Every verdict stamp, benchmark figure, and satirical plate is independent of token treasuries and venture sponsors.
+          Every verdict stamp, benchmark figure, and satirical cartoon is independent of token treasuries, foundation grants, and venture sponsors.
         </p>
       </div>
+
+      <nav aria-label="Methodology sections" class="border-t border-grid pt-4 space-y-1.5">
+        <p class="font-mono text-[10px] uppercase tracking-wider text-muted font-semibold mb-2">
+          Jump to Section
+        </p>
+        <ul class="space-y-1 font-mono text-xs">
+          {tocItems.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="toc-link block py-1.5 text-secondary hover:text-ink transition-colors"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <div class="border-t border-grid pt-4 space-y-2 font-mono text-xs">
         <p class="text-[10px] uppercase tracking-wider text-muted font-semibold">Machine Discovery</p>
@@ -63,35 +101,349 @@ const jsonLd = {
       </div>
     </aside>
 
-    <!-- Right Straight-On-Canvas Governance Articles -->
-    <article class="lg:col-span-8 px-5 sm:px-10 py-10">
-      <div class="editorial-prose">
-        <h2>1. What BLOCKING Covers</h2>
-        <p>
-          BLOCKING (<code>blocking.net</code>) is an independent Global English publication dissecting the intersection of Artificial Intelligence and programmable blockchains. Our coverage spans four formats: satirical Daily Roasts, longform Deep Dive reports, structured Learn Hub tracks, and autonomous Max Block research briefs.
-        </p>
+    <!-- Right Straight-On-Canvas Methodology Handbook -->
+    <article class="lg:col-span-8 px-5 sm:px-10 py-10 space-y-14">
+      <!-- 01: Analytical Logic -->
+      <section id="how-we-think" class="scroll-mt-24 space-y-5">
+        <div class="space-y-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold block">
+            Section 01
+          </span>
+          <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+            How BLOCKING Thinks: 5 Rules Any Reader Can Reuse
+          </h2>
+          <p class="text-sm sm:text-base text-secondary leading-relaxed max-w-[65ch]">
+            Crypto and AI headlines routinely confuse gross numbers with net health, or price moves with software improvements. Every report, brief, and guide we publish applies five repeatable checks so you can audit claims yourself:
+          </p>
+        </div>
 
-        <h2>2. AI Synthesis &amp; Live Telemetry Standards</h2>
-        <p>
-          Max Block separates deterministic market telemetry from language-model synthesis. When generating a Deep Research brief, the backend queries CoinGecko and DeFiLlama public REST APIs first and displays the exact provider, fetch timestamp, and matched protocol metrics directly on each brief page. Community-generated briefs are explicitly labeled as AI syntheses rather than editorial endorsements.
-        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 border border-grid divide-y md:divide-y-0 divide-grid bg-canvas">
+          <div class="p-5 sm:p-6 space-y-2 md:border-e md:border-b border-grid">
+            <span class="font-mono text-[11px] font-bold text-indigo-ink">RULE 01 &middot; DENOMINATOR FIRST</span>
+            <h3 class="font-sans font-bold text-base text-ink">Never quote a headline without its baseline.</h3>
+            <p class="text-xs sm:text-sm text-secondary leading-relaxed">
+              We strip price beta from TVL drops (e.g., separating Aave's ~$16.0B ETH price compression from ~$12.9B net outflows) and normalize regulatory fines by annual revenue ($1M is &lt;0.2% of a $500M floor, and 0.00029% of $350B).
+            </p>
+          </div>
+          <div class="p-5 sm:p-6 space-y-2 md:border-b border-grid">
+            <span class="font-mono text-[11px] font-bold text-indigo-ink">RULE 02 &middot; EXPLICIT SECOND-ORDER MATH</span>
+            <h3 class="font-sans font-bold text-base text-ink">Compute the hidden ratio right in the text.</h3>
+            <p class="text-xs sm:text-sm text-secondary leading-relaxed">
+              When Bitcoin difficulty drops -5.94%, we compute the exact mechanical effect (<code>1 / (1 - 0.0594) - 1 = +6.32%</code>) so readers don't mistake a spot-price rebound for protocol automation.
+            </p>
+          </div>
+          <div class="p-5 sm:p-6 space-y-2 md:border-e md:border-b border-grid">
+            <span class="font-mono text-[11px] font-bold text-indigo-ink">RULE 03 &middot; CAUSAL BRIDGES</span>
+            <h3 class="font-sans font-bold text-base text-ink">Name the mechanism, never glue news together.</h3>
+            <p class="text-xs sm:text-sm text-secondary leading-relaxed">
+              We don't tape unrelated headlines together with &ldquo;meanwhile.&rdquo; Two stories only belong in one piece when a shared incentive, legal scope, or hardware/latency mismatch binds them.
+            </p>
+          </div>
+          <div class="p-5 sm:p-6 space-y-2 md:border-b border-grid">
+            <span class="font-mono text-[11px] font-bold text-indigo-ink">RULE 04 &middot; STEELMAN BEFORE CRITIQUE</span>
+            <h3 class="font-sans font-bold text-base text-ink">Credit what actually works first.</h3>
+            <p class="text-xs sm:text-sm text-secondary leading-relaxed">
+              Every Research Brief separates its Steelman Counter-Perspective from its Critical Risk Matrix, explaining why rational engineers adopt a trade-off before dissecting where it breaks.
+            </p>
+          </div>
+          <div class="p-5 sm:p-6 space-y-2 md:col-span-2">
+            <span class="font-mono text-[11px] font-bold text-indigo-ink">RULE 05 &middot; TRACK-MATCHED PEDAGOGY</span>
+            <h3 class="font-sans font-bold text-base text-ink">Match depth to the reader's seat across all {LEARN_CATALOG.length} Learn guides.</h3>
+            <p class="text-xs sm:text-sm text-secondary leading-relaxed">
+              <strong>Beginner</strong> guides anchor every technical term in everyday analogies and safe inspectable specimens (splitting copyable lockdowns from red-flag traps). <strong>Builder</strong> guides ship runnable configs and failure modes. <strong>Skeptic</strong> guides provide repeatable falsification checks for token and treasury claims.
+            </p>
+          </div>
+        </div>
+      </section>
 
-        <h2>3. Conflict-of-Interest &amp; Non-Financial-Advice Policy</h2>
-        <p>
-          BLOCKING does not sell token-shill placements, undisclosed paid posts, or guaranteed positive coverage. All articles, cartoons, verdict stamps, and Max Block outputs are published strictly for educational and informational purposes and do not constitute financial, investment, legal, or tax advice.
-        </p>
+      <!-- 02: Verification Pipeline -->
+      <section id="evidence-hierarchy" class="scroll-mt-24 space-y-5 border-t border-grid pt-10">
+        <div class="space-y-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold block">
+            Section 02
+          </span>
+          <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+            Verification Pipeline &amp; Evidence Hierarchy
+          </h2>
+          <p class="text-sm sm:text-base text-secondary leading-relaxed max-w-[65ch]">
+            Not all citations carry equal weight. When sources disagree—such as an early governance recap versus a settled on-chain burn—we follow this strict precedence ladder:
+          </p>
+        </div>
 
-        <h2>4. Protocol Partnerships, Advisory &amp; Agent Integrations</h2>
-        <p>
-          Protocol teams, L2 ecosystems, and developer toolmakers interested in co-authored technical benchmarks, sponsored educational tracks (explicitly badged), or commercial MCP / API integrations can reach the editorial and ecosystem desk directly:
+        <ol class="border border-grid divide-y divide-grid bg-canvas">
+          <li class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-5">
+            <span class="font-mono text-xs font-bold text-eth-cyan shrink-0 w-24">TIER 1 &middot; PRIMARY</span>
+            <p class="text-sm text-ink leading-relaxed">
+              <strong>Filings, On-Chain State &amp; Code:</strong> SEC EDGAR filings (Form 8-K, 10-K), executed governance burns/proposals, enrolled legislative text, CVE advisories, GitHub commits, and original model weight repos.
+            </p>
+          </li>
+          <li class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-5">
+            <span class="font-mono text-xs font-bold text-indigo-ink shrink-0 w-24">TIER 2 &middot; FORENSIC</span>
+            <p class="text-sm text-secondary leading-relaxed">
+              <strong>Reproducible Security &amp; Architecture Audits:</strong> Independent exploit write-ups with raw logs, hashes, or PoCs, plus benchmark analyses publishing explicit hardware and denominator assumptions.
+            </p>
+          </li>
+          <li class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-5">
+            <span class="font-mono text-xs font-bold text-muted shrink-0 w-24">TIER 3 &middot; RECAPS</span>
+            <p class="text-sm text-secondary leading-relaxed">
+              <strong>Secondary Trade Reporting:</strong> Used strictly for timestamped context or market color—never as the sole source for a payout percentage, exploit total, or statutory penalty when Tier 1/2 evidence exists.
+            </p>
+          </li>
+        </ol>
+
+        <p class="text-sm text-secondary leading-relaxed max-w-[65ch]">
+          Before publication, every editorial piece passes an independent adversarial review (checking timestamps, denominator math, scope limits, and code execution) followed by automated build gates verifying schema integrity, internal/glossary cross-links, multi-language code syntax, and exact cartoon text legibility. Every matrix stamps an explicit <strong>As-Of UTC</strong> date.
         </p>
-        <ul>
-          <li>Email: <a href="mailto:ecosystem@blocking.net">ecosystem@blocking.net</a></li>
-          <li>Telegram Community: <a href="https://t.me/blocking_net" target="_blank" rel="noopener noreferrer">@blocking_net</a></li>
-          <li>X Dispatch: <a href="https://x.com/blocking_net" target="_blank" rel="noopener noreferrer">@blocking_net</a></li>
-          <li>Machine Discovery: <a href="/llms.txt">/llms.txt</a> and <a href="/api/mcp">/api/mcp</a></li>
-        </ul>
-      </div>
+      </section>
+
+      <!-- 03: Verdicts & Scores -->
+      <section id="scoring-verdicts" class="scroll-mt-24 space-y-6 border-t border-grid pt-10">
+        <div class="space-y-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold block">
+            Section 03
+          </span>
+          <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+            How Verdicts, Conviction &amp; X Heat Work
+          </h2>
+          <p class="text-sm sm:text-base text-secondary leading-relaxed max-w-[65ch]">
+            Every badge and numeric score reflects technical architecture, incentive alignment, and empirical proof—never token price momentum or sponsorship.
+          </p>
+        </div>
+
+        <!-- Table A: Research Brief Verdict Badges -->
+        <div class="space-y-2.5">
+          <h3 id="brief-verdicts-caption" class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">
+            Research Brief Verdict Badges
+          </h3>
+          <div tabindex="0" role="region" aria-labelledby="brief-verdicts-caption" class="overflow-x-auto border border-grid">
+            <table class="w-full text-sm border-collapse text-start">
+              <thead>
+                <tr class="bg-elevated border-b border-grid font-mono text-[11px] uppercase tracking-wider text-secondary">
+                  <th scope="col" class="px-4 py-3 text-start whitespace-nowrap">Badge</th>
+                  <th scope="col" class="px-4 py-3 text-start">What It Means</th>
+                  <th scope="col" class="px-4 py-3 text-start">Typical Evidence Bar</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-grid bg-canvas">
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-teal">SHIPPING</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Live production utility solving a verified bottleneck.</td>
+                  <td class="px-4 py-3 text-secondary">Audited live usage, paying demand, repeatable telemetry.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-teal">SUBSTANTIVE BUILD</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Credible engineering architecture with sound core trade-offs.</td>
+                  <td class="px-4 py-3 text-secondary">Inspectable code, realistic unit economics, clear limits.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-teal">PROCEED WITH GUARDRAILS</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Usable today only with explicit user or operator precautions.</td>
+                  <td class="px-4 py-3 text-secondary">Working mechanism plus opt-in UX, custody, or lag caveats.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">MIXED EXECUTION</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Real strengths offset by material flaws, delays, or governance gaps.</td>
+                  <td class="px-4 py-3 text-secondary">Partial resolution, uneven incentives, or asymmetric exposure.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">STRUCTURAL RISK</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Design, patch-lag, or custody flaw threatens funds or liveness.</td>
+                  <td class="px-4 py-3 text-secondary">Verified exploit class, unpatched fork debt, or single-point halt.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">HIGH HYPE / LOW PROOF</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Marketing narrative far outpaces verifiable utility or revenue.</td>
+                  <td class="px-4 py-3 text-secondary">Missing denominators, circular subsidies, or unbacked claims.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Table B: Daily Roast Verdict Stamps -->
+        <div class="space-y-2.5">
+          <h3 id="roast-stamps-caption" class="font-mono text-xs uppercase tracking-widest text-ink font-semibold">
+            Daily Roast Verdict Stamps
+          </h3>
+          <div tabindex="0" role="region" aria-labelledby="roast-stamps-caption" class="overflow-x-auto border border-grid">
+            <table class="w-full text-sm border-collapse text-start">
+              <thead>
+                <tr class="bg-elevated border-b border-grid font-mono text-[11px] uppercase tracking-wider text-secondary">
+                  <th scope="col" class="px-4 py-3 text-start whitespace-nowrap">Stamp</th>
+                  <th scope="col" class="px-4 py-3 text-start">Editorial Signal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-grid bg-canvas">
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-teal">SHIPPING CODE</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Rare green stamp: real protocol execution holding up under scrutiny (still checked for opt-in caveats).</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">INFRASTRUCTURE COPE</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Security, regulatory, or fork-hygiene claims undermined by real staging leaks, patch lag, or hardware physics.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">HIGH HYPE / LOW PROOF</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Big announcements masking delayed fixes, discretionary bailouts, or thin independent verification.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">PURE TOKENOMICS THEATER</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Circular emissions, wrappers, or fee switches pitched as organic demand without outside buyers.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">EXIT LIQUIDITY</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Severe insider/retail asymmetry where late buyers absorb structural unwinds or governance pivots.</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="px-4 py-3 text-start whitespace-nowrap font-normal">
+                    <span class="eth-pill-coral">CERTIFIED VAPOR</span>
+                  </th>
+                  <td class="px-4 py-3 text-secondary">Claims contradicting cryptography, physics, or basic accounting with zero shipping artifact.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Expandable Metric Explainers (Native Accessible Details) -->
+        <div class="space-y-2.5 pt-2">
+          <details class="method-disclosure" open>
+            <summary class="font-mono text-xs uppercase tracking-wider font-semibold text-ink">
+              Conviction Estimate (0–100) — Not a Price Target
+            </summary>
+            <div class="method-disclosure__body text-sm text-secondary leading-relaxed space-y-2">
+              <p>
+                Found on Research Briefs, <strong>Conviction Estimate</strong> scores the strength of verifiable architecture, incentives, and evidence supporting the thesis as shipped today:
+              </p>
+              <ul class="list-disc ps-5 space-y-1">
+                <li><strong class="text-ink">70–100:</strong> Strong verified production utility, clean unit economics, and minimal hidden trust assumptions.</li>
+                <li><strong class="text-ink">45–69:</strong> Real working software or credible governance offset by material caveats, legal overhang, or opt-in friction.</li>
+                <li><strong class="text-ink">0–44:</strong> Structural fragility, unpatched security lag, or hype materially outpacing empirical proof.</li>
+              </ul>
+              <p class="text-xs text-muted">
+                It is an analytical confidence grade on engineering and mechanism quality—never a buy/sell signal or financial target.
+              </p>
+            </div>
+          </details>
+
+          <details class="method-disclosure">
+            <summary class="font-mono text-xs uppercase tracking-wider font-semibold text-ink">
+              X Heat Index (0–100) — Attention Velocity, Not Quality
+            </summary>
+            <div class="method-disclosure__body text-sm text-secondary leading-relaxed">
+              <p>
+                Found on Daily Roasts, <strong>X Heat Index</strong> tracks how intensely a narrative, exploit, or release is dominating AI and crypto debate at publication time. A score of <strong>90+</strong> signals peak controversy or breaking-incident attention—whether the underlying verdict is <span class="font-mono text-xs text-ink">SHIPPING CODE</span> or <span class="font-mono text-xs text-ink">INFRASTRUCTURE COPE</span>.
+              </p>
+            </div>
+          </details>
+
+          <details class="method-disclosure">
+            <summary class="font-mono text-xs uppercase tracking-wider font-semibold text-ink">
+              Why Our Cartoons Never Repeat the Caption Word-for-Word
+            </summary>
+            <div class="method-disclosure__body text-sm text-secondary leading-relaxed">
+              <p>
+                Each Daily Roast splits the joke into two complementary layers: the <strong>in-image gag</strong> delivers an instant 1.5-second visual punchline for mobile feeds, while the <strong>caption underneath</strong> supplies the dry empirical receipt (exact amounts, dates, or percentages) without echoing the same words twice.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- 04: Editorial vs. Live AI -->
+      <section id="live-vs-editorial" class="scroll-mt-24 space-y-5 border-t border-grid pt-10">
+        <div class="space-y-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold block">
+            Section 04
+          </span>
+          <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+            Editorial Curated Briefs vs. Live Max Block AI Runs
+          </h2>
+          <p class="text-sm sm:text-base text-secondary leading-relaxed max-w-[65ch]">
+            Every Research Brief clearly stamps its provenance, engine, fetch timestamp, and sources directly above the thesis so you always know what was human-audited versus synthesized on demand:
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 border border-grid divide-y md:divide-y-0 md:divide-x divide-grid bg-canvas">
+          <div class="p-6 space-y-2.5">
+            <span class="eth-pill-purple">Editorial Curated Brief</span>
+            <p class="text-sm text-secondary leading-relaxed">
+              Authored and cross-checked by the BLOCKING editorial desk against primary filings, on-chain transactions, benchmarks, and independent adversarial reviews before publication.
+            </p>
+          </div>
+          <div class="p-6 space-y-2.5">
+            <span class="eth-pill-teal">Community AI Synthesis</span>
+            <p class="text-sm text-secondary leading-relaxed">
+              Generated live when a reader asks Max Block to audit a topic. The backend queries deterministic telemetry (CoinGecko, DeFiLlama, live web citations) first, then synthesizes a brief labeled as AI output. Community runs default to unlisted share links.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05: Corrections & Independence -->
+      <section id="corrections-policy" class="scroll-mt-24 space-y-4 border-t border-grid pt-10">
+        <div class="space-y-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold block">
+            Section 05
+          </span>
+          <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+            Corrections, Updates &amp; Non-Financial-Advice Policy
+          </h2>
+        </div>
+        <div class="editorial-prose">
+          <p>
+            Fast-moving crypto governance votes and security advisories evolve daily. When an on-chain execution, SEC filing, or independent patch test supersedes an earlier secondary report, BLOCKING updates the affected brief, roast, cartoon, glossary example, and <strong>As-Of UTC</strong> timestamp rather than leaving stale claims published—and welcomes reader corrections at <a href="mailto:ecosystem@blocking.net">ecosystem@blocking.net</a>.
+          </p>
+          <p>
+            BLOCKING does not sell token-shill placements, undisclosed paid posts, or guaranteed positive coverage. All articles, cartoons, verdict stamps, scores, and Max Block outputs are published strictly for educational and informational purposes and do not constitute financial, investment, legal, or tax advice.
+          </p>
+        </div>
+      </section>
+
+      <!-- 06: Partnerships & Machine Discovery -->
+      <section id="partnerships" class="scroll-mt-24 space-y-4 border-t border-grid pt-10">
+        <div class="space-y-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold block">
+            Section 06
+          </span>
+          <h2 class="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-ink">
+            Protocol Partnerships, Advisory &amp; Agent Integrations
+          </h2>
+        </div>
+        <div class="editorial-prose">
+          <p>
+            Protocol teams, L2 ecosystems, and developer toolmakers interested in co-authored technical benchmarks, sponsored educational tracks (always explicitly badged), or commercial MCP / API integrations can reach the editorial and ecosystem desk directly:
+          </p>
+          <ul>
+            <li>Email: <a href="mailto:ecosystem@blocking.net">ecosystem@blocking.net</a></li>
+            <li>Telegram Community: <a href="https://t.me/blocking_net" target="_blank" rel="noopener noreferrer">@blocking_net</a></li>
+            <li>X Dispatch: <a href="https://x.com/blocking_net" target="_blank" rel="noopener noreferrer">@blocking_net</a></li>
+            <li>Machine Discovery: <a href="/llms.txt">/llms.txt</a> and <a href="/api/mcp">/api/mcp</a></li>
+          </ul>
+        </div>
+      </section>
     </article>
   </div>
 </BaseLayout>

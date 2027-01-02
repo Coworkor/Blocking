@@ -68,10 +68,10 @@ export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
     'Alphabet disclosed a Gemini 4 code leak as NY capped first-offense fines at $1M (<0.2%)—hours after 754B GLM-5.4 went uncensored.',
   'cve-2026-70094-ai-ide-fork-lag-and-folder-open-rce':
     'Microsoft fixed CVE-2026-70094 on Nov 10, yet AI IDE forks stayed 40 versions behind—or turned off Workspace Trust by default.',
-  'aave-kelp-49pct-bad-debt-vote-and-defi-lending-tvl-split':
-    "Aave DAO voted 99.4% to pay 49% of April's Kelp bad debt eight months late—as Morpho isolated vaults grew 44% to $13.1B.",
+  'aave-kelp-bad-debt-clearance-and-defi-lending-tvl-split':
+    'Aave cleared 52,964 WETH on Ethereum eight months post-exploit via a $63M DAO rescue, leaving 29,835 WETH on Arbitrum in court.',
   'bitcoin-difficulty-thermostat-vs-solana-agave5-pq-backup-keys':
-    "Bitcoin's -5.94% difficulty reset lifted hashprice 14.8% automatically, while Solana's Mar 31 PQ backup stays opt-in for wallets.",
+    "Bitcoin's -5.94% difficulty reset added +6.3% mechanical relief inside a 14.8% price-aided bounce; Solana's Mar 31 PQ shield stays opt-in.",
 };
 
 /**

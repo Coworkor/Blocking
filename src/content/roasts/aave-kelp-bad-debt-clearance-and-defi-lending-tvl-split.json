@@ -1,0 +1,36 @@
+{
+  "id": "roast_aave_kelp_bad_debt_morpho_split",
+  "slug": "aave-kelp-bad-debt-clearance-and-defi-lending-tvl-split",
+  "title": "Immutable DeFi Lending: Wait Eight Months for a $63M DAO Rescue to Clear Ethereum—While Arbitrum Stays in Court",
+  "kicker": "DAILY ROAST · DEFI CREDIT",
+  "roastBody": "Pooled DeFi money markets still pitch themselves as deterministic code that never needs a bailout committee. On December 28, 2026—more than eight months after April's Kelp DAO LayerZero bridge exploit—Aave DAO passed AIP-565 with 99.18% support, authorizing up to 39,639 ETH (~$63 million) from its treasury alongside the DeFi United recovery pool. Two days later, the Recovery Guardian burned 52,964 aEthWETH (~$83.72 million) to wipe Ethereum Core's bad debt completely clean—zero AAVE tokens sold, zero Safety Module slashing, and one giant asterisk: a separate 29,835 WETH deficit on Arbitrum from the exact same exploit is still stuck waiting on New York court proceedings over frozen hacker funds. One day before that burn, risk stewards chopped Ethereum Core's LINK supply cap from 7.2 million to 6.8 million (erasing 87% of remaining deposit room at 99.1% utilization) while raising cbBTC capacity to 32,500 BTC. Full-year 2026 TVL split tells the structural story once you strip ETH's price drop (~$16.0B of Aave's -$28.9B decline): roughly $12.9B left Aave's shared pools ($52.1B to $23.2B), as Morpho's isolated, non-socialized vaults climbed 44% from $9.1B to $13.1B.",
+  "verdictStamp": "HIGH HYPE / LOW PROOF",
+  "xHeatScore": 88,
+  "caption": "Aave cleared 52,964 WETH on Ethereum eight months post-exploit via a $63M DAO rescue, leaving 29,835 WETH on Arbitrum in court.",
+  "cartoonPrompt": {
+    "task_name": "aave-kelp-8mos-63m-bailout-arbitrum-court-ink-watercolor",
+    "intent_and_usage": "16:9 Editorial Fountain-Pen Crosshatch Ink & Electric-Neon Watercolor Caricature for X, Telegram, and blocking.net satirizing Aave's 8-month-delayed $63M treasury bailout clearing Ethereum while 29,835 WETH on Arbitrum waits in court, contrasted against Morpho's +44% isolated vaults.",
+    "visual_concept": "Sharp British broadsheet fountain-pen crosshatch ink caricature washed with vivid electric-violet and cyan watercolor splashes on crisp white cotton paper. Left side: celebrating powdered-wig DAO governors on a neoclassical balcony tossing a heavy stitched treasury sack stamped verbatim \"8 MOS · $63M BAILOUT\" down into a cracked marble pool; beside it, a smaller chained-off side basin carries an oversize wooden placard reading verbatim \"ARBITRUM: IN COURT\". Right side: a sleek glowing modular vault doorway topped by a bold inked banner reading verbatim \"ISOLATED VAULTS +44%\" as a bowler-hat robot depositor briskly walks inside carrying a clean blank leather briefcase.",
+    "core_elements": [
+      "Celebrating DAO governors & treasury sack (Element 1): left balcony wigged officials throwing a fat stitched canvas sack labeled in bold block capitals reading verbatim \"8 MOS · $63M BAILOUT\" toward a cracked pooled marble basin.",
+      "Chained Arbitrum side basin placard (Element 2): center-left small roped-off side pool draped in padlocked chains holding an oversized wooden sign reading verbatim \"ARBITRUM: IN COURT\".",
+      "Isolated vault doorway & robot depositor (Element 3): right foreground crisp glowing doorway beneath a bold inked banner reading verbatim \"ISOLATED VAULTS +44%\", entered by a brisk bowler-hat brass robot carrying a plain unlabelled briefcase."
+    ],
+    "other_requirements": {
+      "style": "Editorial Fountain-Pen Crosshatch Ink & Electric-Neon Watercolor Caricature in the tradition of classic financial broadsheet satire on bright white cotton paper—strictly NO dark cyberpunk background, NO 3D claymation, NO photorealism.",
+      "composition": "16:9 horizontal broadsheet cartoon with three large crisp foreground focal zones and generous white margins so all three verbatim signs read effortlessly at 350px mobile width.",
+      "typography_and_lettering": "Bold hand-inked block capitals in black-on-cream sack fabric for \"8 MOS · $63M BAILOUT\", black-on-amber wood placard for \"ARBITRUM: IN COURT\", and black-on-white banner with electric-cyan outline for \"ISOLATED VAULTS +44%\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, symbols, middle dot, colon, dollar sign, and numerals, with ZERO extra text anywhere on the briefcase or background paper: \"8 MOS · $63M BAILOUT\", \"ARBITRUM: IN COURT\", and \"ISOLATED VAULTS +44%\"."
+    }
+  },
+  "mediaR2Key": "cartoons/aave-kelp-bad-debt-clearance-and-defi-lending-tvl-split.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://crypto.news/aave-v3-clears-83-7-million-in-bad-debt-eight-months-after-kelp-hack/",
+    "https://thedefiant.io/news/defi/aave-approves-up-to-39-639-eth-for-ethereum-shortfall",
+    "https://cryptoslate.com/aave-restricts-chainlink-deposits-while-expanding-capacity-for-coinbases-wrapped-bitcoin/",
+    "https://phemex.com/blogs/aave-vs-morpho-defi-lending-tvl-2026-comparison"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-02T08:00:00Z"
+}

@@ -21,7 +21,7 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     slug: 'frontier-ai-moat-leakage-loop-transformers-and-sovereign-nday-economics',
     title: 'The Porous Frontier Moat: SEC 8-K Model Exfiltration, $3M State Fines & Why 754B Loop Open Weights Routing Over Privacy Gateways Win',
     category: 'Market Structure',
-    readingTime: '19 min read',
+    readingTime: '20 min read',
     publishedAt: '2027-01-02',
     url: 'https://blocking.net/reports/frontier-ai-moat-leakage-loop-transformers-and-sovereign-nday-economics/',
   },
