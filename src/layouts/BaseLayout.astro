@@ -87,34 +87,14 @@ const navLinks = [
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#09090b" />
     {googleSiteVerification && <meta name="google-site-verification" content={googleSiteVerification} />}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <script is:inline data-astro-rerun>
-      (() => {
-        try {
-          const pref = localStorage.getItem('blocking-theme');
-          const resolved =
-            pref === 'light' || pref === 'dark'
-              ? pref
-              : pref === 'system'
-                ? window.matchMedia('(prefers-color-scheme: dark)').matches
-                  ? 'dark'
-                  : 'light'
-                : 'dark';
-          document.documentElement.dataset.theme = resolved;
-          document.documentElement.dataset.themePref = pref || 'dark';
-          const meta = document.querySelector('meta[name="color-scheme"]');
-          if (meta) meta.setAttribute('content', resolved);
-        } catch {
-          document.documentElement.dataset.theme = 'dark';
-        }
-      })();
-    </script>
 
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -156,19 +136,19 @@ const navLinks = [
   </head>
 
   <body
-    class="min-h-screen flex flex-col bg-canvas text-ink selection:bg-indigo/25"
+    class="min-h-screen flex flex-col bg-canvas text-ink"
     data-turnstile-sitekey={turnstileSiteKey}
     data-no-island={enableAgentIsland && Astro.url.pathname.replace(/\/+$/, '') !== '/agent' ? undefined : 'true'}
   >
     <a
       href="#main-content"
-      class="visually-hidden fixed top-2 left-2 z-[60] bg-ink text-canvas px-4 py-2 font-mono text-xs font-semibold rounded-full"
+      class="visually-hidden fixed top-2 left-2 z-[60] bg-ink text-canvas px-4 py-2 font-mono text-xs font-semibold rounded-[2px]"
     >
       Skip to main content
     </a>
 
     <!-- Clean Single-Layer Swiss Masthead (Zero Multi-Layer Banner Stack) -->
-    <header class="border-b border-grid bg-canvas/92 backdrop-blur-md sticky top-0 z-40">
+    <header class="relative border-b border-grid bg-canvas/92 backdrop-blur-md sticky top-0 z-40">
       <div class="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-4 min-w-0">
           <a href="/" aria-label="BLOCKING Home" class="flex items-center shrink-0 group">
@@ -182,7 +162,7 @@ const navLinks = [
               return (
                 <a
                   href={link.href}
-                  class={`px-2 min-[1360px]:px-2.5 py-1.5 font-mono text-[12px] uppercase tracking-wide rounded-[2px] transition-colors whitespace-nowrap ${
+                  class={`px-2.5 py-1.5 font-mono text-[12px] uppercase tracking-wide rounded-[2px] transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-ink text-canvas font-semibold'
                       : 'text-secondary hover:text-ink hover:bg-elevated'
@@ -209,51 +189,11 @@ const navLinks = [
             <kbd class="text-[10px] px-1.5 py-0.5 border border-grid rounded-[2px] bg-canvas text-secondary">⌘K</kbd>
           </button>
 
-          <button
-            type="button"
-            id="theme-toggle-btn"
-            aria-label="Dark theme"
-            aria-pressed="true"
-            class="size-9 rounded-[2px] border border-control bg-elevated hover:bg-sunken text-ink inline-flex items-center justify-center cursor-pointer group transition-colors"
-          >
-            <svg
-              id="theme-icon-sun"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              class="group-hover:rotate-45 transition-transform duration-300"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <svg
-              id="theme-icon-moon"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              class="hidden group-hover:-rotate-12 transition-transform duration-300"
-            >
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-            </svg>
-          </button>
-
           <a
             href="https://t.me/blocking_net"
             target="_blank"
             rel="noopener noreferrer"
-            class="hidden sm:inline-flex xl:hidden min-[1360px]:inline-flex items-center justify-center h-9 px-3.5 rounded-[2px] border border-control bg-elevated text-secondary hover:text-ink hover:border-ink font-mono text-[12px] uppercase tracking-wider transition-colors whitespace-nowrap"
+            class="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-[2px] border border-control bg-elevated text-secondary hover:text-ink hover:border-ink font-mono text-[12px] uppercase tracking-wider transition-colors whitespace-nowrap"
           >
             Telegram &nearr;
           </a>
@@ -289,6 +229,7 @@ const navLinks = [
           })}
         </ul>
       </nav>
+      <div class="reading-progress-bar"></div>
     </header>
 
     <!-- Swiss Architectural Frame Container -->
@@ -394,11 +335,11 @@ const navLinks = [
         </div>
 
         <!-- Monumental Centered Wordmark -->
-        <div class="py-10 sm:py-14 px-6 border-t border-grid/60 flex items-center justify-center overflow-hidden">
+        <div class="sanity-rail-intersections sanity-grid-bg py-12 sm:py-16 px-6 border-t border-grid/70 flex items-center justify-center overflow-hidden">
           <BrandLogo variant="monument" />
         </div>
 
-        <!-- Bottom Bar: Legal, System Status Pill & 3-Way Theme Toggle -->
+        <!-- Bottom Bar: Legal & Live Edge Telemetry Status -->
         <div class="border-t border-grid px-6 sm:px-10 pt-5 pb-20 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-secondary">
           <div class="flex flex-wrap items-center gap-4">
             <span class="text-ink font-semibold">&copy; BLOCKING {currentYear}</span>
@@ -406,55 +347,10 @@ const navLinks = [
             <a href="/about/" class="hover:text-ink transition-colors">EDITORIAL STANDARDS</a>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] border border-grid bg-elevated text-ink">
-              <span class="size-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-              <span>WORKERS AI &amp; D1 ONLINE</span>
-            </span>
-
-            <!-- Sanity.io 3-Way Theme Switcher -->
-            <div
-              role="group"
-              aria-label="Theme preference"
-              class="inline-flex items-center rounded-[2px] border border-control bg-elevated p-0.5 gap-0.5"
-            >
-              <button
-                type="button"
-                data-theme-choice="light"
-                aria-label="Light theme"
-                aria-pressed="false"
-                class="size-7 rounded-[2px] inline-flex items-center justify-center text-secondary hover:text-ink cursor-pointer transition-colors"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                data-theme-choice="system"
-                aria-label="System theme"
-                aria-pressed="false"
-                class="size-7 rounded-[2px] inline-flex items-center justify-center text-secondary hover:text-ink cursor-pointer transition-colors"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect width="20" height="14" x="2" y="3" rx="2" />
-                  <path d="M8 21h8M12 17v4" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                data-theme-choice="dark"
-                aria-label="Dark theme"
-                aria-pressed="true"
-                class="size-7 rounded-[2px] inline-flex items-center justify-center text-secondary hover:text-ink cursor-pointer transition-colors"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                </svg>
-              </button>
-            </div>
-          </div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] border border-grid bg-elevated text-ink">
+            <span class="size-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+            <span>WORKERS AI &amp; D1 ONLINE</span>
+          </span>
         </div>
       </div>
     </footer>
@@ -485,7 +381,7 @@ const navLinks = [
       </div>
     )}
 
-    <!-- Global Theme Sync, Footer Newsletter, Popover Anchor, Delegated Copy & Early Action Queue -->
+    <!-- Global Chrome Wiring: Scrollspy, Footer Newsletter, Popover Anchor, Delegated Copy & Early Action Queue -->
     <script>
       const copyTimers = new WeakMap<HTMLButtonElement, number>();
 
@@ -584,59 +480,6 @@ const navLinks = [
           win.__blockingQueuedIntent = { kind: 'search' };
         }
       });
-
-      function resolveTheme(pref: string | null): 'light' | 'dark' {
-        if (pref === 'light' || pref === 'dark') return pref;
-        if (pref === 'system') {
-          return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-        return 'dark';
-      }
-
-      function applySavedTheme() {
-        try {
-          const pref = localStorage.getItem('blocking-theme');
-          const resolved = resolveTheme(pref);
-          const meta = document.querySelector('meta[name="color-scheme"]');
-          document.documentElement.dataset.theme = resolved;
-          document.documentElement.dataset.themePref = pref || 'dark';
-          meta?.setAttribute('content', resolved);
-        } catch {
-          document.documentElement.dataset.theme = 'dark';
-        }
-      }
-
-      function setThemePreference(pref: 'light' | 'dark' | 'system') {
-        try {
-          localStorage.setItem('blocking-theme', pref);
-        } catch {
-          // ignore storage errors
-        }
-        applySavedTheme();
-        syncThemeControls();
-      }
-
-      function syncThemeControls() {
-        const isDark = document.documentElement.dataset.theme === 'dark';
-        const pref = document.documentElement.dataset.themePref || 'dark';
-        const btn = document.getElementById('theme-toggle-btn');
-        const sun = document.getElementById('theme-icon-sun');
-        const moon = document.getElementById('theme-icon-moon');
-
-        if (btn) btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-        if (sun && moon) {
-          sun.classList.toggle('hidden', !isDark);
-          moon.classList.toggle('hidden', isDark);
-        }
-
-        for (const choice of document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')) {
-          const active = choice.dataset.themeChoice === pref;
-          choice.setAttribute('aria-pressed', active ? 'true' : 'false');
-          choice.classList.toggle('bg-ink', active);
-          choice.classList.toggle('text-canvas', active);
-          choice.classList.toggle('text-secondary', !active);
-        }
-      }
 
       let scrollspyCleanup: (() => void) | null = null;
 
@@ -744,30 +587,9 @@ const navLinks = [
       }
 
       function initBlockingChrome() {
-        applySavedTheme();
-        syncThemeControls();
         initScrollspy();
 
-        const btn = document.getElementById('theme-toggle-btn');
         const askBtn = document.getElementById('header-ask-max-btn');
-
-        if (btn && !btn.dataset.wired) {
-          btn.dataset.wired = 'true';
-          btn.addEventListener('click', () => {
-            const currentIsDark = document.documentElement.dataset.theme === 'dark';
-            setThemePreference(currentIsDark ? 'light' : 'dark');
-          });
-        }
-
-        for (const choice of document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]')) {
-          if (choice.dataset.wired) continue;
-          choice.dataset.wired = 'true';
-          choice.addEventListener('click', () => {
-            const p = choice.dataset.themeChoice as 'light' | 'dark' | 'system';
-            if (p) setThemePreference(p);
-          });
-        }
-
         if (askBtn && !askBtn.dataset.wired) {
           askBtn.dataset.wired = 'true';
           askBtn.addEventListener('click', () => {
@@ -978,10 +800,6 @@ const navLinks = [
         pop.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
       }
 
-      document.addEventListener('astro:after-swap', () => {
-        applySavedTheme();
-        syncThemeControls();
-      });
       document.addEventListener('astro:page-load', initBlockingChrome);
       document.addEventListener(
         'toggle',
@@ -1001,12 +819,6 @@ const navLinks = [
         },
         true
       );
-      window.addEventListener('storage', (ev) => {
-        if (ev.key === 'blocking-theme') {
-          applySavedTheme();
-          syncThemeControls();
-        }
-      });
     </script>
   </body>
 </html>

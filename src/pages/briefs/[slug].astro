@@ -139,22 +139,30 @@ const jsonLd = {
         </span>
       </div>
 
-      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink text-balance">
         {brief.query}
       </h1>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 border border-grid divide-y sm:divide-y-0 sm:divide-x divide-grid bg-elevated/40">
-        <div class="p-4">
-          <span class="font-mono text-[10px] uppercase text-muted block">Conviction Estimate</span>
-          <span class="font-sans text-2xl font-bold text-eth-cyan tabular-nums block">
-            {brief.xSentimentScore} / 100
-          </span>
-          <a href="/about/#scoring-verdicts" class="font-mono text-[10px] text-indigo-ink hover:underline mt-1 inline-block">
+      <div class="bento-matrix grid-cols-1 sm:grid-cols-3">
+        <div class="bento-cell p-4 space-y-2">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-muted">Conviction Estimate</span>
+            <span class="font-sans text-2xl font-bold text-eth-cyan tabular-nums leading-none">
+              {brief.xSentimentScore}<span class="text-sm text-muted font-mono">/100</span>
+            </span>
+          </div>
+          <div class="h-1.5 w-full rounded-[1px] bg-sunken overflow-hidden">
+            <div
+              class="h-full bg-gradient-to-r from-[#6d28d9] via-[#38bdf8] to-[#ff4d00]"
+              style={`width: ${Math.max(5, Math.min(100, brief.xSentimentScore))}%`}
+            />
+          </div>
+          <a href="/about/#scoring-verdicts" class="font-mono text-[10px] text-indigo-ink hover:underline inline-block">
             How scores &amp; verdicts work &rarr;
           </a>
         </div>
-        <div class="p-4">
-          <span class="font-mono text-[10px] uppercase text-muted block">Provenance</span>
+        <div class="bento-cell p-4 flex flex-col justify-between gap-1">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-muted block">Provenance</span>
           <span class="font-mono text-sm font-semibold text-ink">
             {telemetry.seeded || brief.authorUserId === 'max-block'
               ? 'Editorial Curated Brief'
@@ -162,12 +170,18 @@ const jsonLd = {
                 ? 'Featured Community Brief'
                 : 'Community AI Synthesis'}
           </span>
+          <span class="font-mono text-[10px] text-muted uppercase">
+            {telemetry.provider || 'blocking-editorial'}
+          </span>
         </div>
-        <div class="p-4">
-          <span class="font-mono text-[10px] uppercase text-muted block">Published</span>
-          <time class="font-mono text-sm text-ink" datetime={brief.createdAt}>
+        <div class="bento-cell p-4 flex flex-col justify-between gap-1">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-muted block">Published</span>
+          <time class="font-mono text-sm font-semibold text-ink tabular-nums" datetime={brief.createdAt}>
             {brief.createdAt.slice(0, 10)}
           </time>
+          <a href={`/briefs/${brief.slug}.md`} data-astro-prefetch="false" class="font-mono text-[10px] text-indigo-ink hover:underline">
+            Clean Markdown Mirror &nearr;
+          </a>
         </div>
       </div>
 

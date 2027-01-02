@@ -171,9 +171,9 @@ export default function DynamicIsland() {
           {store.islandState === 'drawer' ? (
             <section
               aria-label="Max Block AI workbench"
-              className="island-surface pointer-events-auto w-full max-h-[84dvh] flex flex-col rounded-sm border border-white/20 bg-[#0d0d10]/96 backdrop-blur-xl shadow-2xl overflow-hidden text-zinc-100"
+              className="island-surface pointer-events-auto w-full max-h-[84dvh] flex flex-col rounded-[2px] border border-control bg-island/96 backdrop-blur-xl shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88)] overflow-hidden text-zinc-100"
             >
-              <header className="px-3.5 py-2.5 border-b border-white/10 bg-[#111114] flex items-center justify-between gap-2">
+              <header className="px-3.5 py-2.5 border-b border-grid bg-elevated flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <BrandMark size={16} accent="var(--accent-eth-cyan, #38bdf8)" className="shrink-0 text-[#fafafa]" />
                   <span className="font-mono text-xs font-bold uppercase tracking-wider text-white truncate">
@@ -193,7 +193,7 @@ export default function DynamicIsland() {
                       onClick={() => void signOutMaxBlock()}
                       aria-label="Sign out"
                       title="Sign out"
-                      className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-[2px] border border-white/15 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                      className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-[2px] border border-control text-zinc-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                     >
                       <LogOut className="size-3.5" aria-hidden="true" />
                     </button>
@@ -203,7 +203,7 @@ export default function DynamicIsland() {
                     type="button"
                     onClick={handleCloseDrawer}
                     aria-label="Close Max Block drawer"
-                    className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-[2px] border border-white/15 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                    className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-[2px] border border-control text-zinc-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                   >
                     <X className="size-4" aria-hidden="true" />
                   </button>
@@ -224,18 +224,18 @@ export default function DynamicIsland() {
               )}
             </section>
           ) : store.islandState === 'selection' && store.selectedText ? (
-            <div className="island-surface pointer-events-auto flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#7c3aed]/60 bg-[#0d0d10]/95 backdrop-blur-xl shadow-xl">
+            <div className="island-surface command-dock pointer-events-auto flex items-center gap-1.5 p-1.5 border-[#7c3aed]/70">
               <button
                 type="button"
                 onClick={() => openMaxBlock({ kind: 'companion', mode: 'roast', autoRun: true })}
-                className="min-h-[32px] px-3 rounded-full bg-[#ff4d00] text-[#09090b] font-mono text-xs font-bold cursor-pointer hover:brightness-110"
+                className="min-h-[34px] px-3.5 rounded-[2px] bg-[#ff4d00] text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:brightness-110 transition-all"
               >
                 Roast Selection
               </button>
               <button
                 type="button"
                 onClick={() => openMaxBlock({ kind: 'companion', mode: 'eli5', autoRun: true })}
-                className="min-h-[32px] px-3 rounded-full border border-white/20 text-zinc-200 font-mono text-xs hover:bg-white/10 cursor-pointer"
+                className="min-h-[34px] px-3 rounded-[2px] border border-white/20 text-zinc-200 font-mono text-xs hover:bg-white/10 cursor-pointer transition-colors"
               >
                 ELI5
               </button>
@@ -243,23 +243,24 @@ export default function DynamicIsland() {
                 type="button"
                 onClick={() => updateMaxBlockState({ islandState: 'idle', selectedText: '' })}
                 aria-label="Dismiss selection bar"
-                className="inline-flex items-center justify-center min-w-[30px] min-h-[30px] rounded-full text-zinc-400 hover:text-white cursor-pointer"
+                className="inline-flex items-center justify-center min-w-[32px] min-h-[34px] rounded-[2px] text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             </div>
           ) : (
-            <div className="island-surface pointer-events-auto flex items-center gap-1 px-2 py-1.5 rounded-full border border-white/20 bg-[#0d0d10]/94 backdrop-blur-xl shadow-2xl">
+            <div className="island-surface command-dock pointer-events-auto flex items-center gap-1 p-1.5">
               <button
                 type="button"
                 onClick={(e) => {
                   lastOpenerRef.current = e.currentTarget;
                   openMaxBlock({ kind: 'drawer', tab: 'companion' });
                 }}
-                className="inline-flex items-center gap-2 min-h-[36px] px-3.5 rounded-full hover:bg-white/10 text-white font-mono text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 min-h-[36px] px-3.5 rounded-[2px] hover:bg-white/10 text-white font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
               >
                 <BrandMark size={15} accent="var(--accent-eth-cyan, #38bdf8)" className="shrink-0 text-[#fafafa]" />
                 <span>Ask Max Block</span>
+                <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
               </button>
               <span className="h-4 w-px bg-white/15" aria-hidden="true" />
               <button
@@ -269,11 +270,11 @@ export default function DynamicIsland() {
                   openMaxBlock({ kind: 'search' });
                 }}
                 aria-label="Search BLOCKING corpus (Command K)"
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full hover:bg-white/10 text-zinc-300 font-mono text-xs cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[2px] hover:bg-white/10 text-zinc-300 hover:text-white font-mono text-xs cursor-pointer transition-colors"
               >
                 <Search className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Search</span>
-                <kbd className="hidden sm:inline px-1.5 py-0.5 text-[10px] rounded border border-white/15 text-zinc-400">
+                <kbd className="hidden sm:inline px-1.5 py-0.5 text-[10px] rounded-[2px] border border-white/18 bg-white/[0.04] text-zinc-300">
                   ⌘K
                 </kbd>
               </button>

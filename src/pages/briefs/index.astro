@@ -4,15 +4,12 @@ export const prerender = false;
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { buildBreadcrumbList } from '../../lib/seo';
+import { isPositiveVerdict } from '../../lib/verdict';
 import { listPublicBriefs } from '../../server/db/client';
 
 const db = (env as { DB?: D1Database }).DB;
 const briefs = db ? await listPublicBriefs(db, 200) : [];
-
-function isPositiveVerdict(v: string): boolean {
-  const u = v.toUpperCase();
-  return u.includes('SHIPPING') || u.includes('PMF') || u.includes('SUBSTANTIVE') || u.includes('PROCEED');
-}
+const initialBriefsCtaSpan = briefs.length % 2 === 0 ? 'md:col-span-2' : 'md:col-span-1';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -47,13 +44,13 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
     quip: `${briefs.length} public editorial & community AI research briefs.`,
   }}
 >
-  <header class="border-b border-grid px-5 sm:px-10 py-12 bg-elevated/35 space-y-6">
+  <header class="swiss-page-header sanity-rail-intersections border-b border-grid px-5 sm:px-10 py-12 space-y-6">
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
       <div class="space-y-3">
         <span class="eth-pill-teal">
           Autonomous Diligence Flywheel &middot; {briefs.length} Public Briefs
         </span>
-        <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink">
+        <h1 class="font-sans font-extrabold text-[length:var(--text-hero)] leading-[1.0] tracking-[-0.045em] text-ink text-balance">
           Public AI Briefs
         </h1>
         <p class="text-base text-secondary max-w-2xl leading-relaxed">
@@ -64,31 +61,55 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
       <button
         type="button"
         data-open-research=""
-        class="self-start md:self-auto px-5 py-3 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0 transition-colors"
+        class="self-start md:self-auto px-5 py-3 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer shrink-0 transition-all"
       >
         + Generate Custom AI Brief
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-4 pt-4 border-t border-grid font-mono text-[11px] text-secondary">
-      <span>SOURCES: LIVE WEB SEARCH + COINGECKO REST + DEFILLAMA PROTOCOL/CHAIN TVL + 2-TIER AI ROUTER</span>
-      <span class="hidden sm:inline">&middot;</span>
-      <span>CURATED &amp; FEATURED BRIEFS (COMMUNITY RUNS DEFAULT UNLISTED)</span>
-      <span class="hidden sm:inline">&middot;</span>
-      <a href="/about/#scoring-verdicts" class="text-indigo-ink hover:underline font-semibold">
+    <div class="flex flex-wrap items-center gap-2 pt-2">
+      <button
+        type="button"
+        data-brief-filter="all"
+        aria-pressed="true"
+        class="px-4 py-1.5 rounded-[2px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer transition-colors"
+      >
+        All Briefs ({briefs.length})
+      </button>
+      <button
+        type="button"
+        data-brief-filter="positive"
+        aria-pressed="false"
+        class="px-4 py-1.5 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+      >
+        Shipping &amp; Guardrailed
+      </button>
+      <button
+        type="button"
+        data-brief-filter="risk"
+        aria-pressed="false"
+        class="px-4 py-1.5 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+      >
+        Structural &amp; Hype Risks
+      </button>
+      <a href="/about/#scoring-verdicts" class="ms-auto font-mono text-xs text-indigo-ink hover:underline font-semibold">
         Scoring &amp; Verification Methodology &rarr;
       </a>
     </div>
   </header>
 
   <section class="p-5 sm:p-10">
-    <!-- Collapsed 1px 2x3 Symmetrical Briefs Matrix -->
-    <div class="grid grid-cols-1 md:grid-cols-2 border border-grid divide-y divide-grid md:divide-x bg-canvas">
+    <!-- True 1px Collapsed Bento Matrix (Zero Double-Borders, Flush Dynamic CTA Closure) -->
+    <div class="bento-matrix grid-cols-1 md:grid-cols-2">
       {briefs.map((b) => {
         const positive = isPositiveVerdict(b.verdictBadge);
         const isSeeded = b.authorUserId === 'max-block';
         return (
-          <article class="eth-card p-6 sm:p-8 flex flex-col justify-between gap-5">
+          <article
+            data-brief-card
+            data-polarity={positive ? 'positive' : 'risk'}
+            class="bento-cell eth-card p-6 sm:p-8 flex flex-col justify-between gap-5"
+          >
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -139,6 +160,67 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
           </article>
         );
       })}
+
+      <article
+        id="briefs-cta-cell"
+        class={`bento-cell eth-section-wash p-6 sm:p-8 flex flex-col justify-between gap-5 ${initialBriefsCtaSpan}`}
+      >
+        <div class="space-y-3">
+          <span class="eth-pill-purple">Live Edge Synthesis &middot; $0 Free</span>
+          <h2 class="font-sans font-bold text-xl sm:text-2xl leading-snug tracking-[-0.025em] text-ink">
+            Audit any AI &times; Web3 token, L2, or repo on demand.
+          </h2>
+          <p class="text-sm text-secondary leading-relaxed max-w-xl">
+            Max Block pulls live CoinGecko float/FDV ratios, DeFiLlama protocol TVL, and primary web citations to mint a shareable diligence brief in seconds.
+          </p>
+        </div>
+        <div class="pt-4 border-t border-grid/70 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            data-open-research=""
+            class="px-5 py-2.5 rounded-[2px] bg-ink text-canvas font-mono text-xs font-semibold uppercase tracking-wider hover:opacity-90 cursor-pointer transition-opacity"
+          >
+            Launch Deep Research &rarr;
+          </button>
+          <a href="/agent/" class="font-mono text-xs text-indigo-ink hover:underline font-semibold">
+            MCP 2.0 Endpoint &rarr;
+          </a>
+        </div>
+      </article>
     </div>
   </section>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-brief-filter]'));
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-brief-card]'));
+      const cta = document.getElementById('briefs-cta-cell');
+      if (!buttons.length) return;
+
+      for (const btn of buttons) {
+        if (btn.dataset.wired) continue;
+        btn.dataset.wired = 'true';
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.briefFilter || 'all';
+          for (const b of buttons) {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'px-4 py-1.5 rounded-[2px] border border-ink bg-ink text-canvas font-mono text-xs font-semibold cursor-pointer transition-colors'
+              : 'px-4 py-1.5 rounded-[2px] border border-control bg-elevated font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors';
+          }
+          let visibleCount = 0;
+          for (const c of cards) {
+            const show = mode === 'all' || c.dataset.polarity === mode;
+            c.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+          }
+          if (cta) {
+            cta.classList.toggle('md:col-span-2', visibleCount % 2 === 0);
+            cta.classList.toggle('md:col-span-1', visibleCount % 2 !== 0);
+          }
+        });
+      }
+    });
+  </script>
 </BaseLayout>

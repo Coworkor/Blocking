@@ -223,7 +223,7 @@ export default function UnlockGateDialog() {
       onClick={(e) => {
         if (e.target === dialogRef.current) handleClose();
       }}
-      className="unlock-dialog m-auto w-[min(92vw,420px)] rounded-sm border border-white/20 bg-[#0d0d10] text-zinc-100 p-0 shadow-2xl"
+      className="unlock-dialog m-auto w-[min(92vw,420px)] rounded-[2px] border border-control bg-island text-zinc-100 p-0 shadow-[0_28px_64px_-12px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.08)]"
     >
       <div className="p-6 space-y-5">
         <header className="flex items-start justify-between gap-3">
@@ -244,7 +244,7 @@ export default function UnlockGateDialog() {
             type="button"
             onClick={handleClose}
             aria-label="Close unlock dialog"
-            className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-[2px] border border-white/15 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="inline-flex items-center justify-center min-w-[32px] min-h-[32px] rounded-[2px] border border-control text-zinc-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -275,7 +275,7 @@ export default function UnlockGateDialog() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="w-full min-h-[44px] px-3 rounded-[2px] border border-white/20 bg-[#141418] text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[#a78bfa]"
+                className="w-full min-h-[44px] px-3 rounded-[2px] border border-control bg-stage text-base sm:text-sm text-white placeholder:text-muted outline-none focus:border-[#a78bfa]"
               />
             </div>
 
@@ -351,7 +351,7 @@ export default function UnlockGateDialog() {
                   }
                 }}
                 placeholder="000000"
-                className="w-full min-h-[50px] px-4 rounded-[2px] border border-white/25 bg-[#141418] text-center font-mono text-xl tracking-[0.4em] text-white outline-none focus:border-[#a78bfa]"
+                className="w-full min-h-[50px] px-4 rounded-[2px] border border-control bg-stage text-center font-mono text-xl tracking-[0.4em] text-white placeholder:text-muted outline-none focus:border-[#a78bfa]"
               />
             </div>
 

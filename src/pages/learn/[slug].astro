@@ -3,6 +3,7 @@ export const prerender = true;
 
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProseTable from '../../components/editorial/ProseTable.astro';
 import { GLOSSARY_TERMS } from '../../data/glossary';
 import { ORG_ENTITY, buildBreadcrumbList, buildDefinedTermRefs } from '../../lib/seo';
 
@@ -15,10 +16,24 @@ export async function getStaticPaths() {
 }
 
 const { entry, allGuides } = Astro.props;
-const { Content } = await render(entry);
-const nextGuide = allGuides.find(
-  (g) => g.data.track === entry.data.track && g.data.stepOrder === entry.data.stepOrder + 1
-);
+const { Content, headings } = await render(entry);
+const trackGuides = allGuides
+  .filter((g) => g.data.track === entry.data.track)
+  .sort((a, b) => a.data.stepOrder - b.data.stepOrder);
+const prevGuide = trackGuides.find((g) => g.data.stepOrder === entry.data.stepOrder - 1);
+const nextGuide = trackGuides.find((g) => g.data.stepOrder === entry.data.stepOrder + 1);
+const trackBadgeClass =
+  entry.data.track === 'beginner'
+    ? 'eth-pill-purple'
+    : entry.data.track === 'builder'
+      ? 'eth-pill-teal'
+      : 'eth-pill-coral';
+const trackLabel =
+  entry.data.track === 'beginner'
+    ? 'Curious Track'
+    : entry.data.track === 'builder'
+      ? 'Builder Track'
+      : 'Skeptic Track';
 
 const canonicalUrl = `https://blocking.net/learn/${entry.id}/`;
 const ogUrl = 'https://blocking.net/og-default.png';
@@ -69,62 +84,171 @@ const jsonLd = {
     quip: `Track: ${entry.data.track} · ${entry.data.duration}`,
   }}
 >
-  <div class="px-5 sm:px-10 py-10">
-    <article class="max-w-3xl mx-auto space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-grid font-mono text-xs">
-        <a href={`/learn/#${entry.data.track}`} class="text-secondary hover:text-ink">
-          &larr; Back to {entry.data.track.toUpperCase()} Track
-        </a>
-        <span class="eth-pill-purple">
-          STEP 0{entry.data.stepOrder} &middot; {entry.data.duration}
-        </span>
-      </div>
+  <div class="grid grid-cols-1 lg:grid-cols-12 items-start">
+    <!-- Main Lesson Canvas first in DOM for mobile ergonomics -->
+    <article class="lg:col-span-9 lg:order-2 px-5 sm:px-10 py-10 space-y-8">
+      <header class="space-y-4 pb-6 border-b border-grid">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class={trackBadgeClass}>{trackLabel}</span>
+            <span class="text-ink font-semibold">
+              STEP 0{entry.data.stepOrder} OF 0{trackGuides.length}
+            </span>
+            <span class="text-muted">&middot;</span>
+            <span class="text-muted">{entry.data.duration}</span>
+          </div>
+          <a
+            href={`/learn/${entry.id}.md`}
+            data-astro-prefetch="false"
+            class="text-indigo-ink hover:underline font-medium"
+          >
+            Clean .md &nearr;
+          </a>
+        </div>
 
-      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
-        {entry.data.title}
-      </h1>
+        <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink text-balance">
+          {entry.data.title}
+        </h1>
 
-      <p class="text-lg text-secondary leading-relaxed">{entry.data.summary}</p>
+        <p class="text-base sm:text-lg text-secondary leading-relaxed max-w-[66ch]">
+          {entry.data.summary}
+        </p>
+      </header>
 
       <div class="editorial-prose">
-        <Content />
+        <Content components={{ table: ProseTable }} />
       </div>
 
-      <div class="pt-6 border-t border-grid flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap gap-2">
+      <!-- Architectural Previous / Next Curriculum Pager -->
+      <nav aria-label="Curriculum pagination" class="pt-4 space-y-4">
+        <div class="bento-matrix grid-cols-1 sm:grid-cols-2">
+          {prevGuide ? (
+            <a
+              href={`/learn/${prevGuide.id}/`}
+              class="bento-cell eth-card p-5 flex flex-col justify-between gap-2 group"
+            >
+              <span class="font-mono text-[11px] uppercase tracking-wider text-muted">
+                &larr; Previous &middot; Step 0{prevGuide.data.stepOrder}
+              </span>
+              <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                {prevGuide.data.title}
+              </span>
+            </a>
+          ) : (
+            <a
+              href={`/learn/#${entry.data.track}`}
+              class="bento-cell eth-card p-5 flex flex-col justify-between gap-2 group"
+            >
+              <span class="font-mono text-[11px] uppercase tracking-wider text-muted">
+                &larr; Curriculum Overview
+              </span>
+              <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                All {trackLabel} Lessons
+              </span>
+            </a>
+          )}
+
           {nextGuide ? (
             <a
               href={`/learn/${nextGuide.id}/`}
-              class="px-5 py-2.5 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold transition-colors"
+              class="bento-cell eth-card p-5 flex flex-col justify-between gap-2 sm:text-end group"
             >
-              Next Lesson: Step 0{nextGuide.data.stepOrder} &rarr;
+              <span class="font-mono text-[11px] uppercase tracking-wider text-indigo-ink font-semibold">
+                Next Lesson &middot; Step 0{nextGuide.data.stepOrder} &rarr;
+              </span>
+              <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                {nextGuide.data.title}
+              </span>
             </a>
           ) : (
             <a
               href="/reports/"
-              class="px-5 py-2.5 rounded-[2px] bg-indigo hover:bg-indigo-bright text-white font-mono text-xs font-semibold transition-colors"
+              class="bento-cell eth-section-wash p-5 flex flex-col justify-between gap-2 sm:text-end group"
             >
-              Graduate to Deep Dives &rarr;
+              <span class="font-mono text-[11px] uppercase tracking-wider text-indigo-ink font-semibold">
+                Track Complete &rarr;
+              </span>
+              <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                Graduate to Institutional Deep Dives
+              </span>
             </a>
           )}
+        </div>
+
+        <div class="pt-3 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             data-ask-max={`Quiz me with 2 quick questions to test if I understood "${entry.data.title}".`}
-            class="px-5 py-2.5 rounded-[2px] border border-control font-mono text-xs text-secondary hover:text-ink hover:border-ink cursor-pointer transition-colors"
+            class="px-5 py-2.5 rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 cursor-pointer transition-all"
           >
             Quiz Me with Max Block
           </button>
+          <div class="flex flex-wrap items-center gap-4 font-mono text-xs">
+            <a href="/glossary/" class="text-indigo-ink hover:underline font-medium">
+              Full Glossary &rarr;
+            </a>
+            <a href="/about/#how-we-think" class="text-secondary hover:text-ink">
+              Track Methodology &rarr;
+            </a>
+          </div>
         </div>
-        <a href="/glossary/" class="font-mono text-xs text-indigo-ink hover:underline font-medium">
-          Explore Full Glossary &rarr;
-        </a>
-      </div>
-
-      <p class="text-xs text-muted border-t border-grid pt-4">
-        <a href="/about/#how-we-think" class="text-indigo-ink hover:underline">
-          How BLOCKING structures Beginner, Builder &amp; Skeptic tracks &rarr;
-        </a>
-      </p>
+      </nav>
     </article>
+
+    <!-- Sticky Left Scrollspy TOC & Track Syllabus Rail -->
+    <aside class="lg:col-span-3 lg:order-1 lg:sticky lg:top-[7.25rem] xl:top-16 lg:max-h-[calc(100dvh-7.25rem)] xl:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-6 py-8 space-y-6">
+      <a href={`/learn/#${entry.data.track}`} class="font-mono text-xs text-secondary hover:text-ink block">
+        &larr; {trackLabel}
+      </a>
+
+      {headings.filter((h) => h.depth <= 3).length > 0 && (
+        <div class="border-t border-grid pt-4 space-y-2.5">
+          <p class="font-mono text-[11px] uppercase tracking-widest text-indigo-ink font-semibold">
+            In This Lesson
+          </p>
+          <ul class="space-y-1.5 text-xs">
+            {headings
+              .filter((h) => h.depth <= 3)
+              .map((h) => (
+                <li class={h.depth === 3 ? 'ps-3' : ''}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="toc-link text-secondary hover:text-ink leading-snug block py-1 transition-colors"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+
+      <div class="border-t border-grid pt-4 space-y-2.5">
+        <p class="font-mono text-[11px] uppercase tracking-widest text-muted font-semibold">
+          {trackLabel} ({trackGuides.length} Steps)
+        </p>
+        <ol class="space-y-1 text-xs">
+          {trackGuides.map((g) => {
+            const current = g.id === entry.id;
+            return (
+              <li>
+                <a
+                  href={`/learn/${g.id}/`}
+                  aria-current={current ? 'page' : undefined}
+                  class={`flex items-baseline gap-2 py-1.5 px-2 rounded-[2px] transition-colors ${
+                    current
+                      ? 'bg-elevated border-s-2 border-brand text-ink font-semibold'
+                      : 'text-secondary hover:text-ink hover:bg-elevated/50'
+                  }`}
+                >
+                  <span class="font-mono text-[10px] text-indigo-ink shrink-0">0{g.data.stepOrder}</span>
+                  <span class="leading-snug line-clamp-2">{g.data.title}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </aside>
   </div>
 </BaseLayout>

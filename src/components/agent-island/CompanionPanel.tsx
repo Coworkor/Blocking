@@ -217,11 +217,11 @@ export default function CompanionPanel({
               className={`space-y-1.5 ${msg.role === 'user' ? 'flex flex-col items-end' : ''}`}
             >
               {msg.role === 'user' ? (
-                <div className="max-w-[88%] px-3.5 py-2.5 rounded-sm bg-[#6d28d9]/30 border border-[#7c3aed]/40 text-[13px] text-white leading-relaxed">
+                <div className="max-w-[88%] px-3.5 py-2.5 rounded-[2px] bg-[#6d28d9]/30 border border-[#7c3aed]/45 text-[13px] text-white leading-relaxed">
                   {msg.content}
                 </div>
               ) : (
-                <div className="p-3.5 rounded-sm bg-white/[0.04] border border-white/10 space-y-2.5">
+                <div className="p-3.5 rounded-[2px] bg-white/[0.04] border border-grid space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-zinc-400 uppercase tracking-wider">
                     <span>
                       Max Block
@@ -370,7 +370,7 @@ export default function CompanionPanel({
             onKeyDown={handleKeyDown}
             disabled={rateLimitSecs > 0}
             placeholder="Ask Max Block to audit claims, compare protocols, or decode stack..."
-            className="flex-1 min-h-[40px] max-h-[120px] px-3 py-2 rounded-[2px] border border-white/20 bg-[#141418] text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[#a78bfa] resize-none"
+            className="flex-1 min-h-[40px] max-h-[120px] px-3 py-2 rounded-[2px] border border-control bg-stage text-base sm:text-sm text-white placeholder:text-muted outline-none focus:border-[#a78bfa] resize-none"
           />
           {store.streaming ? (
             <button

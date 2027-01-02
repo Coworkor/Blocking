@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, :root:has(> head > meta[name="color-scheme"][content="dark"]) *));
-
 @theme inline {
   --color-canvas: var(--surface-canvas);
   --color-elevated: var(--surface-elevated);
@@ -51,18 +49,35 @@
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 8rem;
+  }
+
+  @media (min-width: 1280px) {
+    html {
+      scroll-padding-top: 5.25rem;
+    }
   }
 
   body {
     background-color: var(--surface-canvas);
     color: var(--ink-primary);
     font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     line-height: 1.6;
     text-align: start;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     padding-block-end: calc(6rem + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 150ms;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
   }
 
   body[data-no-island="true"] {
@@ -73,6 +88,11 @@
   :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgba(124, 58, 237, 0.38);
+    color: #ffffff;
   }
 
   dialog:modal {
@@ -224,33 +244,109 @@
     opacity: 0.85;
   }
 
-  /* Archival print matting for New Yorker satirical plates (sharp 0-2px architectural edges) */
-  .cartoon-matting {
-    background-color: var(--surface-mat);
-    padding: 0.75rem;
+  /* Pure Compositor CSS Scroll-Driven Reading Progress Hairline (Zero JS Listeners) */
+  .reading-progress-bar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      @keyframes blocking-scroll-progress {
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+
+      .reading-progress-bar {
+        display: block;
+        position: absolute;
+        inset-inline: 0;
+        bottom: -1px;
+        height: 2px;
+        background: linear-gradient(90deg, var(--accent-brand) 0%, var(--accent-indigo-bright) 55%, var(--accent-eth-cyan) 100%);
+        transform-origin: 0 50%;
+        animation: blocking-scroll-progress auto linear;
+        animation-timeline: scroll(root block);
+        pointer-events: none;
+        z-index: 45;
+      }
+    }
+  }
+
+  /* Swiss Architectural Page Header Surface */
+  .swiss-page-header {
+    position: relative;
+    background-color: var(--surface-canvas);
+    background-image:
+      var(--wash-eth-hero),
+      linear-gradient(to right, var(--dash-grid-color) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--dash-grid-color) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+  }
+
+  /* Persistent Swiss Obsidian Command Dock (Max Block Dynamic Island) */
+  .command-dock {
     border-radius: 2px;
-    border: 1px solid color-mix(in oklab, var(--border-control) 55%, transparent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    background-color: rgba(13, 13, 16, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 22px 48px -12px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(16px);
+  }
+
+  /* Archival gallery Passe-Partout matting for satirical plates (obsidian-framed double-bevel cut) */
+  .cartoon-matting {
+    background: linear-gradient(180deg, var(--surface-mat) 0%, var(--surface-mat-edge, #dfd8c8) 100%);
+    padding: 0.875rem;
+    border-radius: 2px;
+    border: 1px solid #32323d;
+    box-shadow:
+      0 16px 36px -18px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(9, 9, 11, 0.14);
   }
 
   .cartoon-matting__plate {
-    border: 1px solid rgba(15, 15, 18, 0.18);
+    position: relative;
+    border: 1px solid rgba(15, 15, 18, 0.28);
     border-radius: 0;
-    background-color: #f4f1ea;
+    background-color: #e6dfd1;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 2px 6px rgba(9, 9, 11, 0.20);
     overflow: hidden;
   }
 
-  /* Flat Zero-Nesting Architectural Gradient Monolith (0-2px edges) */
+  /* Institutional Obsidian-Blueprint Flagship Monolith (>13.5:1 AAA contrast, 0-2px architectural edges) */
   .eth-feature-gradient {
-    background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 52%, #7c3aed 100%);
+    position: relative;
+    background-color: #100c1f;
+    background-image:
+      radial-gradient(ellipse 68% 75% at 88% 12%, rgba(124, 58, 237, 0.36) 0%, rgba(255, 77, 0, 0.12) 48%, transparent 78%),
+      radial-gradient(ellipse 55% 60% at 8% 100%, rgba(56, 189, 248, 0.14) 0%, transparent 70%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(135deg, #0e0b1a 0%, #17102c 54%, #21133e 100%);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px, 100% 100%;
+    border: 1px solid rgba(167, 139, 250, 0.32);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      0 18px 40px -18px rgba(14, 11, 26, 0.65);
     color: #ffffff;
     border-radius: 2px;
   }
 
   .eth-card {
+    position: relative;
     border-radius: 0;
     background-color: var(--surface-canvas);
-    transition: background-color 180ms ease;
+    box-shadow: var(--surface-bevel);
+    transition: background-color 180ms ease, box-shadow 180ms ease;
   }
 
   .eth-card:hover {
@@ -258,9 +354,11 @@
   }
 
   .eth-update-card {
+    position: relative;
     border-radius: 0;
     padding: 1.5rem;
     background-color: var(--surface-canvas);
+    box-shadow: var(--surface-bevel);
     transition: background-color 180ms ease;
   }
 
@@ -274,7 +372,7 @@
     background-image: var(--wash-eth-section);
   }
 
-  /* Sharp 2px Cryptographic Status Badges (Zero Rounded Pills) */
+  /* Sharp 2px Cryptographic Status Badges (Pure Dark Obsidian Specular Calibration) */
   .eth-pill-purple {
     display: inline-flex;
     align-items: center;
@@ -286,9 +384,10 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    background-color: rgba(109, 40, 217, 0.11);
-    color: #5b21b6;
-    border: 1px solid rgba(109, 40, 217, 0.30);
+    background-color: rgba(124, 58, 237, 0.22);
+    color: #ede9fe;
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
 
   .eth-pill-coral {
@@ -302,9 +401,10 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    background-color: rgba(255, 77, 0, 0.11);
-    color: #b83200;
-    border: 1px solid rgba(255, 77, 0, 0.32);
+    background-color: rgba(255, 77, 0, 0.20);
+    color: #ffd7c4;
+    border: 1px solid rgba(255, 115, 56, 0.48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
 
   .eth-pill-teal {
@@ -318,27 +418,10 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    background-color: rgba(2, 132, 199, 0.11);
-    color: #0369a1;
-    border: 1px solid rgba(2, 132, 199, 0.30);
-  }
-
-  :root[data-theme="dark"] .eth-pill-purple {
-    background-color: rgba(124, 58, 237, 0.24);
-    color: #ede9fe;
-    border-color: rgba(167, 139, 250, 0.44);
-  }
-
-  :root[data-theme="dark"] .eth-pill-coral {
-    background-color: rgba(255, 77, 0, 0.22);
-    color: #ffd5c2;
-    border-color: rgba(255, 110, 48, 0.48);
-  }
-
-  :root[data-theme="dark"] .eth-pill-teal {
-    background-color: rgba(56, 189, 248, 0.18);
+    background-color: rgba(56, 189, 248, 0.16);
     color: #bae6fd;
-    border-color: rgba(56, 189, 248, 0.40);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
 }
 
@@ -351,8 +434,9 @@ astro-island {
 .editorial-prose {
   font-family: var(--font-sans);
   font-size: 1.05rem;
-  line-height: 1.75;
+  line-height: 1.76;
   color: var(--ink-primary);
+  overflow-wrap: break-word;
 }
 
 .editorial-prose h2 {
@@ -360,30 +444,47 @@ astro-island {
   font-weight: 800;
   font-size: clamp(1.5rem, 1.15rem + 1vw, 2rem);
   line-height: 1.15;
-  letter-spacing: -0.03em;
-  margin-block: 2.5rem 0.9rem;
-  scroll-margin-top: 5.5rem;
+  letter-spacing: -0.032em;
+  margin-block: 2.75rem 0.95rem;
+  padding-block-start: 1.65rem;
+  border-block-start: 1px solid var(--border-grid);
+  scroll-margin-top: 8rem;
   color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+.editorial-prose > h2:first-child {
+  margin-block-start: 1.25rem;
+  padding-block-start: 0;
+  border-block-start: 0;
 }
 
 .editorial-prose h3 {
   font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 1.2rem;
-  letter-spacing: -0.02em;
-  margin-block: 1.75rem 0.6rem;
-  scroll-margin-top: 5.5rem;
+  font-size: 1.22rem;
+  letter-spacing: -0.022em;
+  margin-block: 1.85rem 0.6rem;
+  scroll-margin-top: 8rem;
+  text-wrap: balance;
+}
+
+@media (min-width: 1280px) {
+  .editorial-prose h2,
+  .editorial-prose h3 {
+    scroll-margin-top: 5.25rem;
+  }
 }
 
 .editorial-prose p {
-  margin-block: 1rem;
+  margin-block: 1.05rem;
   max-width: 68ch;
   text-wrap: pretty;
 }
 
 .editorial-prose ul,
 .editorial-prose ol {
-  margin-block: 1rem;
+  margin-block: 1.05rem;
   padding-inline-start: 1.35rem;
   max-width: 66ch;
 }
@@ -398,23 +499,38 @@ astro-island {
 
 .editorial-prose li {
   margin-block: 0.45rem;
+  text-wrap: pretty;
+}
+
+.editorial-prose li::marker {
+  color: var(--accent-brand-ink);
 }
 
 .editorial-prose a {
   color: var(--accent-indigo-ink);
   text-decoration: underline;
+  text-decoration-thickness: 1.25px;
   text-underline-offset: 3px;
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+
+.editorial-prose a:hover {
+  color: var(--accent-brand-ink);
 }
 
 .editorial-prose blockquote {
   font-family: var(--font-editorial);
-  font-size: 1.45rem;
-  line-height: 1.4;
-  border-inline-start: 2px solid var(--accent-brand);
-  padding-inline-start: 1.15rem;
-  margin-block: 1.75rem;
-  color: var(--ink-secondary);
+  font-size: 1.48rem;
+  line-height: 1.38;
+  border: 1px solid var(--border-grid);
+  border-inline-start: 3px solid var(--accent-brand);
+  background-color: var(--surface-elevated);
+  box-shadow: var(--surface-bevel);
+  padding: 1rem 1.35rem;
+  margin-block: 1.85rem;
+  color: var(--ink-primary);
   font-style: italic;
+  text-wrap: pretty;
 }
 
 .editorial-prose table {
@@ -422,13 +538,19 @@ astro-island {
   width: 100%;
   max-width: 100%;
   border-collapse: collapse;
-  margin-block: 1.5rem;
-  font-size: 0.9rem;
+  margin-block: 1.75rem;
+  font-size: 0.885rem;
+  font-variant-numeric: tabular-nums;
+  border-top: 2px solid var(--ink-primary);
+}
+
+.editorial-prose .overflow-x-auto > table {
+  margin-block: 0;
 }
 
 .editorial-prose th,
 .editorial-prose td {
-  padding: 0.7rem 0.95rem;
+  padding: 0.75rem 0.95rem;
   border: 1px solid var(--border-grid);
   text-align: start;
   vertical-align: top;
@@ -436,36 +558,49 @@ astro-island {
 
 .editorial-prose th {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  color: var(--ink-primary);
   background-color: var(--surface-elevated);
+}
+
+.editorial-prose tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.editorial-prose tbody tr:hover {
+  background-color: color-mix(in oklab, var(--surface-elevated) 75%, transparent);
 }
 
 .editorial-prose code {
   font-family: var(--font-mono);
-  font-size: 0.85em;
+  font-size: 0.84em;
   background-color: var(--surface-sunken);
-  padding: 0.14rem 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--border-grid) 85%, transparent);
+  padding: 0.12rem 0.38rem;
   border-radius: 2px;
 }
 
 .editorial-prose pre {
   font-family: var(--font-mono);
   font-size: 0.84rem;
-  line-height: 1.6;
-  background-color: #0e1015;
+  line-height: 1.62;
+  background-color: #0b0d12;
   color: #e6edf3;
   border: 1px solid var(--border-grid);
   border-radius: 2px;
-  padding: 1rem 1.25rem;
-  margin-block: 1.5rem;
+  padding: 1.05rem 1.25rem;
+  margin-block: 1.65rem;
   overflow-x: auto;
   max-width: 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .editorial-prose pre code {
   background-color: transparent;
+  border: 0;
   padding: 0;
   font-size: inherit;
   color: inherit;
@@ -473,11 +608,12 @@ astro-island {
 }
 
 .editorial-prose .code-fence {
-  margin-block: 1.5rem;
+  margin-block: 1.65rem;
   border: 1px solid var(--border-grid);
   border-radius: 2px;
   overflow: hidden;
-  background-color: #0e1015;
+  background-color: #0b0d12;
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.45);
 }
 
 .editorial-prose .code-fence__bar {
@@ -485,35 +621,56 @@ astro-island {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: #14171f;
+  padding: 0.4rem 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background-color: #12151d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
 }
 
 .editorial-prose .code-fence__lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #a1a1aa;
+  letter-spacing: 0.09em;
+  font-weight: 600;
+  color: #d4d4d8;
+}
+
+.editorial-prose .code-fence__lang::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-brand);
 }
 
 .editorial-prose .code-fence__copy {
   min-inline-size: 2rem;
   min-block-size: 1.75rem;
-  padding-inline: 0.5rem;
+  padding-inline: 0.55rem;
   border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: transparent;
+  background: rgba(255, 255, 255, 0.03);
   color: #e4e4e7;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .editorial-prose .code-fence__copy:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
   color: #ffffff;
+}
+
+.editorial-prose .code-fence__copy[data-copied] {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.15);
+  color: #bae6fd;
 }
 
 .editorial-prose .code-fence pre {
@@ -666,12 +823,14 @@ astro-island {
 .term-hovercard__inner {
   display: block;
   position: relative;
-  background-color: var(--surface-elevated);
+  background-color: var(--surface-card);
   border: 1px solid var(--border-control);
   border-block-start: 2px solid var(--accent-indigo-bright);
-  border-radius: 4px;
+  border-radius: 2px;
   padding: 1rem 1.1rem;
-  box-shadow: 0 20px 44px -10px rgb(0 0 0 / 0.45);
+  box-shadow:
+    0 24px 52px -12px rgb(0 0 0 / 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .term-hovercard__arrow {
@@ -686,7 +845,7 @@ astro-island {
     left: var(--arrow-left, 20px);
     width: 10px;
     height: 10px;
-    background-color: var(--surface-elevated);
+    background-color: var(--surface-card);
     border-top: 2px solid var(--accent-indigo-bright);
     border-left: 1px solid var(--border-control);
     transform: rotate(45deg);
@@ -699,7 +858,7 @@ astro-island {
     left: var(--arrow-left, 20px);
     width: 10px;
     height: 10px;
-    background-color: var(--surface-elevated);
+    background-color: var(--surface-card);
     border-right: 1px solid var(--border-control);
     border-bottom: 1px solid var(--border-control);
     transform: rotate(45deg);
@@ -782,10 +941,6 @@ astro-island {
   border-top: 1px solid var(--border-grid);
 }
 
-.max-block-island {
-  color-scheme: dark;
-}
-
 @keyframes blocking-marquee {
   0% {
     transform: translateX(0);
@@ -796,6 +951,10 @@ astro-island {
 }
 
 @media (min-width: 640px) {
+  .ticker-viewport {
+    mask-image: linear-gradient(to right, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  }
+
   .ticker-track {
     display: flex;
     width: max-content;

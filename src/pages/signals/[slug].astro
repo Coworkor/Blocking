@@ -122,18 +122,30 @@ const jsonLd = {
         </span>
       </div>
 
-      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+      <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink text-balance">
         {roast.title}
       </h1>
 
-      <div class="flex flex-wrap items-center gap-4 font-mono text-xs text-muted">
-        <span>By BLOCKING Editorial Desk &amp; Max Block</span>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-muted">
+        <span>By BLOCKING Satire Desk</span>
         <span>&middot;</span>
-        <span>X Heat Index: <strong class="text-ink">{roast.xHeatScore}/100</strong></span>
+        <span class="inline-flex items-center gap-2">
+          <span>X Heat: <strong class="text-ink tabular-nums">{roast.xHeatScore}/100</strong></span>
+          <span class="inline-block w-12 h-1.5 bg-sunken overflow-hidden rounded-[1px]" aria-hidden="true">
+            <span
+              class={`block h-full ${isShipping ? 'bg-eth-cyan' : 'bg-brand'}`}
+              style={`width: ${Math.max(10, Math.min(100, roast.xHeatScore))}%`}
+            />
+          </span>
+        </span>
         <span>&middot;</span>
-        <time datetime={roast.publishedAt}>{roast.publishedAt.slice(0, 10)}</time>
+        <time class="tabular-nums" datetime={roast.publishedAt}>{roast.publishedAt.slice(0, 10)}</time>
         <span>&middot;</span>
-        <a href="/about/#scoring-verdicts" class="text-indigo-ink hover:underline">How verdicts &amp; heat work &rarr;</a>
+        <a href={`/signals/${roast.slug}.md`} data-astro-prefetch="false" class="text-indigo-ink hover:underline">
+          Clean .md &nearr;
+        </a>
+        <span>&middot;</span>
+        <a href="/about/#scoring-verdicts" class="text-indigo-ink hover:underline">Methodology &rarr;</a>
       </div>
 
       <figure class="cartoon-matting">
@@ -230,13 +242,18 @@ const jsonLd = {
         <h2 class="font-mono text-xs uppercase tracking-widest text-muted font-semibold">
           More From The Roast Desk
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 border border-grid divide-y md:divide-y-0 md:divide-x divide-grid bg-canvas">
+        <div class="bento-matrix grid-cols-1 md:grid-cols-3">
           {moreRoasts.map((item) => (
-            <a href={`/signals/${item.slug}`} class="eth-card p-5 space-y-2.5 block">
-              <span class={item.verdictStamp.includes('SHIPPING') ? 'eth-pill-teal' : 'eth-pill-coral'}>
-                {item.verdictStamp}
-              </span>
-              <h3 class="font-sans font-bold text-lg text-ink leading-snug">{item.title}</h3>
+            <a href={`/signals/${item.slug}`} class="bento-cell eth-card p-5 space-y-2.5 block group">
+              <div class="flex items-center justify-between gap-2">
+                <span class={item.verdictStamp.includes('SHIPPING') ? 'eth-pill-teal' : 'eth-pill-coral'}>
+                  {item.verdictStamp}
+                </span>
+                <span class="font-mono text-[11px] text-muted tabular-nums">HEAT {item.xHeatScore}</span>
+              </div>
+              <h3 class="font-sans font-bold text-lg text-ink group-hover:text-brand-ink leading-snug transition-colors">
+                {item.title}
+              </h3>
             </a>
           ))}
         </div>

@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
-import { Flame, ArrowUpRight, ArrowUp, Sparkles } from 'lucide-react';
+import { Flame, ArrowUpRight, ArrowUp } from 'lucide-react';
+import BrandMark from '../BrandMark';
 
 export interface RadarSignalItem {
   slug: string;
@@ -78,9 +79,17 @@ export default function SignalRadar({ signals }: { signals: RadarSignalItem[] })
                     <span className={isShipping ? 'eth-pill-teal' : 'eth-pill-coral'}>
                       {s.verdictStamp}
                     </span>
-                    <span className="font-mono text-[11px] text-muted tabular-nums font-medium">
-                      X HEAT {s.xHeatScore}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="hidden sm:inline-block w-10 h-1 bg-sunken overflow-hidden rounded-[1px]" aria-hidden="true">
+                        <span
+                          className={`block h-full ${isShipping ? 'bg-eth-cyan' : 'bg-brand'}`}
+                          style={{ width: `${Math.max(12, Math.min(100, s.xHeatScore))}%` }}
+                        />
+                      </span>
+                      <span className="font-mono text-[11px] text-muted tabular-nums font-medium">
+                        HEAT {s.xHeatScore}
+                      </span>
+                    </div>
                   </div>
                   <p className="text-sm font-semibold tracking-[-0.01em] text-ink group-hover:text-brand-ink leading-snug line-clamp-2 transition-colors">
                     {s.title}
@@ -97,7 +106,7 @@ export default function SignalRadar({ signals }: { signals: RadarSignalItem[] })
           onSubmit={handleQuickAsk}
           className="flex items-center gap-2 border border-control bg-canvas ps-3.5 pe-1.5 py-1.5 rounded-[2px] focus-within:border-brand transition-colors"
         >
-          <Sparkles className="size-3.5 text-brand shrink-0" aria-hidden="true" />
+          <BrandMark size={14} accent="var(--accent-eth-cyan, #38bdf8)" className="shrink-0 text-ink" />
           <label htmlFor="radar-max-ask" className="visually-hidden">
             Ask Max Block to fact-check any project
           </label>

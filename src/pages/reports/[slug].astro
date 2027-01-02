@@ -4,19 +4,26 @@ export const prerender = true;
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import MetricsIsland from '../../components/charts/MetricsIsland';
+import ProseTable from '../../components/editorial/ProseTable.astro';
 import { GLOSSARY_TERMS } from '../../data/glossary';
 import { ORG_ENTITY, buildBreadcrumbList, buildDefinedTermRefs } from '../../lib/seo';
 import { buildXIntentUrl } from '../../lib/share';
 
 export async function getStaticPaths() {
-  const reports = await getCollection('reports');
-  return reports.map((entry) => ({
+  const reports = (await getCollection('reports')).sort((a, b) =>
+    b.data.publishedAt.localeCompare(a.data.publishedAt)
+  );
+  return reports.map((entry, idx) => ({
     params: { slug: entry.id },
-    props: { entry },
+    props: {
+      entry,
+      newerReport: idx > 0 ? reports[idx - 1] : null,
+      olderReport: idx < reports.length - 1 ? reports[idx + 1] : null,
+    },
   }));
 }
 
-const { entry } = Astro.props;
+const { entry, newerReport, olderReport } = Astro.props;
 const { Content, headings } = await render(entry);
 const canonicalUrl = `https://blocking.net/reports/${entry.id}/`;
 const ogUrl = 'https://blocking.net/og-default.png';
@@ -78,16 +85,25 @@ const jsonLd = {
     <!-- Main Report Article first in DOM for mobile ergonomics (Zero Outer Card Shell) -->
     <article class="lg:col-span-9 lg:order-2 px-5 sm:px-10 py-10">
       <header class="space-y-5">
-        <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
-          <span class="eth-pill-purple">
-            {entry.data.category}
-          </span>
-          <span class="text-muted">{entry.data.readingTime}</span>
-          <span class="text-muted">&middot;</span>
-          <time datetime={entry.data.publishedAt} class="text-muted">{entry.data.publishedAt}</time>
+        <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="eth-pill-purple">
+              {entry.data.category}
+            </span>
+            <span class="text-muted">{entry.data.readingTime}</span>
+            <span class="text-muted">&middot;</span>
+            <time datetime={entry.data.publishedAt} class="text-muted">{entry.data.publishedAt}</time>
+          </div>
+          <a
+            href={`/reports/${entry.id}.md`}
+            data-astro-prefetch="false"
+            class="text-indigo-ink hover:underline font-medium"
+          >
+            Clean .md &nearr;
+          </a>
         </div>
 
-        <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink">
+        <h1 class="font-sans font-extrabold text-[length:var(--text-article-hero)] leading-[1.06] tracking-[-0.035em] text-ink text-balance">
           {entry.data.title}
         </h1>
 
@@ -115,10 +131,68 @@ const jsonLd = {
       />
 
       <div class="editorial-prose">
-        <Content />
+        <Content components={{ table: ProseTable }} />
       </div>
 
-      <footer class="mt-10 pt-6 border-t border-grid space-y-3 text-xs text-muted">
+      {(newerReport || olderReport) && (
+        <nav aria-label="Monograph pagination" class="mt-10">
+          <div class="bento-matrix grid-cols-1 sm:grid-cols-2">
+            {newerReport ? (
+              <a
+                href={`/reports/${newerReport.id}/`}
+                class="bento-cell eth-card p-5 flex flex-col justify-between gap-2 group"
+              >
+                <span class="font-mono text-[11px] uppercase tracking-wider text-muted">
+                  &larr; Newer Monograph &middot; {newerReport.data.category}
+                </span>
+                <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                  {newerReport.data.title}
+                </span>
+              </a>
+            ) : (
+              <a
+                href="/reports/"
+                class="bento-cell eth-card p-5 flex flex-col justify-between gap-2 group"
+              >
+                <span class="font-mono text-[11px] uppercase tracking-wider text-muted">
+                  &larr; Latest Flagship
+                </span>
+                <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                  Browse All Deep Dive Reports
+                </span>
+              </a>
+            )}
+
+            {olderReport ? (
+              <a
+                href={`/reports/${olderReport.id}/`}
+                class="bento-cell eth-card p-5 flex flex-col justify-between gap-2 sm:text-end group"
+              >
+                <span class="font-mono text-[11px] uppercase tracking-wider text-indigo-ink font-semibold">
+                  Previous Monograph &middot; {olderReport.data.category} &rarr;
+                </span>
+                <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                  {olderReport.data.title}
+                </span>
+              </a>
+            ) : (
+              <a
+                href="/learn/"
+                class="bento-cell eth-section-wash p-5 flex flex-col justify-between gap-2 sm:text-end group"
+              >
+                <span class="font-mono text-[11px] uppercase tracking-wider text-indigo-ink font-semibold">
+                  Continue Exploring &rarr;
+                </span>
+                <span class="font-sans font-bold text-base text-ink group-hover:text-indigo-ink leading-snug transition-colors">
+                  Structured AI &times; Web3 Learn Hub
+                </span>
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
+
+      <footer class="mt-8 pt-6 border-t border-grid space-y-3 text-xs text-muted">
         <p class="font-mono uppercase tracking-wider text-ink font-semibold">
           Editorial Methodology &amp; Disclosure
         </p>
@@ -130,7 +204,7 @@ const jsonLd = {
     </article>
 
     <!-- Flat Sticky Scrollspy Sidebar separated by single 1px vertical hairline -->
-    <aside class="lg:col-span-3 lg:order-1 lg:sticky lg:top-16 lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-6 py-8 space-y-5">
+    <aside class="lg:col-span-3 lg:order-1 lg:sticky lg:top-[7.25rem] xl:top-16 lg:max-h-[calc(100dvh-7.25rem)] xl:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-e border-b lg:border-b-0 border-grid px-5 sm:px-6 py-8 space-y-5">
       <a href="/reports/" class="font-mono text-xs text-secondary hover:text-ink block">
         &larr; All Deep Dives
       </a>

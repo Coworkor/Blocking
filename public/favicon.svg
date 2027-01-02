@@ -1,17 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <style>
-    .tile { fill: #ffffff; }
-    .frame { stroke: #e4e4e7; }
-    .monolith { fill: #09090b; }
-    .signal { fill: #ff4d00; }
-    @media (prefers-color-scheme: dark) {
-      .tile { fill: #09090b; }
-      .frame { stroke: #27272a; }
-      .monolith { fill: #fafafa; }
-    }
-  </style>
-  <rect class="tile" width="64" height="64"/>
-  <rect class="frame" x="1" y="1" width="62" height="62" stroke-width="2"/>
-  <path class="monolith" fill-rule="evenodd" clip-rule="evenodd" d="M8 8H40V32H56V56H8V8ZM20 16V24H32V16H20ZM20 40V48H44V40H20Z"/>
-  <rect class="signal" x="44" y="8" width="12" height="12"/>
+  <rect width="64" height="64" fill="#09090b"/>
+  <rect x="1" y="1" width="62" height="62" stroke="#27272a" stroke-width="2"/>
+  <path fill="#fafafa" fill-rule="evenodd" clip-rule="evenodd" d="M8 8H40V32H56V56H8V8ZM20 16V24H32V16H20ZM20 40V48H44V40H20Z"/>
+  <rect x="44" y="8" width="12" height="12" fill="#ff4d00"/>
 </svg>

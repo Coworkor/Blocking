@@ -58,7 +58,7 @@ export default function ResearchPanel({
       }`}
     >
       {!store.auth.authenticated && (
-        <div className="p-4 rounded-sm border border-[#7c3aed]/40 bg-[#7c3aed]/12 space-y-2.5">
+        <div className="p-4 rounded-[2px] border border-[#7c3aed]/40 bg-[#7c3aed]/12 space-y-2.5">
           <div className="flex items-center gap-2 font-mono text-xs text-[#ddd6fe] font-semibold">
             <Lock className="size-3.5" aria-hidden="true" />
             <span>Deep Research requires a verified email (free · 5 briefs/day)</span>
@@ -97,7 +97,7 @@ export default function ResearchPanel({
             onChange={(e) => updateMaxBlockState({ researchQuery: e.target.value })}
             disabled={store.researchLoading}
             placeholder="e.g. Audit Virtuals Protocol FDV vs organic agent revenue"
-            className="flex-1 min-h-[42px] px-3 rounded-[2px] border border-white/20 bg-[#141418] text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[#a78bfa]"
+            className="flex-1 min-h-[42px] px-3 rounded-[2px] border border-control bg-stage text-base sm:text-sm text-white placeholder:text-muted outline-none focus:border-[#a78bfa]"
           />
           <button
             type="submit"
@@ -118,7 +118,7 @@ export default function ResearchPanel({
       {store.researchLoading && (
         <div
           role="status"
-          className="p-3.5 rounded-sm border border-[#38bdf8]/40 bg-[#38bdf8]/10 space-y-2"
+          className="p-3.5 rounded-[2px] border border-[#38bdf8]/40 bg-[#38bdf8]/10 space-y-2"
         >
           <div className="flex items-center justify-between gap-3">
             <span className="font-mono text-xs text-[#7dd3fc] animate-pulse">
@@ -145,7 +145,7 @@ export default function ResearchPanel({
       {store.researchError && (
         <div
           role="alert"
-          className="p-3.5 rounded-sm border border-[#ff4d00]/45 bg-[#ff4d00]/12 space-y-2 font-mono text-xs text-[#ffb499]"
+          className="p-3.5 rounded-[2px] border border-[#ff4d00]/45 bg-[#ff4d00]/12 space-y-2 font-mono text-xs text-[#ffb499]"
         >
           <p>{store.researchError}</p>
           {(store.researchErrorCode === 'RESEARCH_LIMIT' || store.researchError.includes('5/5')) && (
@@ -163,7 +163,7 @@ export default function ResearchPanel({
 
       {/* Complete Brief Result Card */}
       {result && (
-        <article className="p-4 rounded-sm border border-white/15 bg-white/[0.03] space-y-4">
+        <article className="p-4 rounded-[2px] border border-grid bg-white/[0.03] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
             <span className="font-mono text-[10px] uppercase tracking-widest text-[#c4b5fd] font-semibold">
               {result.topicTag} · {result.isListed ? 'FEATURED' : 'UNLISTED LINK'}

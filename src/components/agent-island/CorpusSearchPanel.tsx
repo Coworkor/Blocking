@@ -61,7 +61,7 @@ export default function CorpusSearchPanel({
             value={store.searchQuery}
             onChange={(e) => updateMaxBlockState({ searchQuery: e.target.value })}
             placeholder="Search reports, learn guides, glossary, roasts, briefs..."
-            className="w-full min-h-[42px] ps-9 pe-3 rounded-[2px] border border-white/20 bg-[#141418] text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[#a78bfa]"
+            className="w-full min-h-[42px] ps-9 pe-3 rounded-[2px] border border-control bg-stage text-base sm:text-sm text-white placeholder:text-muted outline-none focus:border-[#a78bfa]"
           />
         </div>
 
@@ -98,7 +98,7 @@ export default function CorpusSearchPanel({
           Searching BLOCKING corpus...
         </p>
       ) : store.searchResults.length === 0 ? (
-        <div className="p-5 rounded-sm border border-white/10 bg-white/[0.02] text-center space-y-3">
+        <div className="p-5 rounded-[2px] border border-grid bg-white/[0.02] text-center space-y-3">
           <p className="text-xs text-zinc-300">
             {store.searchQuery.trim()
               ? `No exact corpus matches for "${store.searchQuery.trim()}".`

@@ -12,7 +12,7 @@ function renderInlineNodes(nodes: InlineNode[], keyPrefix: string): ReactNode[] 
         return (
           <code
             key={key}
-            className="px-1 py-0.5 rounded bg-white/10 font-mono text-[11px] text-[#e4e4e7]"
+            className="px-1.5 py-0.5 rounded-[2px] bg-sunken border border-grid font-mono text-[11px] text-[#e4e4e7]"
           >
             {node.value}
           </code>
@@ -66,17 +66,18 @@ function CodeFenceBlock({ lang, code }: { lang: string; code: string }) {
   };
 
   return (
-    <div className="my-2.5 rounded-lg border border-white/15 bg-[#09090b] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10 bg-white/[0.04]">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-          {lang || 'code'}
+    <div className="my-2.5 rounded-[2px] border border-grid bg-[#0b0d12] overflow-hidden shadow-[0_12px_28px_-16px_rgba(0,0,0,0.55)]">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10 bg-[#12151d]">
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-300">
+          <span className="inline-block size-1.5 bg-brand shrink-0" aria-hidden="true" />
+          <span>{lang || 'code'}</span>
         </span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void handleCopy()}
             aria-label={`Copy ${lang || 'code'} snippet`}
-            className="inline-flex items-center gap-1 min-h-[28px] px-2 rounded border border-white/15 hover:bg-white/10 font-mono text-[10px] text-zinc-200 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 min-h-[26px] px-2 rounded-[2px] border border-control bg-white/[0.03] hover:bg-white/10 font-mono text-[10px] text-zinc-200 cursor-pointer transition-colors"
           >
             {status === 'copied' ? (
               <Check className="size-3 text-emerald-400" aria-hidden="true" />
@@ -90,7 +91,7 @@ function CodeFenceBlock({ lang, code }: { lang: string; code: string }) {
           </span>
         </div>
       </div>
-      <pre className="p-3 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#e4e4e7]">
+      <pre className="p-3 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#e6edf3]">
         <code>{code}</code>
       </pre>
     </div>
@@ -154,10 +155,10 @@ export default function RichMarkdown({ content }: { content: string }) {
             return (
               <div
                 key={key}
-                className="overflow-x-auto my-2 rounded-lg border border-white/15 bg-black/30"
+                className="overflow-x-auto my-2 rounded-[2px] border border-grid bg-[#0b0d12]"
                 tabIndex={0}
               >
-                <table className="w-full text-left border-collapse text-[11px] font-mono">
+                <table className="w-full text-left border-collapse text-[11px] font-mono tabular-nums">
                   <thead className="bg-white/[0.06] border-b border-white/15 sticky top-0">
                     <tr>
                       {block.headers.map((h, j) => (
