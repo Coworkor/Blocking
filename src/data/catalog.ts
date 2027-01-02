@@ -21,7 +21,7 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     slug: 'january-1-custodial-tax-chokepoints-and-solver-settlement-risks',
     title: "The January 1 Settlement Split: 24% Custodial Gross-Proceeds Traps, CARF Freezes & Relay's 67-Chain Solver Halt",
     category: 'On-Chain Rails',
-    readingTime: '16 min read',
+    readingTime: '14 min read',
     publishedAt: '2027-01-01',
     url: 'https://blocking.net/reports/january-1-custodial-tax-chokepoints-and-solver-settlement-risks/',
   },

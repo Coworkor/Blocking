@@ -63,7 +63,7 @@ export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
   'nist-dec-2027-ed25519-cliff-waystone-bc1z-and-bn254-pool-halt':
     'NIST set a Dec 31, 2027 cutoff for P-256 and Ed25519 as Waystone kept hidden secp256k1 leaves and Privacy Pools V1 halted deposits.',
   'doe-61-grid-emergencies-fuel-cell-neoclouds-and-gpu-credit-spreads':
-    'After 61 DOE grid emergency orders in 2026, Axe Compute prepaid $65M ($201.67/kW/mo ex-power) and brought on-site fuel cells for 10 MW.',
+    'After 61 DOE grid emergency orders in 2026, Axe Compute prepaid $65M ($211.67/kW/mo ex-power) and brought on-site fuel cells for 10 MW.',
 };
 
 /**

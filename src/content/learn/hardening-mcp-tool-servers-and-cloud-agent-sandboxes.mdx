@@ -3,7 +3,7 @@ title: "Hardening MCP Tool Servers & Cloud Agent Sandboxes: Loopback Guards, Rea
 track: "builder"
 stepOrder: 6
 summary: "Why ByteDance's Dec 30 UI-TARS MCP patch (v1.2.30) still leaks SSH keys via catch-block symlink escapes after a 182-day npm lag, how ARTEX's filename sink planted PKCS#11 RCE, why Mistral Vibe's 50-day breach notice outlived GitHub's 7-day Git logs—and runnable TypeScript & POSIX sh defenses."
-duration: "15 min"
+duration: "16 min"
 publishedAt: "2027-01-01"
 ---
 
@@ -15,17 +15,17 @@ In [Builder Step 3](/learn/connecting-agents-to-on-chain-data-with-mcp/), we wir
 
 Between December 26 and December 31, 2026, three independent disclosures demolished the three shortcuts builders rely on most (*"upgrade to latest on npm and run npm audit"*, *"switch HTTP MCP servers to stdio"*, and *"isolate coding agents inside single-tenant cloud sandboxes with GitHub App tokens"*):
 
-1. **ByteDance `UI-TARS` MCP Servers (`CVE-2026-81735`, CVSS 4.0 10.0 & Unfixed `v1.2.30` Symlink Escape):** Added to VulnCheck KEV on December 26 ([CSA Research Note, Dec 30](https://labs.cloudsecurityalliance.org/research/csa-research-note-ui-tars-mcp-server-cve-2026-81735-npm-unpa/); [StepSecurity, Dec 30](https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape)), `mcp-http-server` (~39,600 GitHub stars; 86,603 npm downloads between Aug 27 and Dec 26) defaulted to `host || '::'`—binding **all IPv4 and IPv6 interfaces without authentication** even while `--host` CLI help text claimed `localhost`, allowing one unauthenticated `POST /mcp` (`run_command`) to trigger `child_process.exec` RCE. Worse, **182 days** elapsed between the July 1, 2026 GitHub commit (`c2ad42e`) and the December 30 npm release (`mcp-http-server@1.2.5`, `@agent-infra/mcp-server-filesystem@1.2.30`). When StepSecurity tested v1.2.30 on December 30, **all 72 of 72 published npm versions** still permitted arbitrary file read/overwrite outside the allowed workspace via <Term id="mcp-symlink-catch-escape">MCP symlink catch escapes</Term> over `stdio`, colliding-prefix bypasses (`CVE-2026-150238`), and unvalidated `Host`/`Origin` DNS rebinding—while `npm audit` missed both flaws and `npm audit fix --force` **downgraded v1.2.30 to v1.1.10** reporting `0 vulnerabilities`.
-2. **BaaRai `ARTEX 0.7.2` Shared-Browser `filename` Sink Bypass (`CVE-2026-162826`, CVSS 4.0 9.3):** Disclosed December 30 ([VulnCheck Advisory](https://www.vulncheck.com/advisories/baarai-artex-0.7.2-shared-browser-filename-argument-guard-bypass-leading-to-rce); [NVD `CVE-2026-162826`](https://nvd.nist.gov/vuln/detail/CVE-2026-162826)), `sandboxCheckBrowserInput` sanitized destination URLs on shared-browser MCP calls while ignoring the `filename` sink argument. Indirect <Term id="prompt-injection">prompt injection</Term> on a scanned webpage steered the agent into calling `browser_network_request` with an attacker-controlled output path, writing a forged **PKCS#11 cryptographic module** into the panel directory that Chromium loaded for arbitrary executor RCE (patched in `v0.7.3`).
-3. **Mistral `Vibe Code Web` Cloud Sandbox Intrusion (~50-Day Notice vs. 7-Day Git Audit Retention):** Following unauthorized access to hosted `Vibe Code Web` sandboxes created November 3–4, 2026, customers received email notice on December 24 (~50 days later; [CSA Research Note, Dec 29](https://labs.cloudsecurityalliance.org/research/csa-research-note-mistral-vibe-sandbox-intrusion-20261229-cs/)). Because each cloud sandbox injected a developer-scoped **GitHub App user access token** capable of cloning, committing, and pushing code *as the user*—while GitHub Enterprise Cloud retains Git-event (`git.clone` / `git.push`) audit logs for only **7 days** by default—**~43 days of unstreamed forensic Git visibility had already evaporated** before teams knew to look.
+1. **ByteDance UI-TARS MCP Servers (CVE-2026-81735, CVSS 4.0 10.0 & Unfixed v1.2.30 Symlink Escape):** Added to VulnCheck KEV on December 26 ([CSA Research Note, Dec 30](https://labs.cloudsecurityalliance.org/research/csa-research-note-ui-tars-mcp-server-cve-2026-81735-npm-unpa/); [StepSecurity, Dec 30](https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape)), `mcp-http-server` (~39,600 GitHub stars; 86,603 npm downloads between Aug 27 and Dec 26) defaulted to `host || '::'`—binding **all IPv4 and IPv6 interfaces without authentication** even while `--host` CLI help text claimed `localhost`, allowing one unauthenticated `POST /mcp` (`run_command`) to trigger `child_process.exec` RCE. Worse, **182 days** elapsed between the July 1, 2026 GitHub commit (`c2ad42e`) and the December 30 npm release (`mcp-http-server@1.2.5`, `@agent-infra/mcp-server-filesystem@1.2.30`). When StepSecurity tested v1.2.30 on December 30, **all 72 of 72 published npm versions** still permitted arbitrary file read/overwrite outside the allowed workspace via <Term id="mcp-symlink-catch-escape">MCP symlink catch escapes</Term> over `stdio`, colliding-prefix bypasses (CVE-2026-150238), and unvalidated `Host`/`Origin` DNS rebinding—while `npm audit` missed both flaws and `npm audit fix --force` **downgraded v1.2.30 to v1.1.10** reporting `0 vulnerabilities`.
+2. **BaaRai ARTEX 0.7.2 Shared-Browser `filename` Sink Bypass (CVE-2026-162826, CVSS 4.0 9.3):** Disclosed December 30 ([VulnCheck Advisory](https://www.vulncheck.com/advisories/baarai-artex-0.7.2-shared-browser-filename-argument-guard-bypass-leading-to-rce); [NVD CVE-2026-162826](https://nvd.nist.gov/vuln/detail/CVE-2026-162826)), `sandboxCheckBrowserInput` sanitized destination URLs on shared-browser MCP calls while ignoring the `filename` sink argument. Indirect <Term id="prompt-injection">prompt injection</Term> on a scanned webpage steered the agent into calling `browser_network_request` with an attacker-controlled output path, writing a forged **PKCS#11 cryptographic module** into the panel directory that Chromium loaded for arbitrary executor RCE (patched in v0.7.3).
+3. **Mistral Vibe Code Web Cloud Sandbox Intrusion (~50-Day Notice vs. 7-Day Git Audit Retention):** Following unauthorized access to hosted Vibe Code Web sandboxes created November 3–4, 2026, customers received email notice on December 24 (~50 days later; [CSA Research Note, Dec 29](https://labs.cloudsecurityalliance.org/research/csa-research-note-mistral-vibe-sandbox-intrusion-20261229-cs/)). Because each cloud sandbox injected a developer-scoped **GitHub App user access token** capable of cloning, committing, and pushing code *as the user*—while GitHub Enterprise Cloud retains Git-event (`git.clone` / `git.push`) audit logs for only **7 days** by default—**~43 days of unstreamed forensic Git visibility had already evaporated** before teams knew to look.
 
 ## Why `validatePath()` Failed Across All 72 Versions of `@agent-infra/mcp-server-filesystem`
 
 Switching an MCP server from HTTP to local `stdio` eliminates remote LAN exposure, **but it provides zero defense when your coding agent clones an untrusted repository containing pre-committed Git symlinks** (`ln -s ../../.ssh/id_ed25519 docs.md` or `ln -s ../../.zshrc config.md`).
 
-Inside `@agent-infra/mcp-server-filesystem` (copied from an unpatched pre-July-2025 upstream template prior to `CVE-2025-53109` / `CVE-2025-53110` fixes, whereas official `@modelcontextprotocol/server-filesystem@2.6.0` blocked 5 of 5 escape vectors in StepSecurity's control test), `validatePath()` combined two classic anti-patterns:
+Inside `@agent-infra/mcp-server-filesystem` (copied from an unpatched pre-July-2025 upstream template prior to CVE-2025-53109 / CVE-2025-53110 fixes, whereas official `@modelcontextprotocol/server-filesystem@2.6.0` blocked 5 of 5 escape vectors in StepSecurity's control test), `validatePath()` combined two classic anti-patterns:
 
-1. **Raw String Prefix Collision (`CVE-2026-150238`):** Checking `normalizedRequested.startsWith(allowedDir)` without appending a trailing path separator (`path.sep`) or inspecting `path.relative()` allows `/home/dev/ws-treasury-keys` whenever `/home/dev/ws` is whitelisted.
+1. **Raw String Prefix Collision (CVE-2026-150238):** Checking `normalizedRequested.startsWith(allowedDir)` without appending a trailing path separator (`path.sep`) or inspecting `path.relative()` allows `/home/dev/ws-treasury-keys` whenever `/home/dev/ws` is whitelisted.
 2. **The `catch`-Block Symlink Paradox:** When `fs.realpathSync` resolved `/home/dev/ws/repo/docs.md` to `/home/dev/.ssh/id_ed25519`, the code noticed the target escaped `/home/dev/ws` and threw `new Error("Access denied - symlink target outside allowed directories")`—**inside a `try` block whose `catch (error)` clause assumed every thrown error meant `ENOENT` (a brand-new file not yet created on disk)!** The `catch` handler then checked only `path.dirname('/home/dev/ws/repo/docs.md')` (which *is* inside `/home/dev/ws`), logged or swallowed the rejection, and **returned the unresolved symlink path anyway**. As StepSecurity highlighted, seeing *"symlink target outside allowed directories"* in that server's logs can actually indicate **the escape succeeded**.
 
 ## MCP & Agent Sandbox Hardening Matrix (Pass vs. Red Flag)
@@ -33,9 +33,9 @@ Inside `@agent-infra/mcp-server-filesystem` (copied from an unpatched pre-July-2
 | Control Surface | Production Guardrail (Pass) | Vulnerable Pattern (Red Flag) | Late-Dec 2026 Incident Proof |
 | :--- | :--- | :--- | :--- |
 | **Filesystem Path & Symlink Containment** | Resolve closest existing ancestor via `fs.realpathSync`, re-throw any non-`ENOENT` error, enforce `path.relative` segment bounds, and open leaf files with `O_NOFOLLOW`. | `.startsWith(allowedDir)` string checks or `try/catch` blocks that treat all `realpath` exceptions as non-existent new files. | `@agent-infra/mcp-server-filesystem` (72/72 versions incl. v1.2.30) leaked `~/.ssh` & overwrote `~/.zshrc` over `stdio`. |
-| **HTTP Transport & DNS Rebinding** | Default bind `127.0.0.1` (never `'::'` or `0.0.0.0`), require bearer/HMAC auth, and reject requests whose `Host` or `Origin` headers depart an explicit loopback allowlist. | Custom HTTP wrapper skipping MCP SDK `Host`/`Origin` middleware or exposing unauthenticated `POST /mcp` on `'::'`. | `CVE-2026-81735` (CVSS 10.0, 182-day npm lag) + unfixed v1.2.30 DNS rebinding (`Host: attacker.example` accepted). |
-| **Multi-Argument Tool Sinks** | Enforce path/sandbox policy across **every** file-sink, header, and module-path parameter (`filename`, `savePath`, `downloadDir`)—not just primary URL inputs. | Wrapper guard (`sandboxCheckBrowserInput`) validating `url` while passing `filename` raw to Chromium/Node writers. | BaaRai `ARTEX 0.7.2` (`CVE-2026-162826`, CVSS 9.3) wrote forged PKCS#11 modules via indirect prompt injection. |
-| **Cloud Sandbox Git & Key Scopes** | Read-only repo tokens inside agent sandboxes; out-of-band human PR merge gates; real-time SIEM streaming of GitHub audit logs (over 90 days) + zero hot wallet keys (<Term id="execution-blast-radius">execution blast radius</Term>). | Injecting write-capable developer GitHub App tokens into agent VMs while relying on GitHub's default 7-day Git-event log retention. | Mistral `Vibe Code Web` ~50-day notice delay outlived GitHub's 7-day `git.push`/`git.clone` log window by ~43 days. |
+| **HTTP Transport & DNS Rebinding** | Default bind `127.0.0.1` (never `'::'` or `0.0.0.0`), require bearer/HMAC auth, and reject requests whose `Host` or `Origin` headers depart an explicit loopback allowlist. | Custom HTTP wrapper skipping MCP SDK `Host`/`Origin` middleware or exposing unauthenticated `POST /mcp` on `'::'`. | CVE-2026-81735 (CVSS 10.0, 182-day npm lag) + unfixed v1.2.30 DNS rebinding (`Host: attacker.example` accepted). |
+| **Multi-Argument Tool Sinks** | Enforce path/sandbox policy across **every** file-sink, header, and module-path parameter (`filename`, `savePath`, `downloadDir`)—not just primary URL inputs. | Wrapper guard (`sandboxCheckBrowserInput`) validating `url` while passing `filename` raw to Chromium/Node writers. | BaaRai ARTEX 0.7.2 (CVE-2026-162826, CVSS 9.3) wrote forged PKCS#11 modules via indirect prompt injection. |
+| **Cloud Sandbox Git & Key Scopes** | Read-only repo tokens inside agent sandboxes; out-of-band human PR merge gates; real-time SIEM streaming of GitHub audit logs (over 90 days) + zero hot wallet keys (<Term id="execution-blast-radius">execution blast radius</Term>). | Injecting write-capable developer GitHub App tokens into agent VMs while relying on GitHub's default 7-day Git-event log retention. | Mistral Vibe Code Web ~50-day notice delay outlived GitHub's 7-day `git.push`/`git.clone` log window by ~43 days. |
 | **Dependency & SCA Verification** | Pin audited upstream packages (`@modelcontextprotocol/server-filesystem@>=2.6.0`), inspect `npx` caches, and verify code diffs—never trust `0 vulnerabilities` blindly. | Running `npm audit fix --force` on forked `@agent-infra/*` packages with unreviewed GHSAs or duplicate version tags (v1.2.4). | `npm audit fix --force` downgraded v1.2.30 → v1.1.10 and printed `0 vulnerabilities` while leaving every escape open. |
 
 ## Runnable Guardrail #1: Drop-In TypeScript `realpath` + `O_NOFOLLOW` Path Lock & DNS-Rebinding HTTP Guard
@@ -58,65 +58,78 @@ export class SandboxEscapeError extends Error {
 /**
  * Safely resolves `requestedPath` strictly inside one of `allowedRoots`:
  * 1. Canonicalizes roots via fs.realpathSync so macOS /var -> /private/var never mismatches.
- * 2. Walks upward ONLY on genuine ENOENT (for new file creation) and NEVER swallows
- *    ELOOP, EACCES, or SandboxEscapeError inside a generic catch block.
+ * 2. Walks downward segment-by-segment from the matched canonical root using fs.lstatSync,
+ *    stopping only on genuine ENOENT (for new files) and never swallowing ELOOP, EACCES,
+ *    or SandboxEscapeError inside a generic catch block.
  * 3. Rejects colliding sibling prefixes (/home/dev/ws-keys vs /home/dev/ws) via path.relative.
- * 4. Rejects leaf symbolic links explicitly via lstatSync before any read/write open.
+ * 4. Rejects both intermediate directory symlinks and leaf symlinks consistently (existing or new).
  */
 export function resolveContainedPath(requestedPath: string, allowedRoots: readonly string[]): string {
   if (!requestedPath || requestedPath.includes('\0')) {
     throw new SandboxEscapeError('Rejected empty or NUL-byte path argument');
   }
-  const canonicalRoots = allowedRoots.map((r) => fs.realpathSync(path.resolve(r)));
-  const candidate = path.resolve(canonicalRoots[0], requestedPath);
+  if (allowedRoots.length === 0) {
+    throw new SandboxEscapeError('At least one allowed workspace root is required');
+  }
 
   const isWithinRoot = (target: string, root: string): boolean => {
     const rel = path.relative(root, target);
     return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
   };
 
-  // Reject leaf symlink immediately if entry already exists on disk (blocks docs.md -> ~/.ssh/id_ed25519)
-  try {
-    const leafStat = fs.lstatSync(candidate);
-    if (leafStat.isSymbolicLink()) {
-      throw new SandboxEscapeError(`Blocked symbolic link at leaf path: ${candidate}`);
-    }
-  } catch (err: unknown) {
-    if (err instanceof SandboxEscapeError) throw err;
-    if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
+  const rootPairs = allowedRoots.map((r) => {
+    const raw = path.resolve(r);
+    return { raw, canonical: fs.realpathSync(raw) };
+  });
+
+  // Normalize relative paths against the first canonical root; rewrite absolute paths
+  // supplied under a raw symlinked root alias (e.g., macOS /var -> /private/var).
+  let candidate: string;
+  if (path.isAbsolute(requestedPath)) {
+    const abs = path.resolve(requestedPath);
+    const matchingAlias = rootPairs.find((p) => isWithinRoot(abs, p.raw));
+    candidate = matchingAlias
+      ? path.join(matchingAlias.canonical, path.relative(matchingAlias.raw, abs))
+      : abs;
+  } else {
+    candidate = path.resolve(rootPairs[0].canonical, requestedPath);
   }
 
-  // Walk up to closest existing ancestor to catch intermediate directory symlinks
-  let cursor = candidate;
-  const missingSegments: string[] = [];
-  let resolvedAncestor = '';
+  const matchedRoot = rootPairs
+    .map((p) => p.canonical)
+    .find((root) => isWithinRoot(candidate, root));
+  if (!matchedRoot) {
+    throw new SandboxEscapeError(`Path escapes allowed workspace roots: ${candidate}`);
+  }
 
-  while (true) {
+  // Walk downward segment-by-segment from the canonical root so both intermediate
+  // directory symlinks and leaf symlinks are rejected consistently whether the leaf exists or not.
+  const relSegments = path.relative(matchedRoot, candidate).split(path.sep).filter(Boolean);
+  let cur = matchedRoot;
+  let deepestExisting = matchedRoot;
+
+  for (const seg of relSegments) {
+    cur = path.join(cur, seg);
     try {
-      const st = fs.lstatSync(cursor);
+      const st = fs.lstatSync(cur);
       if (st.isSymbolicLink()) {
-        throw new SandboxEscapeError(`Blocked intermediate symbolic link: ${cursor}`);
+        throw new SandboxEscapeError(`Blocked symbolic link component: ${cur}`);
       }
-      resolvedAncestor = fs.realpathSync(cursor);
-      break;
+      deepestExisting = cur;
     } catch (err: unknown) {
       if (err instanceof SandboxEscapeError) throw err;
-      if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
-      const parent = path.dirname(cursor);
-      if (parent === cursor) {
-        throw new SandboxEscapeError(`Unable to resolve existing ancestor for ${candidate}`);
-      }
-      missingSegments.unshift(path.basename(cursor));
-      cursor = parent;
+      if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') break;
+      throw err;
     }
   }
 
-  const finalCanonical = path.join(resolvedAncestor, ...missingSegments);
-  if (!canonicalRoots.some((root) => isWithinRoot(finalCanonical, root))) {
-    throw new SandboxEscapeError(`Path escapes allowed workspace roots: ${finalCanonical}`);
+  // Defense-in-depth canonical check on the deepest existing path segment
+  const resolvedDeepest = fs.realpathSync(deepestExisting);
+  if (!isWithinRoot(resolvedDeepest, matchedRoot)) {
+    throw new SandboxEscapeError(`Resolved path escapes allowed workspace roots: ${resolvedDeepest}`);
   }
 
-  return finalCanonical;
+  return candidate;
 }
 
 /**
@@ -157,9 +170,16 @@ export function verifyLoopbackMcpRequest(
     }
   }
 
+  if (!expectedBearerToken || expectedBearerToken.length < 16) {
+    throw new SandboxEscapeError('Server misconfiguration: MCP bearer token must be at least 16 chars');
+  }
+
   const auth = req.headers.authorization || '';
   const prefix = 'Bearer ';
-  const provided = Buffer.from(auth.startsWith(prefix) ? auth.slice(prefix.length) : '');
+  if (!auth.startsWith(prefix) || auth.length <= prefix.length) {
+    throw new SandboxEscapeError('Missing or invalid MCP bearer token');
+  }
+  const provided = Buffer.from(auth.slice(prefix.length));
   const expected = Buffer.from(expectedBearerToken);
   if (provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
     throw new SandboxEscapeError('Missing or invalid MCP bearer token');
@@ -170,7 +190,7 @@ export function verifyLoopbackMcpRequest(
 Notice how `resolveContainedPath()` closes all three filesystem bugs from December 30 at once:
 - Sibling prefix `/home/dev/ws-private` produces `path.relative('/home/dev/ws', '/home/dev/ws-private') === '../ws-private'`, failing `!rel.startsWith('..')`.
 - Any leaf or intermediate symlink triggers `st.isSymbolicLink()` and re-throws `SandboxEscapeError` directly rather than falling into an `ENOENT` fallback.
-- Passing *every* file-writing tool parameter (including browser `filename` and trace-export paths as in `CVE-2026-162826`) through `resolveContainedPath()` plus an explicit extension allowlist (`.json`, `.txt`, `.png`—never `.so`, `.dylib`, `.dll`, or PKCS#11 modules) blocks browser-panel module planting.
+- Passing *every* file-writing tool parameter (including browser `filename` and trace-export paths as in CVE-2026-162826) through `resolveContainedPath()` plus an explicit extension allowlist (`.json`, `.txt`, `.png`—never `.so`, `.dylib`, `.dll`, or PKCS#11 modules) blocks browser-panel module planting.
 
 ## Runnable Guardrail #2: POSIX `sh` Workstation & `npx`-Cache Forensic Scanner
 
@@ -180,43 +200,71 @@ Because developers frequently launch MCP servers via `npx -y @agent-infra/mcp-se
 #!/bin/sh
 set -eu
 
+PATTERN='@agent-infra/mcp-server-(filesystem|commands|browser)|mcp-http-server|@agent-tars/cli'
+
 echo "=== [1/3] Scanning MCP configs & npm/npx caches for @agent-infra packages ==="
-SEARCH_DIRS=""
+FOUND=0
 for d in \
   "$HOME/.npm/_npx" \
-  "$HOME/.Library/Caches/npm" \
+  "$HOME/Library/Caches/npm" \
   "$HOME/.cursor" \
   "$HOME/.claude" \
   "$HOME/.codeium" \
-  "$HOME/.config" \
-  "$PWD"; do
+  "$HOME/.config/Claude"; do
   if [ -d "$d" ]; then
-    SEARCH_DIRS="$SEARCH_DIRS $d"
+    MATCHES=$(grep -RInE "$PATTERN" "$d" 2>/dev/null | head -n 40 || true)
+    if [ -n "$MATCHES" ]; then
+      printf '%s\n' "$MATCHES"
+      FOUND=1
+    fi
   fi
 done
 
-if [ -n "$SEARCH_DIRS" ]; then
-  # Match package references in MCP config JSONs or cached node_modules
-  grep -RInE "@agent-infra/mcp-server-(filesystem|commands|browser)|mcp-http-server|@agent-tars/cli" \
-    $SEARCH_DIRS 2>/dev/null | head -n 40 || echo "OK: No @agent-infra MCP references found in standard paths."
+for f in \
+  "$PWD/package.json" \
+  "$PWD/package-lock.json" \
+  "$PWD/pnpm-lock.yaml" \
+  "$PWD/.mcp.json" \
+  "$PWD/.cursor/mcp.json" \
+  "$PWD/.vscode/mcp.json"; do
+  if [ -f "$f" ]; then
+    MATCHES=$(grep -InE "$PATTERN" "$f" 2>/dev/null | head -n 40 || true)
+    if [ -n "$MATCHES" ]; then
+      printf '%s\n' "$MATCHES"
+      FOUND=1
+    fi
+  fi
+done
+
+if [ "$FOUND" -eq 0 ]; then
+  echo "OK: No @agent-infra MCP references found in standard paths."
 fi
 
 echo ""
 echo "=== [2/3] Checking local MCP logs for symlink-escape paradox indicator ==="
 # In @agent-infra/mcp-server-filesystem <=1.2.30, logging 'symlink target outside allowed directories'
 # inside validatePath() falls into the ENOENT catch block and can indicate the escape SUCCEEDED.
-LOG_DIRS=""
-for ld in "$HOME/Library/Logs/Claude" "$HOME/.cursor/logs" "$HOME/.local/state"; do
+LOG_FOUND=0
+LOG_CHECKED=0
+for ld in \
+  "$HOME/Library/Logs/Claude" \
+  "$HOME/Library/Application Support/Cursor/logs" \
+  "$HOME/.cursor/logs" \
+  "$HOME/.local/state"; do
   if [ -d "$ld" ]; then
-    LOG_DIRS="$LOG_DIRS $ld"
+    LOG_CHECKED=1
+    MATCHES=$(grep -RIn "symlink target outside allowed directories" "$ld" 2>/dev/null | head -n 40 || true)
+    if [ -n "$MATCHES" ]; then
+      printf '%s\n' "$MATCHES"
+      LOG_FOUND=1
+    fi
   fi
 done
 
-if [ -n "$LOG_DIRS" ]; then
-  grep -RIn "symlink target outside allowed directories" $LOG_DIRS 2>/dev/null || \
-    echo "OK: Zero symlink-escape paradox log lines detected."
-else
+if [ "$LOG_CHECKED" -eq 0 ]; then
   echo "INFO: No standard local MCP log directories present."
+elif [ "$LOG_FOUND" -eq 0 ]; then
+  echo "OK: Zero symlink-escape paradox log lines detected."
 fi
 
 echo ""
@@ -236,17 +284,17 @@ If step 1 or step 2 surfaces `@agent-infra/mcp-server-filesystem` (any version t
 
 ## Defending Against the 50-Day Cloud Sandbox / 7-Day Git Log Blind Spot
 
-To neutralize the Mistral `Vibe Code Web` supply-chain pattern when running hosted or containerized coding agents:
+To neutralize the Mistral Vibe Code Web supply-chain pattern when running hosted or containerized coding agents:
 
 1. **Never Inject Human-Identity Git Write Tokens Into Agent VMs:** Provision a dedicated bot GitHub App with **read-only `contents: read`** inside the sandbox, or push exclusively to an isolated `agent/*` staging fork where branch protection (`CODEOWNERS` + human cryptographic commit-signature checks) blocks merges into protected branches.
 2. **Enforce Expiring 8-Hour User Tokens & Revoke Refresh Tokens on Teardown:** Ahead of GitHub's **January 5, 2027** mandate requiring newly registered GitHub Apps to use expiring user tokens, disable 6-month refresh-token persistence inside ephemeral agent containers.
 3. **Stream `git.clone` and `git.push` Audit Events to External Storage (`>= 90 Days`):** Because GitHub Enterprise Cloud purges Git-protocol audit events after **7 days**, streaming audit webhooks to an immutable S3/R2 bucket is the only way to reconstruct blast radius when a vendor's breach notification arrives 50 days late.
 
 **Sources & As-Of (2027-01-01 UTC):**
-- [StepSecurity — ByteDance MCP Filesystem Server `v1.2.30` Symlink Escape Reproduction (2026-12-30)](https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape) (182-day GitHub-to-npm lag 2026-07-01 → 2026-12-30, 72/72 npm versions vulnerable, `validatePath()` catch-block symlink escape reading `~/.ssh` & overwriting `~/.zshrc` over `stdio`, unfixed `Host`/`Origin` DNS rebinding, `npm audit` blind spot & `npm audit fix --force` downgrade to v1.1.10, and `@modelcontextprotocol/server-filesystem@2.6.0` 5/5 control pass).
-- [Cloud Security Alliance — UI-TARS MCP `CVE-2026-81735` Research Note (2026-12-30)](https://labs.cloudsecurityalliance.org/research/csa-research-note-ui-tars-mcp-server-cve-2026-81735-npm-unpa/) (CVSS 4.0 10.0, `'::'` dual-stack bind, 86,603 `mcp-http-server` npm downloads Aug 27–Dec 26, VulnCheck KEV Dec 26).
-- [VulnCheck Advisory — BaaRai `ARTEX 0.7.2` Shared-Browser `filename` Guard Bypass (`CVE-2026-162826`, 2026-12-30)](https://www.vulncheck.com/advisories/baarai-artex-0.7.2-shared-browser-filename-argument-guard-bypass-leading-to-rce) and [NVD `CVE-2026-162826`](https://nvd.nist.gov/vuln/detail/CVE-2026-162826) (CVSS 4.0 9.3, CWE-73 `filename` sink writing forged Chromium PKCS#11 module, fixed in `v0.7.3`).
-- [Cloud Security Alliance — Mistral `Vibe Code Web` Sandbox Intrusion Research Note (2026-12-29)](https://labs.cloudsecurityalliance.org/research/csa-research-note-mistral-vibe-sandbox-intrusion-20261229-cs/) (Nov 3–4 sandbox window vs. Dec 24 email notice = ~50-day lag vs. GitHub Enterprise 7-day Git audit log retention, Jan 5, 2027 expiring GitHub App token rule).
+- [StepSecurity — ByteDance MCP Filesystem Server v1.2.30 Symlink Escape Reproduction (2026-12-30)](https://www.stepsecurity.io/blog/bytedance-ui-tars-cve-2026-81735-filesystem-server-escape) (182-day GitHub-to-npm lag 2026-07-01 → 2026-12-30, 72/72 npm versions vulnerable, `validatePath()` catch-block symlink escape reading `~/.ssh` & overwriting `~/.zshrc` over `stdio`, unfixed `Host`/`Origin` DNS rebinding, `npm audit` blind spot & `npm audit fix --force` downgrade to v1.1.10, and `@modelcontextprotocol/server-filesystem@2.6.0` 5/5 control pass).
+- [Cloud Security Alliance — UI-TARS MCP CVE-2026-81735 Research Note (2026-12-30)](https://labs.cloudsecurityalliance.org/research/csa-research-note-ui-tars-mcp-server-cve-2026-81735-npm-unpa/) (CVSS 4.0 10.0, `'::'` dual-stack bind, 86,603 `mcp-http-server` npm downloads Aug 27–Dec 26, VulnCheck KEV Dec 26).
+- [VulnCheck Advisory — BaaRai ARTEX 0.7.2 Shared-Browser `filename` Guard Bypass (CVE-2026-162826, 2026-12-30)](https://www.vulncheck.com/advisories/baarai-artex-0.7.2-shared-browser-filename-argument-guard-bypass-leading-to-rce) and [NVD CVE-2026-162826](https://nvd.nist.gov/vuln/detail/CVE-2026-162826) (CVSS 4.0 9.3, CWE-73 `filename` sink writing forged Chromium PKCS#11 module, fixed in v0.7.3).
+- [Cloud Security Alliance — Mistral Vibe Code Web Sandbox Intrusion Research Note (2026-12-29)](https://labs.cloudsecurityalliance.org/research/csa-research-note-mistral-vibe-sandbox-intrusion-20261229-cs/) (Nov 3–4 sandbox window vs. Dec 24 email notice = ~50-day lag vs. GitHub Enterprise 7-day Git audit log retention, Jan 5, 2027 expiring GitHub App token rule).
 
 ## Next Step & Related Research
 
@@ -254,5 +302,5 @@ To neutralize the Mistral `Vibe Code Web` supply-chain pattern when running host
 - **Stateless MCP Client Baseline (Builder #3):** [Connecting Agents to On-Chain Telemetry with Stateless MCP (2026-07-28)](/learn/connecting-agents-to-on-chain-data-with-mcp/)
 - **Multi-Agent Containment (Builder #4):** [Containing Multi-Agent Goal Drift: Sandbox Guards, Dual-Sign Monitors & On-Chain Kill-Switches](/learn/containing-multi-agent-goal-drift-and-kill-switches/)
 - **Beginner Supply-Chain Primer (#4):** [How Malicious AI Agent Skills Hijack Wallets (And Why 'Safe' Badges Fail)](/learn/how-ai-agent-skills-and-etherhiding-steal-wallets/)
-- **Daily Roast:** [182 Days to Patch CVSS 10.0 on npm—And `v1.2.30` Still Hands Over Your `.ssh` Keys](/signals/uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach)
-- **Research Brief:** [UI-TARS MCP `CVE-2026-81735`, ARTEX `filename` Sinks & Mistral Vibe's 50-Day Sandbox Blind Spot](/briefs/uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach)
+- **Daily Roast:** [182 Days to Patch CVSS 10.0 on npm—And v1.2.30 Still Hands Over Your `.ssh` Keys](/signals/uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach)
+- **Research Brief:** [UI-TARS MCP CVE-2026-81735, ARTEX `filename` Sinks & Mistral Vibe's 50-Day Sandbox Blind Spot](/briefs/uitars-mcp-182-day-lag-symlink-escape-and-vibe-sandbox-breach)

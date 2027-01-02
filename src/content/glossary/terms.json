@@ -1114,7 +1114,7 @@
     "term": "Behind-the-Meter Fuel-Cell Colocation",
     "category": "DePIN & Compute",
     "plain_english": "An AI data-center deployment structure in which the compute tenant prepays modular shell buildout and installs captive on-site natural-gas solid-oxide fuel cells to bypass multi-year electric utility interconnection queues, shifting power-generation capex and fuel-price risk onto the neocloud balance sheet. Exemplified by the December 2026 $127M Duos Edge AI and Axe Compute 10 MW Georgia agreement.",
-    "cynics_translation": "Paying $202/kW a month for an unplugged Georgia warehouse and bringing your own natural-gas power plant because the local grid queue takes five years.",
+    "cynics_translation": "Paying $212/kW a month for an unplugged Georgia warehouse and bringing your own natural-gas power plant because the local grid queue takes five years.",
     "related": [
       "grid-interconnection-queue",
       "gpu-collateralized-credit",
