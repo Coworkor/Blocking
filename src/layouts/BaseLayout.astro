@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import BrandLogo from '../components/BrandLogo.astro';
 import DynamicIsland from '../components/agent-island/DynamicIsland';
 import { safeJsonForScript } from '../server/security/crypto';
 import { toCanonicalUrl } from '../lib/seo';
@@ -30,7 +31,7 @@ const defaultCanonical = toCanonicalUrl(Astro.url.pathname);
 const {
   title,
   description = 'Autonomous AI Agent research workbench, live CoinGecko/DeFiLlama diligence, MCP JSON-RPC 2.0 endpoint, and evidence-backed AI × Web3 intelligence.',
-  ogImage = 'https://blocking.net/api/og?title=Max%20Block%20AI%20Agent%20%26%20On-Chain%20Intelligence',
+  ogImage = 'https://blocking.net/og-default.png',
   ogType = 'website',
   canonical = defaultCanonical,
   noindex = false,
@@ -119,6 +120,8 @@ const navLinks = [
     <meta name="description" content={description} />
     <link rel="canonical" href={resolvedCanonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <!-- OpenGraph & X Cards -->
     <meta property="og:site_name" content="BLOCKING" />
@@ -167,35 +170,19 @@ const navLinks = [
     <!-- Clean Single-Layer Swiss Masthead (Zero Multi-Layer Banner Stack) -->
     <header class="border-b border-grid bg-canvas/92 backdrop-blur-md sticky top-0 z-40">
       <div class="max-w-[1380px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-5 min-w-0">
-          <a href="/" class="flex items-center gap-2.5 shrink-0 group">
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 32 32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              class="shrink-0 transition-transform duration-300 group-hover:scale-105"
-            >
-              <rect width="32" height="32" rx="7" fill="#121216" stroke="#3f3f46" />
-              <path d="M16 4.5L23.5 16L16 20.5L8.5 16L16 4.5Z" fill="#7c3aed" fill-opacity="0.9" />
-              <path d="M16 27.5L23.5 17.8L16 22.2L8.5 17.8L16 27.5Z" fill="#38bdf8" fill-opacity="0.9" />
-              <path d="M7 22.5L25 9.5" stroke="#ff4d00" stroke-width="2.5" stroke-linecap="round" />
-            </svg>
-            <span class="font-sans font-black text-lg sm:text-xl tracking-[-0.045em] text-ink">
-              BLOCKING
-            </span>
+        <div class="flex items-center gap-4 min-w-0">
+          <a href="/" aria-label="BLOCKING Home" class="flex items-center shrink-0 group">
+            <BrandLogo variant="header" />
           </a>
 
-          <nav aria-label="Primary" class="hidden lg:flex items-center gap-0.5 xl:gap-1">
+          <nav aria-label="Primary" class="hidden xl:flex items-center gap-0.5">
             {navLinks.map((link) => {
               const normHref = link.href === '/' ? '/' : link.href.replace(/\/+$/, '');
               const active = currentPath === normHref || (normHref !== '/' && currentPath.startsWith(`${normHref}/`));
               return (
                 <a
                   href={link.href}
-                  class={`px-2.5 xl:px-3 py-1.5 font-mono text-[12px] uppercase tracking-wide rounded-[2px] transition-colors whitespace-nowrap ${
+                  class={`px-2 min-[1360px]:px-2.5 py-1.5 font-mono text-[12px] uppercase tracking-wide rounded-[2px] transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-ink text-canvas font-semibold'
                       : 'text-secondary hover:text-ink hover:bg-elevated'
@@ -218,18 +205,17 @@ const navLinks = [
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
-            <span>Search &middot; Ask Max</span>
+            <span>Search<span class="xl:hidden"> &middot; Ask Max</span></span>
             <kbd class="text-[10px] px-1.5 py-0.5 border border-grid rounded-[2px] bg-canvas text-secondary">⌘K</kbd>
           </button>
 
           <button
             type="button"
             id="theme-toggle-btn"
-            aria-label="Toggle color theme"
+            aria-label="Dark theme"
             aria-pressed="true"
             class="size-9 rounded-[2px] border border-control bg-elevated hover:bg-sunken text-ink inline-flex items-center justify-center cursor-pointer group transition-colors"
           >
-            <span id="theme-toggle-label" class="visually-hidden">Light</span>
             <svg
               id="theme-icon-sun"
               width="16"
@@ -267,7 +253,7 @@ const navLinks = [
             href="https://t.me/blocking_net"
             target="_blank"
             rel="noopener noreferrer"
-            class="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-[2px] border border-control bg-elevated text-secondary hover:text-ink hover:border-ink font-mono text-[12px] uppercase tracking-wider transition-colors whitespace-nowrap"
+            class="hidden sm:inline-flex xl:hidden min-[1360px]:inline-flex items-center justify-center h-9 px-3.5 rounded-[2px] border border-control bg-elevated text-secondary hover:text-ink hover:border-ink font-mono text-[12px] uppercase tracking-wider transition-colors whitespace-nowrap"
           >
             Telegram &nearr;
           </a>
@@ -282,8 +268,8 @@ const navLinks = [
         </div>
       </div>
 
-      <!-- Mobile Horizontal Nav -->
-      <nav aria-label="Mobile sections" class="lg:hidden border-t border-grid overflow-x-auto">
+      <!-- Mobile & Compact Laptop Horizontal Nav -->
+      <nav aria-label="Mobile sections" class="xl:hidden border-t border-grid overflow-x-auto">
         <ul class="flex items-center gap-1 px-3 py-2 w-max">
           {navLinks.map((link) => {
             const normHref = link.href === '/' ? '/' : link.href.replace(/\/+$/, '');
@@ -409,23 +395,7 @@ const navLinks = [
 
         <!-- Monumental Centered Wordmark -->
         <div class="py-10 sm:py-14 px-6 border-t border-grid/60 flex items-center justify-center overflow-hidden">
-          <div class="inline-flex items-center gap-4 sm:gap-6 select-none">
-            <svg
-              viewBox="0 0 64 64"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              class="size-12 sm:size-20 shrink-0"
-            >
-              <rect width="64" height="64" rx="14" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.16" />
-              <path d="M32 9L48 32L32 41L16 32L32 9Z" fill="#7c3aed" />
-              <path d="M32 55L48 35.5L32 44.5L16 35.5L32 55Z" fill="#38bdf8" />
-              <path d="M13 45L51 19" stroke="#ff4d00" stroke-width="4.5" stroke-linecap="round" />
-            </svg>
-            <span class="font-sans font-black tracking-[-0.055em] text-[clamp(3.25rem,9vw,7.5rem)] leading-none text-ink">
-              BLOCKING
-            </span>
-          </div>
+          <BrandLogo variant="monument" />
         </div>
 
         <!-- Bottom Bar: Legal, System Status Pill & 3-Way Theme Toggle -->
@@ -650,11 +620,9 @@ const navLinks = [
         const isDark = document.documentElement.dataset.theme === 'dark';
         const pref = document.documentElement.dataset.themePref || 'dark';
         const btn = document.getElementById('theme-toggle-btn');
-        const label = document.getElementById('theme-toggle-label');
         const sun = document.getElementById('theme-icon-sun');
         const moon = document.getElementById('theme-icon-moon');
 
-        if (label) label.textContent = isDark ? 'Light' : 'Dark';
         if (btn) btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
         if (sun && moon) {
           sun.classList.toggle('hidden', !isDark);

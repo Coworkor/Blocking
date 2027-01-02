@@ -26,6 +26,14 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     url: 'https://blocking.net/reports/frontier-ai-moat-leakage-loop-transformers-and-sovereign-nday-economics/',
   },
   {
+    slug: 'quantum-panic-tax-vendored-zkvm-drains-and-slashing-pauses',
+    title: "The Quantum Panic Tax: Bittensor's $38M Vendored RISC Zero Drain, Ethereum's EIP-8560 Slashing Pause & Zcash's In-Place Hinoki Upgrade",
+    category: 'Post-Quantum Security',
+    readingTime: '23 min read',
+    publishedAt: '2027-01-02',
+    url: 'https://blocking.net/reports/quantum-panic-tax-vendored-zkvm-drains-and-slashing-pauses/',
+  },
+  {
     slug: 'january-1-custodial-tax-chokepoints-and-solver-settlement-risks',
     title: "The January 1 Settlement Split: 24% Custodial Gross-Proceeds Traps, CARF Freezes & Relay's 67-Chain Solver Halt",
     category: 'On-Chain Rails',
@@ -148,4 +156,5 @@ export const LEARN_CATALOG: readonly LearnCatalogItem[] = [
   { slug: 'auditing-ai-agent-repos-and-on-chain-treasuries', track: 'skeptic', stepOrder: 3, title: 'Auditing AI Agent Repos, Cloud Illusions & On-Chain Treasuries', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/auditing-ai-agent-repos-and-on-chain-treasuries/' },
   { slug: 'auditing-on-chain-agent-registries', track: 'skeptic', stepOrder: 4, title: 'Auditing On-Chain Agent Registries, Sybil Clusters & Payment Claims', publishedAt: '2026-12-22', url: 'https://blocking.net/learn/auditing-on-chain-agent-registries/' },
   { slug: 'auditing-depin-host-security-and-governance-kill-switches', track: 'skeptic', stepOrder: 5, title: 'Auditing DePIN Host Security, Payout Hooks & Governance Kill-Switches', publishedAt: '2026-12-25', url: 'https://blocking.net/learn/auditing-depin-host-security-and-governance-kill-switches/' },
+  { slug: 'auditing-vendored-zk-verifiers-and-autonomous-ci-signing-keys', track: 'skeptic', stepOrder: 6, title: 'Auditing Vendored ZK Verifiers, Autonomous Red-Team Scope & CI Signing Keys', publishedAt: '2027-01-02', url: 'https://blocking.net/learn/auditing-vendored-zk-verifiers-and-autonomous-ci-signing-keys/' },
 ];

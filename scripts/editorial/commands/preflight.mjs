@@ -13,7 +13,7 @@ export function cmdPreflight() {
   const sips = findExecutable(['sips']);
 
   console.log('=== BLOCKING Preflight ===');
-  console.log(`Node:     v${process.versions.node} ${nodeMajor >= 20 ? '(OK)' : '(WARN: <20)'}`);
+  console.log(`Node:     v${process.versions.node} ${nodeMajor >= 26 ? '(OK)' : '(WARN: <26)'}`);
   console.log(`cjpeg:    ${cjpeg || 'MISSING (brew install mozjpeg)'}`);
   console.log(`jpegtran: ${jpegtran || 'MISSING (brew install mozjpeg)'}`);
   console.log(`oxipng:   ${oxipng || 'MISSING (brew install oxipng)'}`);

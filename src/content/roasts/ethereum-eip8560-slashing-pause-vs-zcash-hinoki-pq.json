@@ -1,0 +1,34 @@
+{
+  "id": "roast_eth_eip8560_vs_zcash_hinoki",
+  "slug": "ethereum-eip8560-slashing-pause-vs-zcash-hinoki-pq",
+  "title": "Ethereum Flipped Off Attester Slashing Non-Retroactively Until Izar—While Zcash Benchmarked 68 KiB BLAKE2 Proofs (Plus a 15-Minute Ledger Tax)",
+  "kicker": "POST-QUANTUM ENGINEERING",
+  "roastBody": "After a year of post-quantum slide decks, two ecosystems actually published hard engineering trade-offs instead of marketing fog. On January 7 at Epoch 501,248—just one day after Last Call closes—Ethereum activates EIP-8560 to reject blocks carrying attester slashings so one forged aggregate BLS signature cannot wipe up to 131,072 validators (or the 7,464 largest validators holding one-third of all stake) in a single proof, while keeping proposer slashings live for Gloas ePBS builder safety. The fine print is real: Izar will not retroactively punish double-votes signed during the pause, and 467 blocks of forged individual proposer slashings remain uncovered. Over on Zcash, Zakura and Sean Bowe unveiled setup-free BLAKE2 Hinoki proofs for NU9: in-place Ironwood upgrades hitting 68 KiB in 529 milliseconds on an iPhone 16e—though hardware-wallet holdouts face a one-time 15-minute Key Switch on a 40 KB RAM Ledger while zkSecurity and OtterSec finish audits.",
+  "verdictStamp": "SHIPPING CODE",
+  "xHeatScore": 88,
+  "caption": "Epoch 501,248 (Jan 7) blocks 1-proof wipes of 7,464 top validators with zero Izar lookback; NU9's 40 KB Ledger Key Switch takes 15m.",
+  "cartoonPrompt": {
+    "task_name": "ethereum-eip8560-zcash-hinoki-swiss-technical-manual-plate",
+    "intent_and_usage": "16:9 Swiss Industrial Service-Manual Technical Plate for X, Telegram, and blocking.net contrasting Ethereum's EIP-8560 attester-slashing breaker lockout against Zcash's handheld 68 KiB / 529 ms Hinoki proof module with zero protocol ambiguity.",
+    "visual_concept": "Clean 1970s Dieter Rams / Braun Swiss industrial service-manual technical illustration printed in crisp matte charcoal linework with subtle muted amber and sage-green risograph spot ink on warm archival cream cotton paper—strictly NO photorealism, NO 3D render, NO cartoon characters, NO messy callout arrows. Two sleek minimalist industrial hardware modules rest side-by-side on one cohesive horizontal bench schematic with generous cream paper negative space around them. On the left, a compact rectangular breaker module carries a bold clean Swiss sans-serif nameplate at its top reading verbatim \"ETHEREUM · EIP-8560\", with a heavy mechanical toggle switch flipped DOWN and a crisp amber lockout tag reading verbatim \"ATTESTER SLASHING OFF\". On the right beside it, a pocket-sized handheld cryptographic unit carries a matching top nameplate reading verbatim \"ZCASH · HINOKI\", with a clean sage-green recessed display screen reading verbatim \"68 KiB · 529 ms\".",
+    "core_elements": [
+      "Ethereum EIP-8560 breaker module (Element 1, left bench unit): crisp Swiss technical line-art rectangular switch unit bearing top nameplate verbatim \"ETHEREUM · EIP-8560\", toggle lever flipped DOWN, and muted amber lockout tag reading verbatim \"ATTESTER SLASHING OFF\".",
+      "Zcash Hinoki handheld module (Element 2, right bench unit): minimalist pocket hardware unit bearing top nameplate verbatim \"ZCASH · HINOKI\" above a muted sage-green display readout reading verbatim \"68 KiB · 529 ms\"."
+    ],
+    "other_requirements": {
+      "style": "Authentic 1970s Dieter Rams / Braun Swiss industrial service-manual technical linework with subtle muted amber and sage-green risograph spot ink on warm archival cream paper—strictly NO photorealism, NO 3D clay, NO cyberpunk neon.",
+      "composition": "16:9 balanced horizontal bench schematic with two distinct protocol-labeled hardware modules occupying ~65% of frame width amid generous cream negative space for instant 350px mobile legibility.",
+      "typography_and_lettering": "Ultra-crisp Helvetica / Univers Swiss technical manual sans-serif lettering on the two module nameplates, amber lockout tag, and recessed sage-green meter readout.",
+      "text_accuracy": "Render ONLY these four exact double-quoted strings verbatim with flawless spelling, middle dots, hyphens, and capitalization—zero figure numbers, zero page headers, zero extra labels, and zero gibberish: \"ETHEREUM · EIP-8560\", \"ATTESTER SLASHING OFF\", \"ZCASH · HINOKI\", and \"68 KiB · 529 ms\"."
+    }
+  },
+  "mediaR2Key": "cartoons/ethereum-eip8560-slashing-pause-vs-zcash-hinoki-pq.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://eips.ethereum.org/EIPS/eip-8560",
+    "https://eips.ethereum.org/EIPS/eip-8483",
+    "https://x.com/ZakuraZcash/status/2005777833075044428"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-02T14:10:00Z"
+}

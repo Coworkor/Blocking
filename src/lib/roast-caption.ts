@@ -72,6 +72,14 @@ export const ROAST_CAPTION_FALLBACKS: Record<string, string> = {
     'Aave cleared 52,964 WETH on Ethereum eight months post-exploit via a $63M DAO rescue, leaving 29,835 WETH on Arbitrum in court.',
   'bitcoin-difficulty-thermostat-vs-solana-agave5-pq-backup-keys':
     "Bitcoin's -5.94% difficulty reset added +6.3% mechanical relief inside a 14.8% price-aided bounce; Solana's Mar 31 PQ shield stays opt-in.",
+  'bittensor-risc0-pq-migration-exploit-and-halt':
+    "Upstream v3.2.0 shipped Dec 15; Bittensor's vendored verifier lagged 15 days until Dec 30's drain forced an 11h halt and Runtime 606/607.",
+  'projectdiscovery-neo-ai-red-team-nuclei-supply-chain':
+    'DeepSeek V4.1 Flash (~24,600 calls) popped PR #18115 at 04:01 UTC; the release lived 88m (04:44-06:12) while Actions dumped ENVHEX.',
+  'ethereum-eip8560-slashing-pause-vs-zcash-hinoki-pq':
+    "Epoch 501,248 (Jan 7) blocks 1-proof wipes of 7,464 top validators with zero Izar lookback; NU9's 40 KB Ledger Key Switch takes 15m.",
+  'genius-act-jan18-perimeter-and-sec-50x-stablecoin-haircut':
+    'OCC/FDIC/Treasury GENIUS rules take hold by Jan 18, 2027; SEC 34-107081 stays proposed while exchange delisting runs to July 2028.',
 };
 
 /**

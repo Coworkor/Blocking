@@ -171,9 +171,18 @@
       --surface-card: Canvas;
       --surface-sunken: Canvas;
       --ink-primary: CanvasText;
+      --ink-secondary: CanvasText;
       --ink-muted: GrayText;
       --border-grid: CanvasText;
+      --border-rail: CanvasText;
       --border-control: ButtonBorder;
+      --accent-brand: Highlight;
+      --accent-brand-ink: Highlight;
+      --accent-vermilion: Highlight;
+      --accent-vermilion-ink: Highlight;
+      --accent-eth-cyan: Highlight;
+      --accent-indigo: LinkText;
+      --accent-indigo-bright: LinkText;
       --accent-indigo-ink: LinkText;
       --focus-ring: Highlight;
     }

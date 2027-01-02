@@ -25,6 +25,16 @@ export const ORG_ENTITY = {
   '@id': `${SITE_URL}/#organization`,
   name: 'BLOCKING',
   url: `${SITE_URL}/`,
+  logo: {
+    '@type': 'ImageObject',
+    '@id': `${SITE_URL}/#logo`,
+    url: `${SITE_URL}/logo-512.png`,
+    contentUrl: `${SITE_URL}/logo-512.png`,
+    width: 512,
+    height: 512,
+    caption: 'BLOCKING',
+  },
+  image: `${SITE_URL}/og-default.png`,
   sameAs: ['https://t.me/blocking_net', 'https://x.com/blocking_net'],
   description:
     'AI × Blockchain intelligence hub combining Max Block autonomous protocol diligence and MCP tooling with satirical dispatches, benchmarked research monographs, and structured learning paths.',

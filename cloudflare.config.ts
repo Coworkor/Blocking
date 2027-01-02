@@ -3,7 +3,7 @@ import { bindings, defineConfig } from '@cloudflare/config';
 export default defineConfig({
   worker: {
     name: 'blocking-net',
-    compatibilityDate: '2026-12-16',
+    compatibilityDate: '2026-12-17',
     compatibilityFlags: ['nodejs_compat'],
     domains: ['blocking.net', 'www.blocking.net'],
     assets: {

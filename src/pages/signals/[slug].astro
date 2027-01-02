@@ -40,7 +40,7 @@ const xShareUrl = buildXIntentUrl({
 
 const ogUrl = roast.mediaR2Key
   ? `https://blocking.net/api/media/${roast.mediaR2Key}`
-  : `https://blocking.net/api/og?title=${encodeURIComponent(roast.title)}&kicker=${encodeURIComponent(roast.kicker)}&stamp=${encodeURIComponent(roast.verdictStamp)}`;
+  : 'https://blocking.net/og-default.png';
 
 const safeSources = roast.sourceXUrls.filter(isSafeHttpsUrl);
 
@@ -272,7 +272,7 @@ const jsonLd = {
           const plateW = W - pad * 2;
           const plateH = Math.round((plateW * 9) / 16);
 
-          const serifFont = 'italic 30px Newsreader, Georgia, "Times New Roman", serif';
+          const serifFont = 'italic 30px "Instrument Serif", Georgia, "Times New Roman", serif';
           if (document.fonts?.ready) await document.fonts.ready.catch(() => {});
 
           const probe = document.createElement('canvas');
@@ -303,18 +303,18 @@ const jsonLd = {
           const ctx = canvas.getContext('2d');
           if (!ctx) throw new Error('2D canvas unavailable');
 
-          ctx.fillStyle = '#FAF8F5';
+          ctx.fillStyle = '#F4F1EA';
           ctx.fillRect(0, 0, W, H);
-          ctx.strokeStyle = '#111215';
+          ctx.strokeStyle = '#09090B';
           ctx.lineWidth = 2;
           ctx.strokeRect(18, 18, W - 36, H - 36);
 
           ctx.drawImage(img, pad, pad, plateW, plateH);
-          ctx.strokeStyle = 'rgba(17, 18, 21, 0.25)';
+          ctx.strokeStyle = 'rgba(9, 9, 11, 0.22)';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(pad, pad, plateW, plateH);
 
-          ctx.fillStyle = '#111215';
+          ctx.fillStyle = '#09090B';
           ctx.font = serifFont;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
@@ -322,12 +322,28 @@ const jsonLd = {
             ctx.fillText(line, W / 2, pad + plateH + 22 + idx * 40);
           });
 
+          // Draw Plan A Signal Gate Monolith mark (16x16 integer grid) in bottom-left plate signature
+          const gx = pad;
+          const gy = H - pad - 16;
+          ctx.fillStyle = '#09090B';
+          ctx.fillRect(gx + 2, gy + 2, 8, 6);
+          ctx.fillRect(gx + 2, gy + 8, 12, 6);
+          ctx.fillStyle = '#F4F1EA';
+          ctx.fillRect(gx + 5, gy + 4, 3, 2);
+          ctx.fillRect(gx + 5, gy + 10, 6, 2);
+          ctx.fillStyle = '#FF4D00';
+          ctx.fillRect(gx + 11, gy + 2, 3, 3);
+
+          const footerMidY = gy + 8;
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#09090B';
+          ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`BLOCKING · ${stamp}`, pad + 21, footerMidY);
           ctx.fillStyle = '#52525b';
           ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
-          ctx.textAlign = 'left';
-          ctx.fillText(`BLOCKING.NET · ${stamp}`, pad, H - pad - 12);
           ctx.textAlign = 'right';
-          ctx.fillText('blocking.net/signals', W - pad, H - pad - 12);
+          ctx.fillText('blocking.net/signals', W - pad, footerMidY);
 
           const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
           if (!blob) throw new Error('PNG export failed');

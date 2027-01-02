@@ -4,16 +4,19 @@ Autonomous AI x Blockchain intelligence publication, satirical signal feed, inte
 
 ## Architecture
 
-- **Frontend / SSR**: Astro 7 (`output: "server"`) with React 19 islands, MDX content collections (`src/content/reports`, `src/content/learn`), and Tailwind CSS v4.
-- **Backend API & MCP**: Hono 5 mounted at `/api/*` (`src/server/api.ts`) serving 26 routes including REST feeds, quota-limited agent endpoints, admin studio routes, and a dual-protocol MCP server (`/api/mcp` supporting stateless `2026-07-28` with `-32020 HeaderMismatch` parity enforcement and backward-compatible `2025-03-26` / `2024-11-05`).
+- **Frontend / SSR**: Astro 7 (`output: "server"`) with React 19 islands, MDX content collections (`src/content/reports`, `src/content/learn`), per-slug JSON collections (`src/content/roasts`, `src/content/briefs`), canonical glossary (`src/content/glossary/terms.json`), and Tailwind CSS v4.
+- **Backend API & MCP**: Hono 5 mounted at `/api/*` (`src/server/api.ts`) serving 30 endpoints (32 route handlers) including REST feeds, quota-limited agent SSE endpoints, admin studio routes, and a dual-protocol MCP server (`/api/mcp` supporting stateless `2026-07-28` with `-32020 HeaderMismatch` parity enforcement and backward-compatible `2025-03-26` / `2024-11-05`).
 - **Cloudflare Bindings** (`cloudflare.config.ts`):
   - `DB` — D1 SQLite database (`blocking-db`)
   - `MEDIA` — R2 bucket (`blocking-media`) storing cartoon visuals under `cartoons/`
   - `SESSION` — KV namespace for sessions
   - `AI` — Workers AI (default live provider when optional external LLM keys are omitted)
-- **Editorial Toolchain** (`scripts/editorial/`): Modular CLI split into `lib/`, `commands/`, and `verifiers/`, wrapped by `scripts/editorial-cli.mjs` and `scripts/sync-editorial.mjs`.
+  - `AGENT_RATE_LIMITER` — Workers Rate Limiting binding
+- **Editorial Toolchain** (`scripts/editorial/`): Modular Single-Source-of-Truth CLI split into `lib/`, `stores/`, `commands/`, and `verifiers/`, wrapped by `scripts/editorial-cli.mjs` and `scripts/sync-editorial.mjs`.
 
 ## Local Development
+
+Requires **Node.js `>=26.0.0`**, **pnpm `12.x`**, and Homebrew media tools (`mozjpeg`, `oxipng`, optional `pngquant`).
 
 ```bash
 pnpm install
@@ -26,7 +29,7 @@ Required local secrets in `.dev.vars` (never commit):
 - `AUTH_SECRET`
 
 Optional production secrets (managed via `cf workers secrets update`, intentionally omitted from `bindings.secret()` so Workers AI runs out of the box):
-`XAI_API_KEY`, `OPENAI_API_KEY`, `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `X_CLIENT_ID`, `X_CLIENT_SECRET`.
+`OPENAI_API_KEY`, `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
 ## Common Commands
 
@@ -36,26 +39,31 @@ Optional production secrets (managed via `cf workers secrets update`, intentiona
 | `pnpm exec tsc --noEmit` | Strict TypeScript check |
 | `pnpm test` | Automated Node unit & Hono API/MCP tests (`tests/*.test.mjs`) |
 | `pnpm run build` | Production Astro + Cloudflare bundle (`dist/` & `.cloudflare/output/...`) |
-| `pnpm run hono:routes` | Inspect all 26 Hono routes |
-| `pnpm run editorial:preflight -- --date YYYY-MM-DD` | Check Node, `mozjpeg`/`oxipng`, `cf` auth, release shards |
-| `pnpm run editorial:assemble -- --date YYYY-MM-DD [--merge-glossary]` | Merge `direction-*.json` shards into `src/data/editorial-YYYY-MM-DD.json` |
+| `pnpm run hono:routes` | Inspect all Hono routes (`src/server/api.ts`) |
+| `pnpm run editorial:preflight` | Check Node, `mozjpeg`/`oxipng`/`pngquant`, `cf` auth, and SSoT corpus counts |
+| `pnpm run editorial:inventory` | Inspect live corpus coverage and run `--check "<pitch>"` dedupe scans |
+| `pnpm run editorial:content` | Referential-integrity CRUD across `report`, `learn`, `roast`, `brief`, and `glossary` |
+| `pnpm run editorial:media <raw> -- --slug <slug>` | Perceptually lossless Q88 MozJPEG / `oxipng` transcoding |
 | `pnpm run editorial:catalog -- --write` | Regenerate `src/data/catalog.ts` from MDX frontmatter |
-| `pnpm run editorial:sync -- --file src/data/editorial-YYYY-MM-DD.json [--remote] [--dry-run] [--prune]` | Idempotent D1/R2 sync with retry backoff and safe pruning guards |
-| `pnpm run editorial:verify:all -- --date YYYY-MM-DD` | Contract, shell, built-asset (`.cloudflare/output/...`), and 15-step Hono/MCP + 2 deep-body checks |
+| `pnpm run editorial:sync -- [--remote] [--dry-run] [--prune]` | Idempotent D1/R2 delta sync with auto-migration and safe pruning guards |
+| `pnpm run editorial:verify:all` | Contract, shell, built-asset, and 22-step Hono/MCP + 3 deep-body checks |
+| `pnpm run editorial:release -- [--dry-run] [--deploy]` | Zero-date release rehearsal, two-phase production deploy, live probes & `RELEASES.md` |
+| `pnpm run editorial:rollback` | Dry-run rollback preview from latest `RELEASES.md` anchor (`--force` to execute) |
 
 Per `AGENTS.md`, verify Hono routes via `pnpm exec hono request` / `pnpm exec hono batch` rather than `curl` or a browser.
 
 ## Deployment
 
+Commit changes cleanly first (never `--amend` commits recorded in `RELEASES.md`), then run the two-phase release pipeline:
+
 ```bash
 pnpm exec cf auth whoami
-pnpm run editorial:sync -- --file src/data/editorial-YYYY-MM-DD.json --remote --prune
-CI=true pnpm exec cf deploy --force --message "Release YYYY-MM-DD"
+pnpm run editorial:release -- --deploy
+git add RELEASES.md && git commit -m "docs(release): record release/<tag>" && git tag -a release/<tag> -m "BLOCKING release/<tag>" && git push && git push --tags
 ```
 
 ## Schema & Security Notes
 
-- `roast_signals` includes a dedicated nullable `caption TEXT` column alongside the legacy `cartoon_prompt` JSON envelope for backward compatibility. On pre-existing D1 databases, run `ALTER TABLE roast_signals ADD COLUMN caption TEXT;` once before re-syncing.
-- `/api/subscribe` is strictly newsletter-only (writes to `subscribers` without issuing a session cookie); Max Block session unlock runs exclusively through Turnstile-gated auth endpoints.
-- `/api/auth/email` and `/api/auth/x-connect` strictly enforce Turnstile verification whenever `TURNSTILE_SECRET_KEY` is configured (missing tokens return `403 TURNSTILE_REQUIRED`).
-- `/api/auth/x-connect` currently accepts an X handle without full OAuth ownership verification; privileged (`role !== 'user'`) and email-linked handles are blocked from handle-only sign-in until `X_CLIENT_ID` / `X_CLIENT_SECRET` OAuth is wired.
+- `roast_signals` includes a dedicated nullable `caption TEXT` column alongside the `cartoon_prompt` JSON envelope; `scripts/editorial/lib/d1-migrate.mjs` applies idempotent `ALTER TABLE ADD COLUMN` migrations automatically during `editorial:sync`.
+- `/api/subscribe` is strictly newsletter-only (writes to `subscribers` without issuing a session cookie).
+- Max Block session unlock runs exclusively through Turnstile-gated 6-digit Email OTP endpoints (`/api/auth/email/request-otp` and `/api/auth/email/verify-otp` with HMAC-hashed codes, cooldowns, and attempt caps). Legacy `/api/auth/email` and `/api/auth/x-connect` endpoints are permanently retired (`410 GONE`).

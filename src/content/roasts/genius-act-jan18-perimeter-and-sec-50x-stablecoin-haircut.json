@@ -1,0 +1,36 @@
+{
+  "id": "roast_genius_act_jan18_sec_haircut",
+  "slug": "genius-act-jan18-perimeter-and-sec-50x-stablecoin-haircut",
+  "title": "Exchanges Get 18 Months to Delist Unlicensed Stablecoins—Wall Street Prime Brokers Just Got a 50x Haircut Wall Instead",
+  "kicker": "CAPITAL CHOKEPOINT",
+  "roastBody": "Headlines cheered that crypto exchanges get until July 18, 2028 to transition away from unlicensed offshore stablecoins. Read the balance-sheet footnotes and the institutional party shifts on January 18, 2027. Final OCC and FDIC rules—paired with Treasury's December 23 state-equivalence and 12-month transition rule—put federal PPSI licensing and mandatory lawful-order freeze capabilities live. Layer on the SEC's December 8 proposed Rule 15c3-1 update inside Release No. 34-107081: proprietary dealer positions in GENIUS-compliant payment stablecoins without redemption gates receive a 2% net-capital haircut (98% capital credit, matching money market funds), while offshore or redemption-restricted coins stay buried at a 100% haircut—a 50x higher capital charge per dollar held. Exchanges can list offshore dollars until mid-2028, sure. Regulated prime brokers simply cannot afford to warehouse them on their books—pulling clearing liquidity straight into freeze-ready federal rails.",
+  "verdictStamp": "INFRASTRUCTURE COPE",
+  "xHeatScore": 89,
+  "caption": "OCC/FDIC/Treasury GENIUS rules take hold by Jan 18, 2027; SEC 34-107081 stays proposed while exchange delisting runs to July 2028.",
+  "cartoonPrompt": {
+    "task_name": "genius-act-sec-50x-stablecoin-haircut-clearing-card",
+    "intent_and_usage": "16:9 Deadpan Document Subversion overhead fine-paper macro photograph for X, Telegram, and blocking.net capturing the instant 50x Wall Street net-capital cliff separating licensed domestic PPSIs from offshore stablecoins.",
+    "visual_concept": "Rich overhead studio macro photograph of a crisp, thick cream cotton-paper institutional Wall Street clearing-house margin ticket resting at a gentle angle across a dark oiled mahogany desk blotter under warm directional banker-lamp light. Zero cartoon characters, zero charts, zero split-screen. Printed in ultra-sharp classic black letterpress serif/sans alignment are two sparse ledger lines: \"PPSI COIN: 2% HAIRCUT\" and \"OFFSHORE COIN: 100% HAIRCUT\". Slammed boldly across the bottom half at a 10-degree diagonal in textured crimson rubber-stamp ink is a rectangular stamp reading \"50X CAPITAL WALL · FREEZE READY\".",
+    "core_elements": [
+      "Top ledger line on cream cotton card (Element 1, upper center): crisp embossed black clearing-house lettering reading verbatim \"PPSI COIN: 2% HAIRCUT\".",
+      "Second ledger line on cream cotton card (Element 2, middle): crisp black lettering right beneath reading verbatim \"OFFSHORE COIN: 100% HAIRCUT\".",
+      "Diagonal crimson rubber stamp (Element 3, lower half): authentic slightly imperfect red ink stamp box reading verbatim in heavy capitals \"50X CAPITAL WALL · FREEZE READY\"."
+    ],
+    "other_requirements": {
+      "style": "Tactile luxury editorial macro studio photography of heavy cream cotton stock on dark mahogany with fine ink bite and paper tooth—strictly NO illustration, NO 3D render, NO neon lighting, NO glossy plastic UI.",
+      "composition": "16:9 overhead flat-lay with the clearing card filling ~75% of width against calm dark wood negative space so both lines and the red stamp pop immediately at 350px mobile width.",
+      "typography_and_lettering": "Sharp formal black letterpress financial-card typography for the two haircut lines and heavy distressed crimson rubber-stamp capitals for the bottom seal.",
+      "text_accuracy": "Render ONLY these three exact double-quoted strings verbatim with flawless spelling, percent signs, colons, middle dot, and zero stray CUSIP numbers, signatures, dates, or gibberish fine print: \"PPSI COIN: 2% HAIRCUT\", \"OFFSHORE COIN: 100% HAIRCUT\", and \"50X CAPITAL WALL · FREEZE READY\"."
+    }
+  },
+  "mediaR2Key": "cartoons/genius-act-jan18-perimeter-and-sec-50x-stablecoin-haircut.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.sec.gov/files/rules/proposed/2026/34-107081.pdf",
+    "https://www.occ.gov/news-issuances/news-releases/2026/nr-occ-2026-92.html",
+    "https://www.fdic.gov/news/press-releases/2026/fdic-board-approves-final-rule-implementing-genius-act",
+    "https://home.treasury.gov/news/press-releases/sb0721"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-02T14:15:00Z"
+}

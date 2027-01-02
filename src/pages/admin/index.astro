@@ -12,7 +12,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           <span class="font-mono text-xs uppercase tracking-widest text-vermilion-ink font-semibold">
             Internal Operations
           </span>
-          <h1 class="font-serif text-4xl text-ink mt-1">BLOCKING Editorial Studio</h1>
+          <h1 class="font-sans font-extrabold text-3xl sm:text-4xl tracking-[-0.035em] text-ink mt-1">BLOCKING Editorial Studio</h1>
         </div>
         <div class="flex items-center gap-2">
           <span id="admin-auth-badge" class="font-mono text-xs px-2.5 py-1 border border-grid bg-canvas text-muted">
@@ -29,7 +29,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       </header>
 
       <div id="admin-login-box" class="max-w-md space-y-3 p-5 border border-grid bg-canvas">
-        <h2 class="font-serif text-2xl text-ink">Sign in with Admin Token</h2>
+        <h2 class="font-sans font-bold text-xl text-ink">Sign in with Admin Token</h2>
         <p class="text-xs text-muted">
           Enter your <code class="font-mono text-ink">ADMIN_ACCESS_TOKEN</code> to manage 2-tier AI routing telemetry, Research Brief curation, Daily Roast generation, and Telegram broadcasts.
         </p>
@@ -59,7 +59,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <div class="p-4 border border-grid bg-elevated/30 space-y-2 font-mono text-xs" id="admin-routing-panel"></div>
 
         <div class="p-5 border border-grid bg-canvas space-y-4">
-          <h2 class="font-serif text-2xl text-ink">1-Click Daily Roast &amp; Cartoon Generator</h2>
+          <h2 class="font-sans font-bold text-xl text-ink">1-Click Daily Roast &amp; Cartoon Generator</h2>
           <form id="roast-gen-form" class="flex flex-col sm:flex-row gap-2">
             <label for="roast-topic-input" class="visually-hidden">Roast Topic</label>
             <input
@@ -72,7 +72,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             <button
               type="submit"
               id="roast-gen-submit"
-              class="px-5 min-h-[42px] bg-vermilion text-white font-mono text-xs font-bold cursor-pointer shrink-0 disabled:opacity-50"
+              class="px-5 min-h-[42px] rounded-[2px] bg-brand text-[#09090b] font-mono text-xs font-bold cursor-pointer shrink-0 disabled:opacity-50"
             >
               Generate Draft + Cartoon
             </button>
@@ -84,7 +84,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="font-serif text-2xl text-ink">Research Briefs Curation Queue</h2>
+              <h2 class="font-sans font-bold text-xl text-ink">Research Briefs Curation Queue</h2>
               <p class="font-mono text-xs text-muted">
                 Community briefs default to UNLISTED (noindex). Click Feature to publish onto /briefs &amp; sitemap.xml.
               </p>
@@ -95,7 +95,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="font-serif text-2xl text-ink">Roast Issues Queue</h2>
+            <h2 class="font-sans font-bold text-xl text-ink">Roast Issues Queue</h2>
             <button
               type="button"
               id="seed-cartoons-btn"

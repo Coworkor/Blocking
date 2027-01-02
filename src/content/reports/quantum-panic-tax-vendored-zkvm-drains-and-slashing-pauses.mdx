@@ -1,0 +1,263 @@
+---
+title: "The Quantum Panic Tax: Bittensor's $38M Vendored RISC Zero Drain, Ethereum's EIP-8560 Slashing Pause & Zcash's In-Place Hinoki Upgrade"
+subtitle: "Auditing emergency post-quantum execution across three architectures: pubkey-hiding vendored zkVM patch lag, non-retroactive attester-slashing suspension under stake concentration, and setup-free BLAKE2 proofs on 40 KB hardware wallets"
+category: "Post-Quantum Security"
+readingTime: "23 min read"
+publishedAt: "2027-01-02"
+keyTakeaways: ["On December 30, 2026 (blocks 9,832,964–9,833,874), an attacker exploited a vendored, unpatched RISC Zero <= 3.1.0 verifier inside Bittensor's post-quantum migration pallet—15 days after v3.2.0 patched GHSA-2hwm-f3w3-mqh4 and GHSA-ch2h-hq7p-7w22—to forge ownership receipts across 6 coldkeys and drain 229,156.58 TAO (~$36M–$39M at execution) from 5 wallets before an 11-hour, 10-minute chain halt.", "Secondary recaps claiming '~91,000 TAO recovered' conflate two disjoint buckets: ~70,161 TAO (30.6%) locally contained or recovered from the 229,156.58 TAO actually drained across 5 wallets, plus ~20,370 TAO in wallet #6 that was never stolen when validators halted block production at 06:22 UTC (block 9,833,943).", "Ethereum's EIP-8560 (Epoch 501,248, January 7, 2027) non-retroactively pauses attester slashings so one forged aggregate BLS key cannot slash up to 131,072 validators—or the 7,464 largest validators holding one-third of all stake—while leaving 467-block proposer-slashing paths active for Gloas ePBS; Zcash's setup-free BLAKE2 Hinoki proofs hit 68 KiB in 529 ms on an iPhone 16e while taxing 40 KB RAM Ledger devices 15 minutes for a one-time Key Switch."]
+metrics: [{"label":"Bittensor Drained (TAO)","value":"229,157","delta":"5 of 6 Wallets · Dec 30"},{"label":"Actual Recovery Rate","value":"30.6%","delta":"~70,161 TAO · Excl. #6"},{"label":"Top 1/3 Stake Concentration","value":"7,464 Vals","delta":"Epoch 496,200 · EIP-8560"},{"label":"Zcash Hinoki Proof (BLAKE2)","value":"68 KiB","delta":"529 ms Phone · 15m Ledger"}]
+---
+
+import Term from "../../components/editorial/Term.astro";
+
+## Non-Consensus Thesis: Classical Bugs Are Eating Post-Quantum Budgets
+
+Two days after our December 28 monograph ([8 Bugs in 35 Days: Why Production zkVMs Fail at Upgrade Routers and Single-Party Ceremonies](/reports/zkvm-soundness-grace-periods-and-ceremony-theater/)) flagged the 48-hour dependency collision between RISC Zero's December 15 soundness patch and Bittensor's December 17 post-quantum migration rollout, the exact failure mode executed on mainnet. Nobody built a cryptographically relevant quantum computer. Nobody ran Shor's algorithm against `Sr25519` or broke `ML-DSA-65`. Instead, an attacker spent classical compute forging succinct receipts against a vendored, unpatched copy of RISC Zero 3.1.0 and earlier, hijacked 6 dormant Bittensor coldkeys, drained 229,156.58 TAO (~$36M–$39M at execution) across 5 wallets, and forced an 11-hour, 10-minute network freeze resolved by emergency Runtime 606/607 upgrades and a co-founder balance-sheet pledge.
+
+Across late December 2026 and early January 2027, Layer-1 protocols are paying what we call the **Quantum Panic Tax**: the immediate classical soundness, consensus-finality deterrence, and hardware-UX cost incurred when ecosystems rush <Term id="cryptographic-agility">cryptographic agility</Term> faster than their verifier supply chains, client adoption, and hardware memory envelopes can safely absorb. Auditing three concurrent architectures side by side—**Bittensor's** `pallet-pq-keys`, **Ethereum's** `EIP-8560` / `leanXMSS` / `leanVM` transition, and **Zcash's** proposed `NU9` Hinoki system—separates durable hash-based systems physics from premature Trusted Computing Base (TCB) expansion.
+
+**Scope Boundaries (As-Of 2027-01-02 UTC):** Core classical Substrate signatures (`Sr25519`, Ed25519), Ethereum `BLS12-381` pairing hardness, and standardized post-quantum primitives (`ML-DSA`, `SLH-DSA`, stateful `XMSS`, `BLAKE2`) were **not** cryptanalytically broken in any event examined here. Bittensor's drain resulted strictly from classical arithmetic under-constraints (<Term id="specification-gap">specification gaps</Term>) inside vendored RISC Zero `<= 3.1.0` verification code. On Ethereum, `EIP-8560` (in Last Call through January 6, 2027) pauses **only** attester slashings without retroactive lookback at `Izar`—proposer slashings for conflicting block headers and sync-committee aggregate signatures remain unchanged. On Zcash, Hinoki is **not yet live on mainnet**; while wire services cited a January 2027 target, Zakura explicitly stated `NU9` bundles further undisclosed changes with no locked activation height while zkSecurity and OtterSec complete external audits.
+
+## Same-Baseline Post-Quantum Architecture Matrix
+
+| Dimension | Bittensor (`pallet-pq-keys`) | Ethereum (`EIP-8560` → `Izar`) | Zcash (`NU8` Bonsai + `NU9` Hinoki) |
+| :--- | :--- | :--- | :--- |
+| **Live Status (2027-01-02 UTC)** | Proof migration **disabled** (Runtime 606/607, Dec 30) | `EIP-8560` Last Call (Jan 6); activates Jan 7, 06:27:35 UTC (Epoch 501,248) | `NU8` Bonsai live (Dec 14–16, 2026); `NU9` Hinoki under audit (date unlocked) |
+| **Target Cryptographic Primitive** | `ML-DSA-65` / `SLH-DSA-SHAKE-128s` keys bound via in-Wasm RISC Zero proofs | `leanXMSS` stateful hash signatures + `leanVM` recursive STARKs (Plonky3/WHIR) | Setup-free `BLAKE2` hash-based PQ zk-SNARK + in-circuit `Bonsai Lite` sigs |
+| **Migration & Key-Privacy UX** | Unsigned `migrate_with_proof` hides classical pubkey inside zkVM guest | `EIP-8483` withdrawal-address pre-commitment (40-byte pubkey + VRF + PoP) | In-place Ironwood pool upgrade; 2-part hardware + phone `Key Switch` |
+| **Primary Failure / Trade-Off Surface** | <Term id="vendored-verifier-patch-lag">Vendored verifier patch lag</Term>; classical receipt forgery hijacks coldkeys | Non-retroactive <Term id="attester-slashing-suspension">attester slashing suspension</Term>; 467-block proposer residual | 15-minute `Key Switch` on 40 KB RAM Ledger; concurrent audit + spec cycle |
+| **Emergency / Formal Safeguards** | Validator halt (11h10m), Runtime 606/607, Root `governance_recover` | Mandatory client disable flag, `Gloas` proposer slashing, $5M EF bounty cap | Lean verifier-to-Rust equivalence proof + zkSecurity & OtterSec audits |
+| **Physical Payload & Compute Cost** | 4 proofs/block cap (28,800/day max across 7,200 12s blocks) | Single `EIP-7549` proof spans 131,072 indices (7,464 top vals = 1/3 stake) | 68 KiB proof; 529 ms prove / 42 ms verify (iPhone 16e); under 2m Keystone |
+
+## Bittensor Dec 30 Forensics: The Pubkey-Hiding Paradox & Vendored Patch Lag
+
+To understand why Bittensor's post-quantum shield turned into a classical theft vector, start with the cryptographic problem `pallet-pq-keys` tried to solve. Under Bittensor V500 ([bittensor.com/releases/v500-upgrade](https://www.bittensor.com/releases/v500-upgrade)), accounts sitting on standard `SS58` or mapped EVM `H160` addresses whose raw elliptic-curve public keys have never appeared on-chain enjoy hash-preimage camouflage (`Blake2-256` / `Keccak-256`). If a quantum emergency forces Root to flip the `EcFrozen` <Term id="post-quantum-kill-switch">post-quantum kill switch</Term>, asking an unmigrated holder to sign a key-rotation extrinsic with their classical `Sr25519` or `secp256k1` key would broadcast that raw elliptic-curve public key into the public mempool—handing a quantum adversary the exact input needed to derive the private key and front-run the migration.
+
+Bittensor's architects attempted an ambitious workaround inside [`pallets/pq-keys/src/proof.rs`](https://www.bittensor.com/code/raw/pallets/pq-keys/src/proof.rs): unsigned extrinsics (`migrate_with_proof`, `migrate_with_seed_proof`, `migrate_h160_with_proof`) that require **zero on-chain classical signature**. Instead, the user runs a local RISC Zero guest program proving knowledge of the secret key or mnemonic that hashes to the target `SS58` / `H160` address and commits to a fresh `ML-DSA-65` or `SLH-DSA-SHAKE-128s` public key. The Substrate Wasm runtime verifies only the succinct RISC Zero receipt.
+
+That design quietly bet every dormant coldkey on the chain on a single invariant: **100% arithmetic soundness of the embedded RISC Zero verifier.** On December 15, 2026, RISC Zero shipped v3.2.0 ([github.com/risc0/risc0/releases](https://github.com/risc0/risc0/releases)) fixing critical universal receipt-forgery flaws across v3.1.0 and earlier—specifically `GHSA-2hwm-f3w3-mqh4` (`rv32im` paging-mode Merkle address aliasing between internal nodes `[1, 2^22)` and leaves `[2^22, 2^23)`, alongside unconstrained destination memory pointers in `INV`, `IS_ZERO`, and `READ_IOP_BODY` inside `risc0-circuit-recursion`) and companion `zirgen` circuit-DSL advisory `GHSA-ch2h-hq7p-7w22` (`PoseidonPaging` under-constraints in `inst_p2.zir`). Either class of defect allowed an attacker to synthesize a valid receipt for an arbitrary `imageId` and journal output without knowing any target private key or mnemonic.
+
+Rather than pulling `risc0-zkvm` as a pinned upstream Cargo crate gated by automated `cargo audit` CI failures, Bittensor's integration **copied and customized RISC Zero verifier code directly inside its repository**. That shortcut produced textbook <Term id="vendored-verifier-patch-lag">vendored verifier patch lag</Term>: applying December 15's v3.2.0 patch required manual conflict resolution across forked cryptographic code, leaving mainnet exposed for 15 days.
+
+Between **03:07 UTC and 06:09 UTC on December 30, 2026** (blocks 9,832,964–9,833,874), an attacker submitted forged RISC Zero migration proofs binding attacker-controlled post-quantum keys to **6 high-balance dormant coldkeys** and swept **229,156.58 TAO** (~$36M–$39M at execution prices; ~$32.9M at January 2 spot of ~$143.63/TAO) from **5 wallets**. Validators halted block production at **06:22 UTC** (block 9,833,943), deployed **Runtime 606** (disabling proof-based PQ migrations while keeping standard bindings intact) followed by **Runtime 607** ([bittensor.ai/explorer/runtime/607](https://bittensor.ai/explorer/runtime/607); [`subtensor/runtime/src/lib.rs`](https://github.com/opentensor/subtensor/blob/main/runtime/src/lib.rs), scrubbing the 6 fraudulent key bindings created across blocks 9,832,964–9,833,874), and resumed finality at **17:32 UTC** after an **11-hour, 10-minute** outage. Co-founder Jacob Steeves (Const) subsequently pledged personal *ex gratia* restitution (~two-thirds of personal net worth) toward unrecovered victim balances.
+
+### Glass-Box Decomposition: Unpacking the "~91,000 TAO Recovered" Fallacy
+
+Late-December incident recaps illustrate why **non-disjoint denominator hygiene** is non-negotiable during exploit accounting (see [How We Think](/about/#how-we-think)). Multiple wires printed "~91,000 TAO recovered" next to "229,157 TAO stolen." Decomposing the six targeted wallets exposes a classic bucket-mixing error:
+
+- **Actually drained across 5 wallets (true theft denominator):** 229,156.58 TAO
+- **Bridged off-chain & liquidated (Ethereum / wTAO):** ~159,000 TAO (69.4% of drained)
+- **Locally contained or recovered from the drained pool:** ~70,161 TAO (30.6% of drained; ±4.42 TAO public rounding delta)
+- **Wallet #6 frozen untouched at block 9,833,943 (never stolen):** ~20,370 TAO
+- **How secondary recaps manufactured "~91k":** `70,161 + 20,370 = 90,531 TAO`
+
+Adding *prevented theft* in wallet #6 to *post-theft recovery* across wallets #1–#5 inflates the apparent recovery rate from **30.6%** (`70,161 / 229,156.58`) to an illusory **39.5%**. Halting at block 9,833,943 genuinely saved wallet #6's ~20,370 TAO from the attacker's sweep script—and that saving belongs in a distinct "loss prevented by halt" ledger line, never added into recovery numerator math while leaving wallet #6 out of the 229,156.58 TAO denominator.
+
+## Ethereum's `EIP-8560` Physics: Stake Concentration, Non-Retroactivity & `Gloas` Coupling
+
+Where Bittensor expanded its runtime TCB with a vendored zkVM and suffered an immediate classical drain, Ethereum took the opposite tack: **accepting a temporary, non-retroactive hole in automated PoS equivocation deterrence to close an $O(1)$ aggregate-signature finality kill shot.**
+
+Authored on December 16, 2026 with a Last Call deadline of **January 6, 2027**—just 24 hours before mainnet activation at **Epoch 501,248 (January 7, 2027 at 06:27:35 UTC)** and pushed outside normal AllCoreDevs upgrade cadence—[`EIP-8560`](https://eips.ethereum.org/EIPS/eip-8560) (*Temporarily Disable Attester Slashings*) is a consensus soft fork. From Epoch 501,248 until `IZAR_FORK_EPOCH`, enforcing nodes treat any beacon block with a non-empty `block.body.attester_slashings` list as **invalid** (`REJECT` on `beacon_block` gossip) and silently `IGNORE` standalone `attester_slashing` gossip before signature checks or fork-choice removal (`on_attester_slashing`).
+
+### 1. Why Post-`EIP-7549` & Consolidated Stake Make One Forged BLS Key Lethal
+
+Naive models assume Ethereum's stake is still fragmented into a million uniform 32-ETH validators, implying an attacker would need to forge multiple proofs across 333,334 indices to burn one-third of active stake. Reading the `EIP-8560` specification closely demolishes that assumption on two fronts:
+
+1. **$O(1)$ Aggregate Forgery Leverage (`EIP-7549`):** An `AttesterSlashing` consists of two conflicting `IndexedAttestation` payloads. Since `EIP-7549` allowed a single attestation to aggregate votes across all **64 committees of a slot**, one `IndexedAttestation` can list up to **131,072 validators**. Crucially, an attacker can place the *exact same validator index list* in both conflicting attestations so both verify against **one aggregate BLS public key**. Recovering the single private scalar behind that aggregate public key costs the exact same cryptanalytic or quantum effort as recovering one individual validator key—yet slashes up to 131,072 honest validators in a single block.
+2. **Post-Consolidation Stake Concentration (7,464 Validators = 1/3 of All Stake):** Following max-effective-balance consolidation (`MaxEB`), stake sits heavily concentrated. As `EIP-8560` documents directly, **at mainnet Epoch 496,200 the 7,464 largest validators held one-third of Ethereum's entire active stake.** Because 7,464 indices easily fit inside a single 131,072-slot `AttesterSlashing` (occupying just 5.7% of one proof's index capacity!), **one single forged aggregate BLS key targeting those 7,464 validators immediately exceeds the 33.3% finality threshold.**
+
+Trace the two-stage consensus damage if that single proof landed without `EIP-8560`:
+- **Immediate Finality Halt:** Slashed validators stop counting toward checkpoint justification and finalization immediately (and gossip alone strips them from fork-choice weight before block inclusion), while their effective balance *still counts in the denominator*. Slashing those 7,464 validators halts Ethereum finality in **one slot**, deducts `1 / 4,096` of effective balance immediately, and locks withdrawals for at least 8,192 epochs (~36.4 days).
+- **100% Correlation Wipe at Midpoint:** At 4,096 epochs (~18.2 days) prior to withdrawal eligibility, the correlation penalty fires:
+
+```text
+correlation_penalty = effective_balance × min(3 × total_slashed_stake_in_8192_epochs / total_active_stake, 1.0)
+```
+
+Because those 7,464 consolidated validators already represent `1/3` of `total_active_stake`, `3 × (1/3)` hits 1.0—burning **100% of their staked ETH** from a single forged aggregate key.
+
+### 2. Four Uncomfortable Realities Hidden Inside `EIP-8560`
+
+A flagship audit must evaluate not only what <Term id="attester-slashing-suspension">attester slashing suspension</Term> blocks, but the four operational and game-theoretic seams the specification leaves exposed:
+
+- **Zero Retroactive Punishment at `Izar`:** Why not let slashers record double-votes during the pause and submit them once `Izar` restores slashing? Because `Izar` replaces BLS validator signatures with post-quantum signatures and **does not look back**: `Izar` rejects slashings for BLS messages signed prior to `IZAR_FORK_EPOCH` (including pre-Epoch 501,248 offenses that failed to make a block in time). During the pause, conflicting attestations carry **zero protocol-enforced financial cost** and remain in fork-choice weight; punishing a `>= 1/3` conflicting-checkpoint finality attack requires an **irregular state change** (an out-of-band social-consensus hard fork).
+- **Why `ProposerSlashing` Cannot Be Paused (`Gloas` ePBS Coupling):** Core developers evaluated pausing `ProposerSlashing` alongside attester slashings and rejected it. Every `ProposerSlashing` verifies against a single validator's public key (never an aggregate) and caps at **16 per block**, eliminating $O(1)$ multi-validator leverage. More importantly, from the **Gloas** upgrade onward (<Term id="epbs">enshrined Proposer-Builder Separation</Term>), builders reveal execution payloads *after* the proposer publishes the block committing to the winning bid; `Gloas` relies directly on proposer slashing—and automatic removal of pending builder payments when a proposer is slashed—to deter proposers from publishing a conflicting second block after seeing the builder's payload.
+- **The 467-Block Individual-Key Residual & Sync Committees:** `EIP-8560` buys safety *only* while recovering a BLS key remains expensive (so an adversary can afford one or a few recoveries, not thousands). Because a `ProposerSlashing` is valid against *any* validator that signs two headers for a slot—regardless of whether that validator was actually scheduled to propose—an adversary able to recover keys cheaply or harvest them quietly over time could slash all **7,464 top validators (1/3 of stake) across `ceil(7,464 / 16) = 467 blocks` (~93.4 minutes)**. Sync-committee aggregate public keys likewise remain uncovered by `EIP-8560`.
+- **Minority-Enforcement Fork Hazard:** Because `EIP-8560` narrows block validity without altering state structures, it is safe **only if >50% of active stake enforces it at Epoch 501,248**. Any non-enforcing proposer can trivially include a real, unforged `AttesterSlashing` against one of its own burner validators; enforcing nodes reject that block while non-enforcing nodes build on it. If enforcing stake were a minority, enforcing nodes would stall off the canonical chain until operators flipped the mandatory client disable flag.
+
+To compress the window before `Izar` (which deploys `PQ-Orbit`, an interim subset-attestation design paired with [`EIP-8483`](https://eips.ethereum.org/EIPS/eip-8483) 40-byte `leanXMSS` withdrawal-credential pre-registration, [`EIP-8559`](https://eips.ethereum.org/EIPS/eip-8559) stateful one-time leaf signing protection, `leanVM` Plonky3/WHIR aggregation, and Glamsterdam throughput upgrades [`EIP-7732`](https://eips.ethereum.org/EIPS/eip-7732) + [`EIP-7928`](https://eips.ethereum.org/EIPS/eip-7928)), the Ethereum Foundation raised its post-quantum bug bounty via a 5x multiplier up to a $5 million tier cap.
+
+## Zcash `NU9` Hinoki: Setup-Free `BLAKE2` Proofs vs. The 40 KB Ledger Bottleneck
+
+While Ethereum absorbs a temporary equivocation-deterrence gap to protect aggregated PoS committees, Zcash's proposed **Hinoki** architecture—unveiled December 29, 2026 by full-node team Zakura and co-founder Sean Bowe ([x.com/ZakuraZcash/status/2005777833075044428](https://x.com/ZakuraZcash/status/2005777833075044428), co-developed by Project Tachyon, Valar Group, Shielded Labs, and ZODL)—demonstrates an <Term id="in-place-hash-based-zk-upgrade">in-place hash-based ZK upgrade</Term> engineered around consumer mobile and hardware-wallet constraints.
+
+Following mid-December 2026's **NU8** activation (which brought hash-based *Bonsai* signatures to quantum-resistant transparent addresses on December 14–16), Hinoki replaces every elliptic-curve <Term id="zk-snark">zk-SNARK</Term> in Zcash inside the upcoming `NU9` upgrade. Relying strictly on the **BLAKE2** hash family, Hinoki requires **zero trusted setup**—eliminating both pairing-curve degradation and the 1-contributor Groth16 Phase 2 ceremony trap we documented on EVM zkVMs—and upgrades Zcash's **Ironwood** shielded pool (launched July 2026 for quantum recoverability) *in place* without splitting user anonymity sets into a new pool.
+
+### Systems Physics: Why Hardware Wallets Pay a 15-Minute `Key Switch` Tax
+
+Phone benchmarks grab headlines: on an **iPhone 16e**, a standard Hinoki payment generates an **~68 KiB** (69,632-byte) proof in **529 milliseconds** and verifies in **42 milliseconds**—proving payments *faster* than elliptic-curve Ironwood does today. Yet inspecting how hardware wallets spend pre-Hinoki notes reveals a non-obvious cryptographic constraint:
+
+1. **Why Signatures Must Move *Inside* the Proof Circuit:** Classical Zcash shielded transactions verify spend-authorization signatures *outside* the zk-SNARK circuit using rerandomizable elliptic-curve keys (RedDSA / RedPallas) so public observers cannot link the signing key across spends. Hash-based signature schemes lack cheap algebraic key rerandomization; consequently, Zakura adapted Bonsai into **`Bonsai Lite`** so signature verification happens *inside* the zero-knowledge circuit itself.
+2. **The Legacy Note Dilemma on 40 KB RAM Silicon:** Legacy Ironwood notes carry no `Bonsai Lite` public key. Spending them therefore requires proving knowledge of the raw spending secret key *inside* a memory-heavy hash-based SNARK circuit—directly colliding with hardware wallets whose entire security model forbids exporting the secret key to a phone or PC, yet whose microcontrollers operate under severe SRAM ceilings (just **40 KB of RAM** on standard Ledger devices).
+3. **Two-Part Split Proving (`Key Switch`):** Hinoki resolves this via a one-time `Key Switch` transaction that moves legacy notes to fresh `Bonsai Lite`-bound addresses without the spending key ever leaving the hardware device. The hardware wallet computes a compact on-device authorization proof while the paired smartphone proves the heavy outer circuit. On an airgapped **Keystone**, that on-device step completes in **under 2 minutes**; on a **Ledger with 40 KB of RAM**, it requires **15 minutes** of continuous device compute. Once switched, all subsequent spends require only a fast `Bonsai Lite` signature from the hardware wallet.
+
+Equally important is **timeline and verification discipline**. On December 28, 2026, **zkSecurity** (auditing the `zakura-hinoki` Rust crate) and **OtterSec** (auditing circuits and cryptographic integrations) kicked off external reviews, complemented by an internal formal-verification track modeling the Hinoki verifier in the **Lean** proof assistant and proving equivalence against the production code. Although secondary news wires reported a "targeted January 2027" `NU9` rollout, Zakura's primary disclosure explicitly noted `NU9` will bundle additional protocol changes detailed in future posts and **gave no mainnet activation date**. After Bittensor's December 30 drain—and given our earlier audit of Lean 4 <Term id="specification-gap">specification gaps</Term> ([AI-Authored Cryptography, Lean 4 Illusions & Real PQC Plumbing](/reports/ai-authored-cryptography-lean4-illusions-and-pqc-reality/))—refusing to lock a mainnet block before audits and Lean equivalence proofs finish is a feature, not a delay.
+
+### Block-Space Bandwidth Physics Across Signature & Proof Regimes
+
+Compare raw byte footprints against consensus gossip budgets:
+
+- **`BLS12-381` aggregate (Ethereum pre-`Izar`):** 96 bytes total across up to 131,072 aggregated slot attesters (0.00073 bytes/vote at full capacity)
+- **Ed25519 / `Sr25519` (Substrate / Solana classical):** 64 bytes per signature
+- **`ML-DSA-44` (NIST FIPS 204 Level 2):** 2,420 bytes per signature (37.8x Ed25519; 25.2x an entire 96-byte BLS aggregate)
+- **Zcash Hinoki payment proof (`BLAKE2` hash-based ZK):** ~69,632 bytes (68 KiB, self-contained private spend + `Bonsai Lite` auth, zero trusted setup)
+
+Replacing 10,000 aggregated slot votes with naive unaggregated <Term id="ml-dsa-44">ML-DSA-44</Term> signatures would inject **24.2 MB** per 12-second slot—explaining why Ethereum must pair `leanXMSS` with `PQ-Orbit` committee subsetting, `leanVM` recursive STARK aggregation, and Glamsterdam parallel execution rather than swapping signature primitives raw.
+
+## Executable Forensic Verification Script
+
+Run this self-contained Python 3 model to reproduce and verify four quantitative pillars of this monograph: (1) Bittensor's disjoint theft-vs-prevented-loss ledger, (2) Ethereum's post-consolidation **7,464-validator** single-proof finality/correlation wipe versus the **467-block** `ProposerSlashing` residual horizon, (3) Zcash Hinoki's 68 KiB mobile payment-prove vs. 40 KB Ledger `Key Switch` latency ratio (1,701x), and (4) post-quantum gossip bandwidth multipliers.
+
+```python
+import json
+import math
+
+
+def analyze_bittensor_accounting() -> dict:
+    drained_5_wallets = 229_156.58
+    bridged_out = 159_000.0
+    locally_recovered = 70_161.0
+    untouched_wallet_6 = 20_370.0
+
+    # Disjoint accounting of drained funds (public rounded estimate residual)
+    rounding_residual = round(drained_5_wallets - (bridged_out + locally_recovered), 2)
+    true_recovery_pct = round((locally_recovered / drained_5_wallets) * 100.0, 1)
+    conflated_recap_sum = round(locally_recovered + untouched_wallet_6, 2)
+    inflated_recovery_pct = round((conflated_recap_sum / drained_5_wallets) * 100.0, 1)
+
+    return {
+        "drained_5_wallets_tao": drained_5_wallets,
+        "bridged_out_est_tao": bridged_out,
+        "locally_recovered_est_tao": locally_recovered,
+        "untouched_wallet_6_tao": untouched_wallet_6,
+        "rounding_residual_tao": rounding_residual,
+        "true_recovery_pct": true_recovery_pct,
+        "conflated_91k_sum_tao": conflated_recap_sum,
+        "inflated_recovery_pct": inflated_recovery_pct,
+    }
+
+
+def analyze_eip8560_concentration_and_residuals(
+    total_active_stake_eth: float = 36_000_000.0,
+    top_third_validator_count: int = 7_464,
+    eip7549_max_attester_indices: int = 131_072,
+    max_proposer_slashings_per_block: int = 16,
+    slot_seconds: int = 12,
+) -> dict:
+    # At Epoch 496,200, the 7,464 largest consolidated validators held 1/3 of all stake
+    top_third_stake_eth = total_active_stake_eth / 3.0
+    avg_top_effective_balance = round(top_third_stake_eth / top_third_validator_count, 2)
+    fits_in_single_attester_slashing = top_third_validator_count <= eip7549_max_attester_indices
+    index_capacity_used_pct = round(
+        (top_third_validator_count / eip7549_max_attester_indices) * 100.0, 2
+    )
+
+    # Pre-EIP-8560: 1 forged aggregate BLS key over those 7,464 indices hits 1/3 stake
+    stake_fraction = top_third_stake_eth / total_active_stake_eth
+    initial_penalty_eth = round(top_third_stake_eth / 4096.0, 2)
+    correlation_multiplier = min(3.0 * stake_fraction, 1.0)
+    total_wiped_pre_eip8560_eth = round(top_third_stake_eth * correlation_multiplier, 0)
+
+    # Residual uncovered vector during EIP-8560 if individual key recovery becomes cheap
+    proposer_blocks_for_one_third = math.ceil(
+        top_third_validator_count / max_proposer_slashings_per_block
+    )
+    proposer_minutes_for_one_third = round(
+        (proposer_blocks_for_one_third * slot_seconds) / 60.0, 1
+    )
+
+    return {
+        "top_third_validator_count": top_third_validator_count,
+        "avg_consolidated_eb_eth": avg_top_effective_balance,
+        "fits_in_single_eip7549_proof": fits_in_single_attester_slashing,
+        "single_proof_index_utilization_pct": index_capacity_used_pct,
+        "pre_eip8560_initial_burn_eth": initial_penalty_eth,
+        "pre_eip8560_midpoint_wipe_pct": round(correlation_multiplier * 100.0, 1),
+        "pre_eip8560_total_stake_wiped_eth": total_wiped_pre_eip8560_eth,
+        "during_eip8560_attester_burn_eth": 0.0,
+        "residual_proposer_slashing_blocks_for_third": proposer_blocks_for_one_third,
+        "residual_proposer_slashing_minutes": proposer_minutes_for_one_third,
+    }
+
+
+def analyze_hinoki_and_pqc_physics() -> dict:
+    bls_agg_bytes = 96
+    ed25519_bytes = 64
+    ml_dsa_44_bytes = 2_420
+    hinoki_proof_kib = 68
+    hinoki_proof_bytes = hinoki_proof_kib * 1024  # 68 KiB = 69,632 bytes
+
+    iphone_prove_ms = 529
+    keystone_switch_max_s = 120
+    ledger_40kb_switch_s = 15 * 60  # 900 seconds
+
+    return {
+        "ml_dsa_44_vs_ed25519_x": round(ml_dsa_44_bytes / ed25519_bytes, 1),
+        "ml_dsa_44_vs_bls_agg_x": round(ml_dsa_44_bytes / bls_agg_bytes, 1),
+        "raw_10k_votes_ml_dsa_44_mb": round((10_000 * ml_dsa_44_bytes) / 1_000_000, 2),
+        "hinoki_proof_bytes": hinoki_proof_bytes,
+        "ledger_vs_iphone_prove_x": round((ledger_40kb_switch_s * 1000) / iphone_prove_ms, 1),
+        "ledger_vs_keystone_switch_x": round(ledger_40kb_switch_s / keystone_switch_max_s, 2),
+        "bittensor_v500_daily_migration_cap": 4 * (86_400 // 12),
+    }
+
+
+if __name__ == "__main__":
+    bt = analyze_bittensor_accounting()
+    eth = analyze_eip8560_concentration_and_residuals()
+    pqc = analyze_hinoki_and_pqc_physics()
+
+    assert bt["true_recovery_pct"] == 30.6
+    assert bt["conflated_91k_sum_tao"] == 90_531.0
+    assert eth["fits_in_single_eip7549_proof"] is True
+    assert eth["pre_eip8560_midpoint_wipe_pct"] == 100.0
+    assert eth["residual_proposer_slashing_blocks_for_third"] == 467
+    assert pqc["hinoki_proof_bytes"] == 69_632
+    assert pqc["ml_dsa_44_vs_ed25519_x"] == 37.8
+    assert pqc["bittensor_v500_daily_migration_cap"] == 28_800
+
+    print(json.dumps({"bittensor": bt, "ethereum_eip8560": eth, "hinoki_and_pqc": pqc}, indent=2))
+```
+
+## Structural Steelman Trilemma: Pubkey Privacy, Deterrence Continuity & Hardware Bounds
+
+Post-quantum migration architects cannot simultaneously optimize all three corners of the transition triangle without introducing a new failure surface:
+
+1. **Pubkey-Hiding In-Runtime zkVM Migration (Bittensor V500 path):** Protects unmigrated accounts from revealing classical elliptic-curve public keys on-chain during a future quantum freeze, **but** imports a massive, fast-moving zkVM circuit into the live consensus TCB where 15 days of <Term id="vendored-verifier-patch-lag">vendored verifier patch lag</Term> triggers immediate $38M classical theft, an 11-hour chain freeze, and <Term id="governance-pause-deadlock">governance pause deadlock</Term> workarounds via Root state wipes.
+2. **Precautionary Non-Retroactive Slashing Pause (Ethereum `EIP-8560` path):** Neutralizes an asymmetric $O(1)$ aggregate-BLS forgery capable of slashing 7,464 consolidated validators (1/3 of stake) in one block without adding new cryptographic code prior to `Izar`, **but** forfeits automatic protocol punishment (including retroactive `Izar` lookback) for conflicting attestations, demands supermajority stake coordination at Epoch 501,248 to avoid soft-fork splits, and leaves 467-block individual-key `ProposerSlashing` vectors open to preserve `Gloas` ePBS incentives.
+3. **Setup-Free In-Place Shielded Pool Upgrade (Zcash `NU9` Hinoki path):** Eliminates trusted-setup ceremonies and pool fragmentation with 68 KiB `BLAKE2` proofs running in 529 ms on smartphones, **but** pushes in-circuit signature constraints onto 40 KB RAM hardware wallets (imposing a one-time 15-minute Ledger `Key Switch`) and remains gated on clean completion of zkSecurity, OtterSec, and Lean equivalence verification before locking `NU9`.
+
+The steelman for early action is undeniable: waiting until a quantum adversary or unexpected pairing-curve break arrives leaves dormant keys and aggregated validator sets defenseless. Yet December 30 established the governing law of cryptographic transitions: **a classical under-constraint inside a rushed post-quantum defense drains treasuries today, whereas a quantum adversary threatens them tomorrow.**
+
+## 5-Point Production PQC Migration Audit Checklist
+
+1. **Ban Vendored Cryptographic Forks Without Automated `GHSA` Build Locks:** Never copy or fork zkVM/SNARK verifiers inline inside runtime repositories; pin immutable upstream crate versions in `Cargo.lock` and fail CI automatically on any open soundness advisory past a 24-to-48-hour SLA.
+2. **Gate Pubkey-Hiding ZK Migrations Behind Timelocks & Per-Epoch Outflow Caps:** If an emergency migration extrinsic omits classical owner signatures to avoid on-chain pubkey exposure, enforce mandatory multi-day challenge delays and rolling per-block/per-epoch TAO or token outflow ceilings rather than allowing instant unrestricted balance sweeps.
+3. **Segregate Prevented Losses From Post-Theft Recoveries in Governance Ledgers:** Always account for untouched wallets saved by a chain halt in a separate "prevented loss" row so victim-restitution votes and bridge clawbacks reflect true residual drained deficits (30.6% recovered, not 39.5%).
+4. **Price Non-Retroactivity, Client Supermajority & 467-Block Proposer Bounds on Ethereum:** Across `EIP-8560` activation (Epoch 501,248 through `Izar`), verify validator client enforcement parity, update LRT and bridge finality risk models for zero automated attester-equivocation slashing, and monitor large-validator key hygiene against individual `ProposerSlashing` exposure.
+5. **Verify Completed Audits, Lean Equivalence & 40 KB Hardware-Wallet Flows Before Cutover:** Treat 529 ms mobile benchmarks as necessary but insufficient; require published final zkSecurity and OtterSec reports, closed Lean formal-verification assumptions, and tested Ledger/Keystone `Key Switch` UX before locking mainnet activation heights.
+
+**Sources & As-Of (2027-01-02 UTC):**
+- [RISC Zero Releases (v3.2.0, Dec 15, 2026)](https://github.com/risc0/risc0/releases), [`GHSA-2hwm-f3w3-mqh4` (`rv32im` paging aliasing & recursion unconstrained pointers)](https://github.com/risc0/risc0/security/advisories/GHSA-2hwm-f3w3-mqh4), [`zirgen` `GHSA-ch2h-hq7p-7w22` (`PoseidonPaging` circuit-DSL paging)](https://github.com/risc0/zirgen/security/advisories/GHSA-ch2h-hq7p-7w22), and [`risc0-ethereum` `GHSA-q269-jqj2-29mg`](https://github.com/risc0/risc0-ethereum/security/advisories/GHSA-q269-jqj2-29mg).
+- [Opentensor `subtensor` (`runtime/src/lib.rs`)](https://github.com/opentensor/subtensor/blob/main/runtime/src/lib.rs), [Bittensor Runtime v607 Explorer](https://bittensor.ai/explorer/runtime/607), [Bittensor V500 Upgrade Notes](https://www.bittensor.com/releases/v500-upgrade), and [`pallets/pq-keys/src/proof.rs`](https://www.bittensor.com/code/raw/pallets/pq-keys/src/proof.rs) (Dec 30, 2026 blocks 9,832,964–9,833,874, halt at block 9,833,943 / 06:22 UTC, resume 17:32 UTC, 229,156.58 TAO drained across 5 wallets, ~70,161 TAO recovered, ~20,370 TAO untouched in wallet #6).
+- [Ethereum `EIP-8560` (Last Call Jan 6; Epoch 501,248 / Jan 7, 2027 06:27:35 UTC; Epoch 496,200 7,464-validator 1/3-stake concentration, `Gloas` proposer rationale & non-retroactive `Izar` rule)](https://eips.ethereum.org/EIPS/eip-8560), [`EIP-8483` (PQ Material Registration)](https://eips.ethereum.org/EIPS/eip-8483), [`EIP-8559` (`leanXMSS` Signing Protection)](https://eips.ethereum.org/EIPS/eip-8559), [`EIP-7732` (ePBS)](https://eips.ethereum.org/EIPS/eip-7732), and [`EIP-7928` (Block-Level Access Lists)](https://eips.ethereum.org/EIPS/eip-7928).
+- [Zakura Zcash `NU9` Hinoki Announcement (Dec 29, 2026)](https://x.com/ZakuraZcash/status/2005777833075044428) (Ironwood in-place `BLAKE2` setup-free upgrade, `Bonsai Lite` in-circuit verification, 68 KiB / 529 ms prove / 42 ms verify on iPhone 16e, under 2-min Keystone & 15-min 40 KB RAM Ledger `Key Switch`, Lean verifier equivalence, zkSecurity & OtterSec audits, unlocked `NU9` activation date).
+
+## Related on BLOCKING
+
+- [8 Bugs in 35 Days: Why Production zkVMs Fail at Upgrade Routers and Single-Party Ceremonies](/reports/zkvm-soundness-grace-periods-and-ceremony-theater/)
+- [AI-Authored Cryptography, Lean 4 Illusions & Real PQC Plumbing](/reports/ai-authored-cryptography-lean4-illusions-and-pqc-reality/)
+- [Brief: Bittensor Dec 30 Vendored RISC Zero Drain & 11-Hour Halt](/briefs/bittensor-risc0-pq-migration-exploit-and-halt)
+- [Brief: Ethereum EIP-8560 Slashing Pause vs. Zcash NU9 Hinoki](/briefs/ethereum-eip8560-slashing-pause-vs-zcash-hinoki-pq)
+- [Learn (Skeptic #6): Auditing Vendored ZK Verifiers & Autonomous CI Signing Keys](/learn/auditing-vendored-zk-verifiers-and-autonomous-ci-signing-keys/)
+- [Daily Roast: 229,157 TAO Stolen via Classical Forgery on a Quantum-Proof Padlock](/signals/bittensor-risc0-pq-migration-exploit-and-halt)

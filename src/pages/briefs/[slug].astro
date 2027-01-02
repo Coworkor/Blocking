@@ -27,7 +27,7 @@ if (!brief.isListed) {
 }
 
 const canonicalUrl = `https://blocking.net/briefs/${brief.slug}`;
-const ogUrl = `https://blocking.net/api/og?title=${encodeURIComponent(brief.query)}&kicker=${encodeURIComponent(`AI BRIEF · ${brief.topicTag}`)}&stamp=${encodeURIComponent(brief.verdictBadge)}`;
+const ogUrl = 'https://blocking.net/og-default.png';
 const xShareUrl = buildXIntentUrl({
   kind: 'brief',
   title: brief.query,

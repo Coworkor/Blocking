@@ -21,7 +21,7 @@ const nextGuide = allGuides.find(
 );
 
 const canonicalUrl = `https://blocking.net/learn/${entry.id}/`;
-const ogUrl = `https://blocking.net/api/og?title=${encodeURIComponent(entry.data.title)}&kicker=${encodeURIComponent(`LEARN HUB · ${entry.data.track.toUpperCase()}`)}&stamp=${encodeURIComponent(entry.data.duration)}`;
+const ogUrl = 'https://blocking.net/og-default.png';
 
 const citedTermIds = Array.from(
   new Set(Array.from(entry.body?.matchAll(/<Term\s+id=["']([^"']+)["']/g) ?? []).map((m) => m[1]))

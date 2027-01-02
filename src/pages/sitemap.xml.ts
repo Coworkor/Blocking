@@ -12,7 +12,10 @@ export const GET: APIRoute = async () => {
     db ? listPublicBriefs(db, 500) : Promise.resolve([]),
   ]);
 
-  const latestLearnDate = LEARN_CATALOG[LEARN_CATALOG.length - 1]?.publishedAt || '2026-12-16';
+  const latestLearnDate = LEARN_CATALOG.reduce(
+    (max, item) => (item.publishedAt && item.publishedAt > max ? item.publishedAt : max),
+    '2026-12-16'
+  );
   const latestReportDate = REPORT_CATALOG[0]?.publishedAt || '2026-12-16';
   const latestSiteDate = latestReportDate > latestLearnDate ? latestReportDate : latestLearnDate;
 
@@ -24,7 +27,7 @@ export const GET: APIRoute = async () => {
     { loc: 'https://blocking.net/learn/', lastmod: latestLearnDate },
     { loc: 'https://blocking.net/glossary/', lastmod: latestSiteDate },
     { loc: 'https://blocking.net/briefs', lastmod: briefs[0]?.createdAt.slice(0, 10) || latestSiteDate },
-    { loc: 'https://blocking.net/about/', lastmod: '2026-12-16' },
+    { loc: 'https://blocking.net/about/', lastmod: latestSiteDate },
     ...REPORT_CATALOG.map((r) => ({ loc: r.url, lastmod: r.publishedAt })),
     ...LEARN_CATALOG.map((l) => ({ loc: l.url, lastmod: l.publishedAt ?? '2026-12-16' })),
     ...roasts.map((r) => ({ loc: `https://blocking.net/signals/${r.slug}`, lastmod: r.publishedAt.slice(0, 10) })),

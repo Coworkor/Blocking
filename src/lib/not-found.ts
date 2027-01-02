@@ -6,12 +6,13 @@ const FALLBACK_404_HTML = `<!doctype html>
     <meta name="robots" content="noindex, nofollow" />
     <title>404 — Off-Chain Void | BLOCKING</title>
   </head>
-  <body style="font-family:system-ui,sans-serif;background:#09090b;color:#f4f3ef;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
-    <main>
-      <p style="font-family:monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#ff4d00;">ERROR 404</p>
-      <h1 style="font-size:28px;margin:12px 0;">Page not found</h1>
-      <p style="color:#a1a1aa;margin:0 0 20px;">This dispatch does not exist in our archive.</p>
-      <a href="/" style="color:#09090b;background:#f4f3ef;padding:10px 18px;text-decoration:none;font-family:monospace;font-size:12px;">Return Home &rarr;</a>
+  <body style="font-family:system-ui,-apple-system,sans-serif;background:#09090b;color:#fafafa;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
+    <main style="max-width:460px;border:1px solid #27272a;padding:36px 28px;background:#111114;">
+      <p style="font-weight:900;font-size:16px;letter-spacing:-0.04em;margin:0 0 16px;">BLOCKING<span style="color:#ff4d00;font-size:12px;line-height:1;margin-left:2px;">&#x25AA;</span></p>
+      <p style="font-family:monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#ff4d00;margin:0;">ERROR 404 · INVALID STATE PROOF</p>
+      <h1 style="font-size:28px;font-weight:800;letter-spacing:-0.03em;margin:12px 0;">Page not found</h1>
+      <p style="color:#a1a1aa;font-size:14px;line-height:1.6;margin:0 0 22px;">This dispatch does not exist in our archive.</p>
+      <a href="/" style="display:inline-block;color:#09090b;background:#fafafa;padding:10px 18px;text-decoration:none;font-family:monospace;font-size:12px;font-weight:600;">Return Home &rarr;</a>
     </main>
   </body>
 </html>`;

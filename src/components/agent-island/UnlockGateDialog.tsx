@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { CheckCircle2, Mail, ShieldCheck, X } from 'lucide-react';
+import BrandMark from '../BrandMark';
 import {
   closeUnlockGate,
   refreshMaxBlockAuth,
@@ -227,8 +228,9 @@ export default function UnlockGateDialog() {
       <div className="p-6 space-y-5">
         <header className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-[#38bdf8] font-semibold">
-              BLOCKING · Verified Access ($0 Free)
+            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#38bdf8] font-semibold">
+              <BrandMark size={13} accent="var(--accent-brand, #ff4d00)" className="shrink-0 text-[#fafafa]" />
+              <span>BLOCKING · Verified Access ($0 Free)</span>
             </p>
             <h2 className="font-sans font-extrabold text-xl text-white tracking-tight">
               {step === 'unlocked'

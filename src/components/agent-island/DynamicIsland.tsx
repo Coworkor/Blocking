@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Search, Sparkles, X } from 'lucide-react';
+import { LogOut, Search, X } from 'lucide-react';
+import BrandMark from '../BrandMark';
 import CompanionPanel from './CompanionPanel';
 import CorpusSearchPanel from './CorpusSearchPanel';
 import ResearchPanel from './ResearchPanel';
@@ -174,7 +175,7 @@ export default function DynamicIsland() {
             >
               <header className="px-3.5 py-2.5 border-b border-white/10 bg-[#111114] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="size-2 rounded-full bg-[#38bdf8] shrink-0" aria-hidden="true" />
+                  <BrandMark size={16} accent="var(--accent-eth-cyan, #38bdf8)" className="shrink-0 text-[#fafafa]" />
                   <span className="font-mono text-xs font-bold uppercase tracking-wider text-white truncate">
                     Max Block
                   </span>
@@ -257,7 +258,7 @@ export default function DynamicIsland() {
                 }}
                 className="inline-flex items-center gap-2 min-h-[36px] px-3.5 rounded-full hover:bg-white/10 text-white font-mono text-xs font-semibold cursor-pointer transition-colors"
               >
-                <Sparkles className="size-3.5 text-[#38bdf8]" aria-hidden="true" />
+                <BrandMark size={15} accent="var(--accent-eth-cyan, #38bdf8)" className="shrink-0 text-[#fafafa]" />
                 <span>Ask Max Block</span>
               </button>
               <span className="h-4 w-px bg-white/15" aria-hidden="true" />

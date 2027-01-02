@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
+import BrandMark from '../BrandMark';
 import CompanionPanel from './CompanionPanel';
 import CorpusSearchPanel from './CorpusSearchPanel';
 import McpPlayground from './McpPlayground';
@@ -48,10 +49,11 @@ export default function AgentWorkbench() {
         <div className="lg:col-span-8 flex flex-col min-w-0">
           <div className="px-4 py-2.5 border-b border-white/10 bg-[#111114] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
+              <BrandMark size={16} accent="var(--accent-eth-cyan, #38bdf8)" className="shrink-0 text-[#fafafa]" />
               <span className="font-bold text-white uppercase tracking-wider">
                 Max Block Workbench
               </span>
+              <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
               <span className="text-zinc-400">
                 {store.auth.authenticated
                   ? `· ${store.auth.user?.email || 'Verified'}`

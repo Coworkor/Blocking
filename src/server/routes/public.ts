@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { LEARN_CATALOG, REPORT_CATALOG } from '../../data/catalog';
 import { GLOSSARY_TERMS, getGlossaryTerm, searchGlossaryTerms } from '../../data/glossary';
+import { SIGNAL_GATE_KEYSTONE, SIGNAL_GATE_MONOLITH_PATH } from '../../lib/brand';
+import { isPositiveVerdict } from '../../lib/verdict';
 import { getActiveProviders } from '../ai/orchestrator';
 import { searchBlockingCorpusWithMeta, type SearchCollectionType } from '../content/search';
 import {
@@ -28,19 +30,119 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function wrapText(text: string, maxChars: number): string[] {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-  for (const w of words) {
-    if ((current + ' ' + w).trim().length > maxChars && current) {
-      lines.push(current.trim());
-      current = w;
+function charDisplayUnits(cp: number): number {
+  if (
+    cp >= 0x1100 &&
+    (cp <= 0x115f ||
+      cp === 0x2329 ||
+      cp === 0x232a ||
+      (cp >= 0x2e80 && cp <= 0xa4cf && cp !== 0x303f) ||
+      (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xfe10 && cp <= 0xfe6f) ||
+      (cp >= 0xff00 && cp <= 0xff60) ||
+      (cp >= 0xffe0 && cp <= 0xffe6) ||
+      cp >= 0x1f000)
+  ) {
+    return 2;
+  }
+  if (cp === 0x4d || cp === 0x57 || cp === 0x40 || cp === 0x25) {
+    return 1.18;
+  }
+  return 1;
+}
+
+function measureDisplayUnits(str: string): number {
+  let units = 0;
+  for (const ch of str) {
+    const cp = ch.codePointAt(0) ?? 0;
+    units += charDisplayUnits(cp);
+  }
+  return units;
+}
+
+function truncateDisplayUnits(str: string, maxUnits: number): string {
+  if (measureDisplayUnits(str) <= maxUnits) return str;
+  let units = 0;
+  let out = '';
+  for (const ch of str) {
+    const w = charDisplayUnits(ch.codePointAt(0) ?? 0);
+    if (units + w + 1 > maxUnits) break;
+    out += ch;
+    units += w;
+  }
+  return `${out.trimEnd()}…`;
+}
+
+function splitLongToken(token: string, maxUnits: number): string[] {
+  if (measureDisplayUnits(token) <= maxUnits) return [token];
+  // Prefer breaking after '-' or '/' first when present
+  const subParts = token.split(/(?<=[-/])/);
+  const chunks: string[] = [];
+  let cur = '';
+  let curUnits = 0;
+
+  const pushSlice = (piece: string) => {
+    for (const ch of piece) {
+      const w = charDisplayUnits(ch.codePointAt(0) ?? 0);
+      if (curUnits + w > maxUnits && cur) {
+        chunks.push(cur);
+        cur = ch;
+        curUnits = w;
+      } else {
+        cur += ch;
+        curUnits += w;
+      }
+    }
+  };
+
+  for (const part of subParts) {
+    const pw = measureDisplayUnits(part);
+    if (pw > maxUnits) {
+      pushSlice(part);
+    } else if (curUnits + pw > maxUnits && cur) {
+      chunks.push(cur);
+      cur = part;
+      curUnits = pw;
     } else {
-      current = (current + ' ' + w).trim();
+      cur += part;
+      curUnits += pw;
     }
   }
-  if (current) lines.push(current.trim());
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
+function wrapText(text: string, maxUnits: number, maxLines = 3): string[] {
+  const rawWords = text.trim().split(/\s+/).filter(Boolean);
+  const tokens: string[] = [];
+  for (const word of rawWords) {
+    tokens.push(...splitLongToken(word, maxUnits));
+  }
+
+  const lines: string[] = [];
+  let current = '';
+  for (let i = 0; i < tokens.length; i++) {
+    const w = tokens[i];
+    const candidate = current ? `${current} ${w}` : w;
+    if (measureDisplayUnits(candidate) > maxUnits && current) {
+      lines.push(current);
+      if (lines.length === maxLines) {
+        lines[maxLines - 1] = truncateDisplayUnits(`${lines[maxLines - 1]} ${w}`, maxUnits);
+        return lines;
+      }
+      current = w;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) {
+    if (lines.length === maxLines) {
+      lines[maxLines - 1] = truncateDisplayUnits(`${lines[maxLines - 1]} ${current}`, maxUnits);
+    } else {
+      lines.push(current);
+    }
+  }
   return lines;
 }
 
@@ -225,18 +327,22 @@ publicRoutes.get('/media/*', async (c) => {
   const titleLabel = escapeXml(
     stripControlChars(key.replace(/^cartoons\//, '').replace(/\.\w+$/, '').replace(/-/g, ' ')).slice(0, 46)
   );
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
     <defs>
-      <pattern id="hatch" width="8" height="8" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
-        <line x1="0" y1="0" x2="0" y2="8" stroke="#111215" stroke-width="0.9" stroke-opacity="0.14"/>
+      <pattern id="swiss-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+        <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#18181b" stroke-width="1"/>
       </pattern>
     </defs>
-    <rect width="960" height="600" fill="#FAF8F5"/>
-    <rect x="24" y="24" width="912" height="552" fill="url(#hatch)" stroke="#111215" stroke-width="2"/>
-    <rect x="44" y="44" width="872" height="512" fill="#FAF8F5" stroke="#111215" stroke-width="1"/>
-    <rect x="330" y="260" width="300" height="36" fill="#E03E2D"/>
-    <text x="480" y="284" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold" fill="#FFFFFF" letter-spacing="2">BLOCKING EDITORIAL PRESS</text>
-    <text x="480" y="345" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#111215">${titleLabel || 'SATIRICAL EDITION'}</text>
+    <rect width="960" height="540" fill="#09090b"/>
+    <rect width="960" height="540" fill="url(#swiss-grid)"/>
+    <rect x="32" y="32" width="896" height="476" fill="none" stroke="#27272a" stroke-width="2"/>
+    <g transform="translate(448, 176)">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="${SIGNAL_GATE_MONOLITH_PATH}" fill="#fafafa"/>
+      <rect x="${SIGNAL_GATE_KEYSTONE.x}" y="${SIGNAL_GATE_KEYSTONE.y}" width="${SIGNAL_GATE_KEYSTONE.width}" height="${SIGNAL_GATE_KEYSTONE.height}" fill="#ff4d00"/>
+    </g>
+    <rect x="310" y="264" width="340" height="34" fill="#ff4d00" fill-opacity="0.16" stroke="#ff4d00" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="480" y="286" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#ffd5c2" letter-spacing="2">BLOCKING SATIRE DISPATCH</text>
+    <text x="480" y="344" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="800" fill="#fafafa">${titleLabel || 'EDITORIAL SIGNAL ARCHIVE'}</text>
   </svg>`;
   return new Response(svg, {
     headers: {
@@ -250,34 +356,84 @@ publicRoutes.get('/media/*', async (c) => {
 
 publicRoutes.get('/og', (c) => {
   const title = stripControlChars(
-    c.req.query('title') || 'Blocking the Noise. Decoding AI x On-Chain Reality.'
-  ).slice(0, 100);
-  const kicker = stripControlChars(
+    c.req.query('title') || 'Blocking the noise. Decoding AI x on-chain reality.'
+  ).slice(0, 120);
+  const rawKicker = stripControlChars(
     c.req.query('kicker') || 'BLOCKING.NET · INTELLIGENCE & SATIRE'
-  ).slice(0, 44);
-  const stamp = stripControlChars(c.req.query('stamp') || 'VERIFIED SIGNAL').slice(0, 24);
+  );
+  const rawStamp = stripControlChars(c.req.query('stamp') || 'VERIFIED SIGNAL');
 
-  const lines = wrapText(title, 30).slice(0, 3);
+  const upperKickerDisplay = truncateDisplayUnits(rawKicker.toUpperCase(), 44);
+  const upperStampFull = rawStamp.toUpperCase();
+  const upperStampDisplay = truncateDisplayUnits(upperStampFull, 24);
+
+  const isPositiveStamp =
+    isPositiveVerdict(upperStampFull) ||
+    upperStampFull.includes('VERIFIED') ||
+    upperStampFull.includes('RESEARCH') ||
+    /^\d+\s*MIN(\s+READ)?$/.test(upperStampFull.trim());
+
+  const stampStroke = isPositiveStamp ? '#38bdf8' : '#ff4d00';
+  const stampTextFill = isPositiveStamp ? '#bae6fd' : '#ffd5c2';
+
+  const lines = wrapText(title, 30, 3);
+  const fontSize = lines.length >= 3 ? 48 : 54;
+  const lineGap = lines.length >= 3 ? 60 : 68;
   const titleSvg = lines
     .map(
       (line, idx) =>
-        `<text x="72" y="${260 + idx * 66}" font-family="Georgia, serif" font-size="52" font-weight="700" fill="#111215">${escapeXml(line)}</text>`
+        `<text x="80" y="${278 + idx * lineGap}" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="${fontSize}" font-weight="800" letter-spacing="-1.6" fill="#fafafa">${escapeXml(line)}</text>`
     )
     .join('\n');
 
+  const kickerUpperEscaped = escapeXml(upperKickerDisplay);
+  const kickerWidth = Math.min(680, Math.max(240, Math.ceil(measureDisplayUnits(upperKickerDisplay) * 10.6 + 56)));
+  const stampWidth = Math.min(380, Math.max(190, Math.ceil(measureDisplayUnits(upperStampDisplay) * 11.2 + 50)));
+  const stampX = 1120 - stampWidth;
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
-    <rect width="1200" height="630" fill="#FAF8F5"/>
-    <rect x="36" y="36" width="1128" height="558" fill="none" stroke="#111215" stroke-width="2"/>
-    <line x1="36" y1="126" x2="1164" y2="126" stroke="#E4E0D5" stroke-width="2"/>
-    <text x="72" y="94" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#111215" letter-spacing="4">BLOCKING</text>
-    <text x="1128" y="92" text-anchor="end" font-family="monospace" font-size="18" fill="#57534E">blocking.net · Global Edition</text>
-    <text x="72" y="182" font-family="monospace" font-size="18" font-weight="700" fill="#3D4CE0" letter-spacing="2">${escapeXml(kicker.toUpperCase())}</text>
-    ${titleSvg}
-    <g transform="translate(810, 455) rotate(-3)">
-      <rect x="0" y="0" width="310" height="62" rx="4" fill="none" stroke="#E03E2D" stroke-width="4"/>
-      <text x="155" y="40" text-anchor="middle" font-family="monospace" font-size="22" font-weight="700" fill="#E03E2D" letter-spacing="2">${escapeXml(stamp.toUpperCase())}</text>
+    <defs>
+      <pattern id="swiss-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#18181b" stroke-width="1"/>
+      </pattern>
+      <radialGradient id="hero-glow" cx="50%" cy="0%" r="75%">
+        <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.22"/>
+        <stop offset="55%" stop-color="#ff4d00" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#09090b" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1200" height="630" fill="#09090b"/>
+    <rect width="1200" height="630" fill="url(#swiss-grid)"/>
+    <rect width="1200" height="630" fill="url(#hero-glow)"/>
+
+    <rect x="44" y="44" width="1112" height="542" fill="none" stroke="#27272a" stroke-width="2"/>
+    <line x1="44" y1="142" x2="1156" y2="142" stroke="#27272a" stroke-width="2"/>
+    <line x1="44" y1="504" x2="1156" y2="504" stroke="#27272a" stroke-width="2"/>
+
+    <g stroke="#71717a" stroke-width="2">
+      <line x1="36" y1="142" x2="52" y2="142"/><line x1="44" y1="134" x2="44" y2="150"/>
+      <line x1="1148" y1="142" x2="1164" y2="142"/><line x1="1156" y1="134" x2="1156" y2="150"/>
+      <line x1="36" y1="504" x2="52" y2="504"/><line x1="44" y1="496" x2="44" y2="512"/>
+      <line x1="1148" y1="504" x2="1164" y2="504"/><line x1="1156" y1="496" x2="1156" y2="512"/>
     </g>
-    <text x="72" y="544" font-family="monospace" font-size="18" fill="#57534E">AI x Blockchain Research, Daily Roasts &amp; Max Block Agent</text>
+
+    <g transform="translate(76, 67) scale(0.82)">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="${SIGNAL_GATE_MONOLITH_PATH}" fill="#fafafa"/>
+      <rect x="${SIGNAL_GATE_KEYSTONE.x}" y="${SIGNAL_GATE_KEYSTONE.y}" width="${SIGNAL_GATE_KEYSTONE.width}" height="${SIGNAL_GATE_KEYSTONE.height}" fill="#ff4d00"/>
+    </g>
+    <text x="138" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="35" font-weight="900" letter-spacing="-1.4" fill="#fafafa">BLOCKING<tspan fill="#ff4d00" dx="4" font-size="22">&#x25AA;</tspan></text>
+    <text x="1116" y="100" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" letter-spacing="1.6" fill="#a1a1aa">BLOCKING.NET // AI &#xD7; ON-CHAIN</text>
+
+    <rect x="80" y="182" width="${kickerWidth}" height="34" fill="#7c3aed" fill-opacity="0.2" stroke="#a78bfa" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="94" y="195" width="8" height="8" fill="#ff4d00"/>
+    <text x="114" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.6" fill="#ede9fe">${kickerUpperEscaped}</text>
+
+    ${titleSvg}
+
+    <text x="80" y="551" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" letter-spacing="1.2" fill="#a1a1aa">AI &#xD7; BLOCKCHAIN RESEARCH · DAILY ROASTS · MAX BLOCK MCP</text>
+
+    <rect x="${stampX}" y="524" width="${stampWidth}" height="42" fill="${stampStroke}" fill-opacity="0.15" stroke="${stampStroke}" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="${stampX + stampWidth / 2}" y="550" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.8" fill="${stampTextFill}">${escapeXml(upperStampDisplay)}</text>
   </svg>`;
 
   return new Response(svg, {
