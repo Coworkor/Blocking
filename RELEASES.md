@@ -2,6 +2,64 @@
 
 Single chronological ledger of production releases on [blocking.net](https://blocking.net). Each entry records its immutable Git commit SHA, deployed Worker Version ID, rollback anchors, and diff summary computed directly from Git history.
 
+## Release release/2027-01-02.4
+
+- **Release Kind:** `content+platform`
+- **Baseline Ref:** `release/2027-01-02.3`
+- **Released UTC:** 2027-01-02T17:33:20Z
+- **Live Site:** https://blocking.net
+- **Worker Version ID:** `1be70cc9-cae0-4b49-b44c-4d34c594de72`
+- **Git Commit:** `f4e0c0a`
+
+### Corpus Totals
+
+| Surface | Total |
+| --- | ---: |
+| Deep Dive Reports | 15 |
+| Learn Hub Guides | 17 |
+| Daily Roasts | 37 |
+| Research Briefs | 39 |
+| Glossary Terms | 98 |
+
+### Changes Since Baseline
+
+- **[NEW Report]** [The Quantum Panic Tax: Bittensor's $38M Vendored RISC Zero Drain, Ethereum's EIP-8560 Slashing Pause & Zcash's In-Place Hinoki Upgrade](https://blocking.net/reports/quantum-panic-tax-vendored-zkvm-drains-and-slashing-pauses/)
+- **[NEW Learn]** [Auditing Vendored ZK Verifiers, Autonomous Red-Team Scope & CI Signing Keys](https://blocking.net/learn/auditing-vendored-zk-verifiers-and-autonomous-ci-signing-keys/)
+- **[Updated Learn]** [Auditing DePIN Host Security, Payout Hooks & Governance Kill-Switches](https://blocking.net/learn/auditing-depin-host-security-and-governance-kill-switches/)
+- **[NEW Roast]** [Bittensor Shipped Post-Quantum Armor on a Vendored RISC Zero Copy—15 Days Past Patch Day, Classical Forgery Took 229,157 TAO](https://blocking.net/signals/bittensor-risc0-pq-migration-exploit-and-halt) — `INFRASTRUCTURE COPE`
+- **[NEW Roast]** [Ethereum Flipped Off Attester Slashing Non-Retroactively Until Izar—While Zcash Benchmarked 68 KiB BLAKE2 Proofs (Plus a 15-Minute Ledger Tax)](https://blocking.net/signals/ethereum-eip8560-slashing-pause-vs-zcash-hinoki-pq) — `SHIPPING CODE`
+- **[NEW Roast]** [Exchanges Get 18 Months to Delist Unlicensed Stablecoins—Wall Street Prime Brokers Just Got a 50x Haircut Wall Instead](https://blocking.net/signals/genius-act-jan18-perimeter-and-sec-50x-stablecoin-haircut) — `INFRASTRUCTURE COPE`
+- **[NEW Roast]** [ProjectDiscovery Told Its Red-Team AI Swarm to Find Five Criticals—It Popped a Claude-Written Action, Leaked the Signing Key, and Shipped v10.5.6](https://blocking.net/signals/projectdiscovery-neo-ai-red-team-nuclei-supply-chain) — `HIGH HYPE / LOW PROOF`
+- **[NEW Brief]** [Bittensor Dec 30 229,156.58 TAO Drain via Vendored RISC Zero <= 3.1.0 (GHSA-2hwm-f3w3-mqh4, GHSA-ch2h-hq7p-7w22), 11-Hour Chain Halt & Runtime 606/607 Cleanup](https://blocking.net/briefs/bittensor-risc0-pq-migration-exploit-and-halt) — `STRUCTURAL RISK`
+- **[NEW Brief]** [Ethereum EIP-8560 Non-Retroactive Attester-Slashing Pause (Epoch 501,248, Jan 7, 2027; Top 7,464 Validators = 1/3 Stake) vs. Zcash NU9 Hinoki In-Place BLAKE2 68 KiB Upgrade & 15-Min Ledger Key Switch](https://blocking.net/briefs/ethereum-eip8560-slashing-pause-vs-zcash-hinoki-pq) — `PROCEED WITH GUARDRAILS`
+- **[NEW Brief]** [GENIUS Act January 18, 2027 OCC/FDIC/Treasury Final Rules vs. SEC Release No. 34-107081 50x Broker-Dealer Proprietary Stablecoin Haircut Cliff (2% vs. 100%) & Rules 15c3-3/15c3-6/17a-3/4](https://blocking.net/briefs/genius-act-jan18-perimeter-and-sec-50x-stablecoin-haircut) — `MIXED EXECUTION`
+- **[NEW Brief]** [ProjectDiscovery Jan 1, 2027 Internal AI Red-Team Scope Escape: Claude Code PR #18115 xargs Injection, Signed nuclei-templates v10.5.6, JS init Signing-Key Leak & interactsh-server Overwrite](https://blocking.net/briefs/projectdiscovery-neo-ai-red-team-nuclei-supply-chain) — `STRUCTURAL RISK`
+- **[NEW Term]** [Vendored Verifier Patch Lag](https://blocking.net/glossary/#vendored-verifier-patch-lag) (`vendored-verifier-patch-lag`)
+- **[NEW Term]** [Autonomous Red-Team Scope Escape](https://blocking.net/glossary/#autonomous-red-team-scope-escape) (`autonomous-red-team-scope-escape`)
+- **[NEW Term]** [Attester Slashing Suspension](https://blocking.net/glossary/#attester-slashing-suspension) (`attester-slashing-suspension`)
+- **[NEW Term]** [In-Place Hash-Based ZK Upgrade](https://blocking.net/glossary/#in-place-hash-based-zk-upgrade) (`in-place-hash-based-zk-upgrade`)
+- **[NEW Term]** [Stablecoin Net-Capital Haircut Cliff](https://blocking.net/glossary/#stablecoin-net-capital-haircut-cliff) (`stablecoin-net-capital-haircut-cliff`)
+- **Platform files changed (29):** `.github/workflows/ci.yml`, `cloudflare.config.ts`, `package.json`, `pnpm-lock.yaml`, `scripts/editorial/commands/preflight.mjs`, `scripts/editorial/lib/markdown-checks.mjs`, `scripts/editorial/lib/release-checks.mjs`, `scripts/editorial/verifiers/editorial-content.mjs`, …
+
+### Verification & Live Receipts
+
+- **Verification:** PASS (0 errors; verify:all + tsc + checks)
+- **D1 (remote):** 37 roasts (37 captions, 37 sourced), 39 max-block briefs
+- **R2 (remote):** 37 cartoon objects (0 missing, 0 orphans)
+- **Live HTTP (https://blocking.net):** 22/22 probes passed
+
+### Rollback Anchors & Runbook
+
+- **Previous Worker Version ID:** `f2ee27c2-498d-482f-bcff-ad8b9bc77352`
+- **Pre-Deploy D1 Bookmark:** `000010e1-00000000-00005154-8229e6e318c46ee176f6c1f4dbd6df05`
+- **Anchor Captured UTC:** 2027-01-02T17:34:04Z
+
+```bash
+pnpm run editorial:rollback -- --tag release/2027-01-02.4
+pnpm exec cf workers deployments create --script-name blocking-net --strategy percentage --versions '[{"version_id":"f2ee27c2-498d-482f-bcff-ad8b9bc77352","percentage":100}]'
+pnpm exec cf d1 time-travel restore fa55f3fc-7541-4b55-8ac2-181141886f28 --bookmark 000010e1-00000000-00005154-8229e6e318c46ee176f6c1f4dbd6df05 --dry-run
+```
+
 ## Release release/2027-01-02.3
 
 - **Release Kind:** `content+platform`
