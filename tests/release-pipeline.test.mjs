@@ -318,8 +318,10 @@ describe('zero-arg editorial:notes, editorial:release & editorial:rollback CLI',
     const notesRes = spawnSync('node', [cli, 'notes', '--json'], { encoding: 'utf8' });
     assert.equal(notesRes.status, 0, notesRes.stderr);
     const diff = JSON.parse(notesRes.stdout);
-    assert.equal(diff.totals.roasts, 29);
-    assert.equal(diff.totals.briefs, 31);
+    const expectedRoasts = fs.readdirSync(path.join(process.cwd(), 'src/content/roasts')).filter((f) => f.endsWith('.json')).length;
+    const expectedBriefs = fs.readdirSync(path.join(process.cwd(), 'src/content/briefs')).filter((f) => f.endsWith('.json')).length;
+    assert.equal(diff.totals.roasts, expectedRoasts);
+    assert.equal(diff.totals.briefs, expectedBriefs);
 
     const dryDeploy = spawnSync('node', [cli, 'release', '--dry-run', '--deploy'], { encoding: 'utf8' });
     assert.equal(dryDeploy.status, 0, dryDeploy.stderr);

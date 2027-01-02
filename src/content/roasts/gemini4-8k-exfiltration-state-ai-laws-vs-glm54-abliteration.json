@@ -1,0 +1,36 @@
+{
+  "id": "roast_gemini4_8k_state_laws_glm54",
+  "slug": "gemini4-8k-exfiltration-state-ai-laws-vs-glm54-abliteration",
+  "title": "Frontier AI Moat Check: Gemini 4 Code Exfiltrated via One Employee Credential, NY Caps Fines at <0.2%, and 754B GLM-5.4 Goes Uncensored on Day Zero",
+  "kicker": "DAILY ROAST · MARKET STRUCTURE",
+  "roastBody": "Washington and Silicon Valley spent all of 2026 assuring investors that frontier AI moats were fortified behind hundred-billion-dollar balance sheets and sweeping new state safety statutes. Over Christmas Eve and Christmas Day, an attacker walked into a standalone Google Cloud testing environment using a vulnerability involving an employee credential and exfiltrated code from both Gemini 4 Hydrogen and Gemini 4 Carbon—triggering an SEC Form 8-K Item 1.05 filing on December 29. Three days later, New York's RAISE Act took effect with a terrifying maximum first-offense civil penalty of $1 million (<0.2% of its own $500 million revenue floor, or 0.00029% of Alphabet's annual revenue), right alongside California's AB 853 provenance rule that covers platforms only when they knowingly host stripped weights. Meanwhile, Z.ai uploaded all 754 billion FP8 parameters of its 1-million-token looped-Transformer flagship GLM-5.4 to Hugging Face on December 23, and Oathbreaker AI shipped a refusal-abliterated live API before midnight for $3.00 per million input tokens—just days before Group-IB documented a single DigitalOcean VPS routing GLM-5.3 through a privacy gateway to map all 224 Uzbekistan IPv4 prefixes in 16 hours and 14 minutes with zero zero-days.",
+  "verdictStamp": "INFRASTRUCTURE COPE",
+  "xHeatScore": 94,
+  "caption": "Alphabet disclosed a Gemini 4 code leak as NY capped first-offense fines at $1M (<0.2%)—hours after 754B GLM-5.4 went uncensored.",
+  "cartoonPrompt": {
+    "task_name": "gemini4-8k-raise-act-glm54-1960s-technicolor-magazine-ad",
+    "intent_and_usage": "16:9 1960s Mid-Century Jet-Age Technicolor Magazine Print-Ad Parody for X, Telegram, and blocking.net satirizing the porous frontier AI moat: Gemini 4's employee-credential code exfiltration and NY RAISE's <0.2% fine ceiling versus same-day uncensored 754B GLM-5.4 open weights.",
+    "visual_concept": "Vintage 1960s Madison Avenue full-page Technicolor gouache magazine advertisement illustration on warm cream editorial paper with classic hand-painted brushwork—strictly NO 3D claymation, NO arcade pixel art, NO studio hardware photo. Left foreground: a beaming retro corporate executive in a charcoal suit proudly leaning on a cardboard castle gate painted verbatim \"FRONTIER MOAT\" while holding a tiny toy parking ticket stamped verbatim \"$1M FINE (<0.2%)\" as its back employee badge door swings wide open. Right foreground: a gleaming open-crate jet turbine freely rolling past the cardboard gate on a red carpet labeled verbatim \"754B DAY-0 OPEN\".",
+    "core_elements": [
+      "Cardboard frontier castle gate (Element 1): left foreground painted mid-century stage-prop fortress facade labeled in bold vintage serif capitals reading verbatim \"FRONTIER MOAT\" with an unlatched side employee door.",
+      "Smiling executive with tiny fine ticket (Element 2): center-left gouache corporate spokesman cheerfully holding up a miniature yellow citation slip reading verbatim \"$1M FINE (<0.2%)\".",
+      "Uncrated open-weight jet engine (Element 3): right foreground gleaming silver-and-crimson turbine crate rolling freely around the prop wall beneath a bold banner reading verbatim \"754B DAY-0 OPEN\"."
+    ],
+    "other_requirements": {
+      "style": "1960s Mid-Century Jet-Age Technicolor Gouache Magazine Print-Ad Illustration with warm editorial halftone paper grain and crisp hand-lettered display type—strictly NO neon cyberpunk, NO 3D vinyl toy look, NO dark terminal UI.",
+      "composition": "16:9 horizontal full-bleed print-ad layout contrasting the left \"FRONTIER MOAT\" prop wall and \"$1M FINE (<0.2%)\" slip against the right \"754B DAY-0 OPEN\" turbine for instant 350px mobile readability.",
+      "typography_and_lettering": "Bold mid-century Madison Avenue condensed display capitals in cream-on-navy for \"FRONTIER MOAT\", black-on-canary for \"$1M FINE (<0.2%)\", and white-on-vermilion for \"754B DAY-0 OPEN\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three double-quoted strings with exact spelling, symbols, and capitalization, with zero fake body-copy lorem ipsum anywhere on the page: \"FRONTIER MOAT\", \"$1M FINE (<0.2%)\", and \"754B DAY-0 OPEN\"."
+    }
+  },
+  "mediaR2Key": "cartoons/gemini4-8k-exfiltration-state-ai-laws-vs-glm54-abliteration.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000091/goog-20261224.htm",
+    "https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/",
+    "https://huggingface.co/zai-org/GLM-5.4",
+    "https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-02T07:30:00Z"
+}

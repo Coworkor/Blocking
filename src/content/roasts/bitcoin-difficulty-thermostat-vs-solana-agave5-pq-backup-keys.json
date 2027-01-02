@@ -1,0 +1,35 @@
+{
+  "id": "roast_btc_thermostat_vs_solana_pq_backup",
+  "slug": "bitcoin-difficulty-thermostat-vs-solana-agave5-pq-backup-keys",
+  "title": "Protocol Thermostats vs. Opt-In Parachutes: Bitcoin Auto-Lifts Miner Revenue 14.8% While Solana Ships Post-Quantum Backup Keys—If Wallets Flip the Switch",
+  "kicker": "DAILY ROAST · PROTOCOL AGILITY",
+  "roastBody": "Two L1 architectures closed out a brutal 2026 drawdown with opposite lessons in what protocols can automate versus what still depends on human UX. On December 27, Bitcoin required zero governance calls or emergency patches after its full-year price retreat to ~$49,316 squeezed marginal rigs offline: difficulty stepped down 5.94% to 126.67 trillion hashes (capping a 14.6% full-year downward reset) and mechanically lifted surviving miner hashprice 14.8% toward ~$24/PH/day, pulling weekly hashrate back up 14% by New Year's Day. Over on Solana—trading near $58.61 as SONDA telemetry logged 99.5% stake readiness across 7 of 10 upgrades ahead of Agave 5.0's January 4 testnet kickoff and February 1 mainnet activations—core engineers put a real March 31, 2027 date on an opt-in post-quantum backup-key registry ahead of NIST's year-end 2027 Ed25519 deprecation cliff. That ships working cryptographic insurance well before Bitcoin has even agreed on a PQ soft fork, with one giant catch: base Ed25519 consensus stays untouched until later in 2027, so every user whose wallet hides or skips the opt-in backup flow stays 100% classical.",
+  "verdictStamp": "SHIPPING CODE",
+  "xHeatScore": 87,
+  "caption": "Bitcoin's -5.94% difficulty reset lifted hashprice 14.8% automatically, while Solana's Mar 31 PQ backup stays opt-in for wallets.",
+  "cartoonPrompt": {
+    "task_name": "btc-difficulty-thermostat-vs-solana-pq-macro-hardware-bench",
+    "intent_and_usage": "16:9 Hyper-Real Daylight Macro Studio Hardware Teardown Bench Photograph for X, Telegram, and blocking.net contrasting Bitcoin's zero-governance difficulty thermostat (+14.8% hashprice) against Solana's high-velocity Agave 5.0 / March 31 opt-in post-quantum backup-key module.",
+    "visual_concept": "Hyper-real daylight macro studio hardware teardown bench photograph on a crisp light-gray ESD workbench mat under bright natural studio daylight—strictly NO cartoon ink drawing, NO pixel art, NO 1960s print ad. Split two-object hardware benchmark comparison: Left side shows a heavy brushed-brass mechanical ASIC thermostat dial assembly mounted on an aluminum heatsink fin block, engraved verbatim \"AUTO THERMOSTAT +14.8%\" with its analog needle snapping cleanly into a green recovery zone. Right side shows a sleek anodized purple-and-brushed-silver hardware security module laser-etched verbatim \"AGAVE 99.5% / MAR 31 PQ\", with a large bright-yellow QA inspection hang-tag clipped onto its unflipped USER SETUP toggle switch reading verbatim \"OPT-IN WALLETS ONLY\".",
+    "core_elements": [
+      "Brushed-brass mechanical ASIC thermostat (Element 1): left foreground machined brass gauge on aluminum heatsink fins engraved verbatim \"AUTO THERMOSTAT +14.8%\" with needle in green RECOVERY ZONE.",
+      "Anodized purple-and-silver PQ security module (Element 2): right foreground precision hardware box with glowing blue fiber-optic pins and laser-etched white faceplate reading verbatim \"AGAVE 99.5% / MAR 31 PQ\".",
+      "Bright-yellow QA hang-tag on toggle switch (Element 3): foreground industrial inspection tag wired to an unflipped toggle switch printed in bold black sans-serif capitals reading verbatim \"OPT-IN WALLETS ONLY\"."
+    ],
+    "other_requirements": {
+      "style": "Hyper-Real Daylight Macro Studio Hardware Teardown Photograph with crisp anodized metal, brushed brass, and matte paper tag textures under clean industrial daylight—strictly NO neon darkroom glow, NO illustrated linework.",
+      "composition": "16:9 side-by-side tabletop hardware teardown framing (~80% foreground fill) contrasting self-actuating mechanical gauge left against switch-gated aerospace module right for instant 350px mobile clarity.",
+      "typography_and_lettering": "Crisp engraved black-on-brass capitals for \"AUTO THERMOSTAT +14.8%\", clean white laser-etched sans-serif for \"AGAVE 99.5% / MAR 31 PQ\", and oversize black-on-yellow industrial tag capitals for \"OPT-IN WALLETS ONLY\".",
+      "text_accuracy": "Strict verbatim enforcement: render ALL three primary strings accurately with exact numerals, slash, plus sign, and percent signs, zero garbled serial-number micro-text: \"AUTO THERMOSTAT +14.8%\", \"AGAVE 99.5% / MAR 31 PQ\", and \"OPT-IN WALLETS ONLY\"."
+    }
+  },
+  "mediaR2Key": "cartoons/bitcoin-difficulty-thermostat-vs-solana-agave5-pq-backup-keys.jpg",
+  "mediaType": "image/jpeg",
+  "sourceXUrls": [
+    "https://cryptonews.net/news/mining/33976203/",
+    "https://www.kriptofoni.com/en/solana-sol-agave-5-0-network-upgrades/",
+    "https://www.fool.com/investing/2026/12/17/solana-s-post-quantum-upgrade-could-arrive-in-q1-2027-here-s-what-that-mean-for-sol-investors/"
+  ],
+  "status": "published",
+  "publishedAt": "2027-01-02T08:15:00Z"
+}
