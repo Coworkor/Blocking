@@ -5,7 +5,12 @@ import {
   type ModelCandidateSpec,
   type ReasoningEffort,
 } from '../config';
-import { createFirstTokenGatedStream, singleFrameSSE, type ParsedSseLine } from '../sse';
+import {
+  composeAbortSignal,
+  createFirstTokenGatedStream,
+  singleFrameSSE,
+  type ParsedSseLine,
+} from '../sse';
 
 export interface WorkersAIRequestOptions {
   ai: Ai;
@@ -105,7 +110,11 @@ function withAbortAndTimeout<T>(
   signal?: AbortSignal
 ): Promise<T> {
   if (signal?.aborted) {
-    return Promise.reject(new Error('Client aborted Workers AI request'));
+    return Promise.reject(
+      signal.reason instanceof Error
+        ? signal.reason
+        : new Error('Client aborted Workers AI request')
+    );
   }
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -114,7 +123,12 @@ function withAbortAndTimeout<T>(
       reject(new Error(`Workers AI timeout after ${timeoutMs}ms`));
     }, timeoutMs);
 
-    const handleAbort = () => reject(new Error('Client aborted Workers AI request'));
+    const handleAbort = () =>
+      reject(
+        signal?.reason instanceof Error
+          ? signal.reason
+          : new Error('Client aborted Workers AI request')
+      );
     if (signal) signal.addEventListener('abort', handleAbort, { once: true });
 
     promise
@@ -126,22 +140,30 @@ function withAbortAndTimeout<T>(
   });
 }
 
+type WorkersAIRunFn = (
+  model: string,
+  input: Record<string, unknown>,
+  options?: { signal?: AbortSignal }
+) => Promise<unknown>;
+
 export async function runWorkersAI(opts: WorkersAIRequestOptions): Promise<{ text: string }> {
   const timeoutMs = opts.spec.timeoutMs ?? 25_000;
   const payload = buildWorkersAIInput(opts, false);
-  const res = await withAbortAndTimeout(
-    (opts.ai.run as (model: string, input: Record<string, unknown>) => Promise<unknown>)(
-      opts.spec.model,
-      payload
-    ),
-    timeoutMs,
-    opts.signal
-  );
-  const text = extractWorkersAIText(res);
-  if (!text.trim()) {
-    throw new Error(`Workers AI (${opts.spec.model}) returned empty output`);
+  const { signal, cleanup } = composeAbortSignal(timeoutMs, opts.signal);
+  try {
+    const res = await withAbortAndTimeout(
+      (opts.ai.run as WorkersAIRunFn)(opts.spec.model, payload, { signal }),
+      timeoutMs,
+      signal
+    );
+    const text = extractWorkersAIText(res);
+    if (!text.trim()) {
+      throw new Error(`Workers AI (${opts.spec.model}) returned empty output`);
+    }
+    return { text };
+  } finally {
+    cleanup();
   }
-  return { text };
 }
 
 export function parseWorkersAISSELine(line: string): ParsedSseLine {
@@ -180,17 +202,43 @@ export async function openWorkersAIStream(
 ): Promise<ReadableStream<Uint8Array>> {
   const ttfbTimeoutMs = opts.spec.timeoutMs ?? 25_000;
   const payload = buildWorkersAIInput(opts, true);
+  const upstreamAbort = new AbortController();
 
-  const rawResult = await withAbortAndTimeout(
-    (opts.ai.run as (model: string, input: Record<string, unknown>) => Promise<unknown>)(
-      opts.spec.model,
-      payload
-    ),
-    ttfbTimeoutMs,
-    opts.signal
-  );
+  const onExternalAbort = () => upstreamAbort.abort(opts.signal?.reason);
+  if (opts.signal) {
+    if (opts.signal.aborted) {
+      upstreamAbort.abort(opts.signal.reason);
+    } else {
+      opts.signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const cleanupListener = () => {
+    if (opts.signal) opts.signal.removeEventListener('abort', onExternalAbort);
+  };
+
+  let rawResult: unknown;
+  const startedAt = Date.now();
+  const initTimer = setTimeout(() => {
+    upstreamAbort.abort(new Error(`Workers AI timeout after ${ttfbTimeoutMs}ms`));
+  }, ttfbTimeoutMs);
+  try {
+    rawResult = await withAbortAndTimeout(
+      (opts.ai.run as WorkersAIRunFn)(opts.spec.model, payload, { signal: upstreamAbort.signal }),
+      ttfbTimeoutMs,
+      upstreamAbort.signal
+    );
+  } catch (err) {
+    if (!upstreamAbort.signal.aborted) {
+      upstreamAbort.abort(err instanceof Error ? err : new Error(String(err)));
+    }
+    cleanupListener();
+    throw err;
+  } finally {
+    clearTimeout(initTimer);
+  }
 
   if (!(rawResult instanceof ReadableStream)) {
+    cleanupListener();
     const text = extractWorkersAIText(rawResult);
     if (!text.trim()) {
       throw new Error(`Workers AI (${opts.spec.model}) returned empty non-stream response`);
@@ -203,16 +251,20 @@ export async function openWorkersAIStream(
     });
   }
 
+  const remainingTtfbMs = Math.max(1, ttfbTimeoutMs - (Date.now() - startedAt));
+
   return createFirstTokenGatedStream({
     upstream: rawResult as ReadableStream<Uint8Array>,
     parseLine: parseWorkersAISSELine,
     externalSignal: opts.signal,
-    ttfbTimeoutMs,
+    upstreamAbort,
+    ttfbTimeoutMs: remainingTtfbMs,
     terminalMeta: () => ({
       provider: opts.spec.id,
       tier: opts.spec.tier,
       model: opts.spec.model,
       webSearchUsed: false,
     }),
+    onCleanup: cleanupListener,
   });
 }

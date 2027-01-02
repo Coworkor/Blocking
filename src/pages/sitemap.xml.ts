@@ -8,8 +8,8 @@ import { listPublicBriefs, listRoastSignals } from '../server/db/client';
 export const GET: APIRoute = async () => {
   const db = (env as { DB?: D1Database }).DB;
   const [roasts, briefs] = await Promise.all([
-    db ? listRoastSignals(db, 50) : Promise.resolve([]),
-    db ? listPublicBriefs(db, 50) : Promise.resolve([]),
+    db ? listRoastSignals(db, 500) : Promise.resolve([]),
+    db ? listPublicBriefs(db, 500) : Promise.resolve([]),
   ]);
 
   const latestLearnDate = LEARN_CATALOG[LEARN_CATALOG.length - 1]?.publishedAt || '2026-12-16';

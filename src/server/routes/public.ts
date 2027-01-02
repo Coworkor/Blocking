@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { LEARN_CATALOG, REPORT_CATALOG } from '../../data/catalog';
 import { GLOSSARY_TERMS, getGlossaryTerm, searchGlossaryTerms } from '../../data/glossary';
 import { getActiveProviders } from '../ai/orchestrator';
-import { searchBlockingCorpus, type SearchCollectionType } from '../content/search';
+import { searchBlockingCorpusWithMeta, type SearchCollectionType } from '../content/search';
 import {
   getBriefBySlug,
   getRoastBySlug,
@@ -94,7 +94,7 @@ publicRoutes.get('/search', async (c) => {
     if (cached) return cached;
   }
 
-  const results = await searchBlockingCorpus(c.env, q, {
+  const { results, degraded } = await searchBlockingCorpusWithMeta(c.env, q, {
     types,
     limit,
     origin: new URL(c.req.url).origin,
@@ -110,12 +110,12 @@ publicRoutes.get('/search', async (c) => {
     status: 200,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'public, max-age=60, s-maxage=120',
+      'cache-control': degraded ? 'no-store' : 'public, max-age=60, s-maxage=120',
       'access-control-allow-origin': '*',
     },
   });
 
-  if (cacheStorage) {
+  if (cacheStorage && !degraded) {
     safeWaitUntil(c, cacheStorage.put(cacheReq, response.clone()).catch(() => undefined));
   }
   return response;

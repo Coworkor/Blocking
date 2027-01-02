@@ -7,12 +7,19 @@ export async function listRoastSignals(
   limit = 20,
   includeDrafts = false
 ): Promise<RoastSignalRecord[]> {
-  const safeLimit = Number.isFinite(limit) ? Math.min(50, Math.max(1, Math.floor(limit))) : 20;
+  const safeLimit = Number.isFinite(limit) ? Math.min(500, Math.max(1, Math.floor(limit))) : 20;
   const sql = includeDrafts
     ? `SELECT * FROM roast_signals ORDER BY published_at DESC LIMIT ?`
     : `SELECT * FROM roast_signals WHERE status = 'published' ORDER BY published_at DESC LIMIT ?`;
   const res = await db.prepare(sql).bind(safeLimit).all<Record<string, unknown>>();
   return (res.results ?? []).map(mapRoastRow);
+}
+
+export async function countPublishedRoasts(db: D1Database): Promise<number> {
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS cnt FROM roast_signals WHERE status = 'published'`)
+    .first<{ cnt: number }>();
+  return Number(row?.cnt ?? 0);
 }
 
 export async function getRoastBySlug(
@@ -100,7 +107,7 @@ export async function listPublicBriefs(
   editorialOnly = false,
   includeUnlisted = false
 ): Promise<ResearchBriefRecord[]> {
-  const safeLimit = Number.isFinite(limit) ? Math.min(50, Math.max(1, Math.floor(limit))) : 24;
+  const safeLimit = Number.isFinite(limit) ? Math.min(500, Math.max(1, Math.floor(limit))) : 24;
   const sql = editorialOnly
     ? `SELECT * FROM research_briefs WHERE is_public = 1 AND is_listed = 1 AND author_user_id = 'max-block' ORDER BY created_at DESC LIMIT ?`
     : includeUnlisted
@@ -309,7 +316,8 @@ export async function searchRoastSignals(
 ): Promise<SearchableRoastProjection[]> {
   const safeLimit = Math.min(80, Math.max(1, Math.floor(limit)));
   const cleanTokens = tokens.slice(0, 4).filter((t) => t.length >= 2);
-  let sql = `SELECT slug, title, kicker, verdict_stamp, caption, substr(roast_body, 1, 280) AS body_excerpt, published_at
+  const excerptLen = cleanTokens.length > 0 ? 2400 : 280;
+  let sql = `SELECT slug, title, kicker, verdict_stamp, caption, substr(roast_body, 1, ${excerptLen}) AS body_excerpt, published_at
              FROM roast_signals
              WHERE status = 'published'`;
   const params: string[] = [];
@@ -350,7 +358,8 @@ export async function searchListedBriefs(
 ): Promise<SearchableBriefProjection[]> {
   const safeLimit = Math.min(80, Math.max(1, Math.floor(limit)));
   const cleanTokens = tokens.slice(0, 4).filter((t) => t.length >= 2);
-  let sql = `SELECT slug, query, topic_tag, verdict_badge, key_risks_json, substr(summary_md, 1, 450) AS summary_excerpt, created_at
+  const excerptLen = cleanTokens.length > 0 ? 8000 : 450;
+  let sql = `SELECT slug, query, topic_tag, verdict_badge, key_risks_json, substr(summary_md, 1, ${excerptLen}) AS summary_excerpt, created_at
              FROM research_briefs
              WHERE is_public = 1 AND is_listed = 1`;
   const params: string[] = [];

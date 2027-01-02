@@ -267,11 +267,31 @@ export default function CompanionPanel({
                   {msg.content ? (
                     <RichMarkdown content={msg.content} />
                   ) : !msg.error ? (
-                    <p className="font-mono text-xs text-zinc-400 animate-pulse">
-                      {store.guestCheckActive
-                        ? 'Verifying human session...'
-                        : 'Synthesizing analysis...'}
-                    </p>
+                    store.streaming && !msg.interrupted ? (
+                      <p className="font-mono text-xs text-zinc-400 animate-pulse">
+                        {store.guestCheckActive
+                          ? 'Verifying human session...'
+                          : 'Synthesizing analysis...'}
+                      </p>
+                    ) : (
+                      <div className="p-3 rounded-[2px] border border-white/15 bg-black/30 space-y-2">
+                        <p className="font-mono text-xs text-zinc-300">
+                          Generation stopped before any output.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void runMaxBlockCompanion(msg.mode || 'ask', msg.retryPrompt, {
+                              replaceAssistantId: msg.id,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 min-h-[30px] px-3 rounded-[2px] border border-white/25 bg-black/40 hover:bg-white/10 font-mono text-[11px] text-white cursor-pointer"
+                        >
+                          <RotateCcw className="size-3" aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
+                      </div>
+                    )
                   ) : null}
 
                   {Array.isArray(msg.sources) && msg.sources.length > 0 && (

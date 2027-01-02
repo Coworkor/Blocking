@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import esbuild from 'esbuild';
 
 // Minimal browser global shims so maxBlockStore can be tested directly in Node
@@ -17,8 +18,9 @@ globalThis.document = {
 };
 globalThis.requestAnimationFrame = (cb) => {
   cb(0);
-  return 0;
+  return 1;
 };
+globalThis.cancelAnimationFrame = () => {};
 
 async function loadStore() {
   const built = await esbuild.build({
@@ -158,6 +160,123 @@ describe('agent-island maxBlockStore regressions', () => {
       assert.equal(authCalls, 1, 'Should not refresh auth refund when canceled after synthesis started');
     } finally {
       globalThis.fetch = origFetch;
+    }
+  });
+
+  it('marks turn interrupted and retryable on silent EOF without done:true frame', async () => {
+    store.clearConversationThread();
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async () => {
+      const enc = new TextEncoder();
+      const body = new ReadableStream({
+        start(c) {
+          c.enqueue(enc.encode('data: {"token":"Half answer"}\n\n'));
+          c.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    };
+    try {
+      await store.runMaxBlockCompanion('ask', 'Silent EOF test');
+      const last = store.getMaxBlockSnapshot().messages.at(-1);
+      assert.equal(last.content, 'Half answer');
+      assert.equal(last.interrupted, true);
+      assert.equal(last.error?.code, 'STREAM_INTERRUPTED');
+      assert.equal(last.error?.retryable, true);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it('awaits auth refresh when session hint cookie is set before opening Unlock Gate for research', async () => {
+    const origFetch = globalThis.fetch;
+    const origCookie = globalThis.document.cookie;
+    globalThis.document.cookie = 'blocking_logged_in=1';
+    store.updateMaxBlockState({
+      gateOpen: false,
+      researchLoading: false,
+      auth: {
+        ...store.getMaxBlockSnapshot().auth,
+        authenticated: false,
+        loaded: false,
+      },
+    });
+    const calls = [];
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      calls.push(u);
+      if (u.startsWith('/api/auth/me')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            authenticated: true,
+            user: { email: 'me@example.com' },
+            quotas: { companionRemaining: 60, companionLimit: 60, researchRemaining: 5, researchLimit: 5 },
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.startsWith('/api/agent/research')) {
+        return new Response(
+          JSON.stringify({ ok: false, code: 'DOMAIN_IRRELEVANT', error: 'Off topic' }),
+          { status: 422, headers: { 'content-type': 'application/json' } }
+        );
+      }
+      return new Response('{}', { status: 200 });
+    };
+    try {
+      await store.executeMaxBlockResearch('Audit Virtuals');
+      assert.equal(store.getMaxBlockSnapshot().gateOpen, false);
+      assert.ok(calls.some((u) => u.startsWith('/api/auth/me')));
+      assert.ok(calls.some((u) => u.startsWith('/api/agent/research')));
+    } finally {
+      globalThis.fetch = origFetch;
+      globalThis.document.cookie = origCookie;
+    }
+  });
+
+  it('preserves existing researchQuery when openMaxBlock receives an empty query string', () => {
+    store.updateMaxBlockState({ researchQuery: 'Audit Bittensor dTAO' });
+    store.openMaxBlock({ kind: 'research', query: '' });
+    assert.equal(store.getMaxBlockSnapshot().researchQuery, 'Audit Bittensor dTAO');
+  });
+
+  it('renders identical HTML for UnlockGateDialog across SSR and initial client hydration', async () => {
+    const req = createRequire(import.meta.url);
+    const React = req('react');
+    const { renderToString } = req('react-dom/server');
+    const built = await esbuild.build({
+      entryPoints: ['src/components/agent-island/UnlockGateDialog.tsx'],
+      bundle: true,
+      write: false,
+      format: 'cjs',
+      platform: 'node',
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],
+    });
+    const mod = { exports: {} };
+    new Function('require', 'module', 'exports', built.outputFiles[0].text)(req, mod, mod.exports);
+    const UnlockGateDialog = mod.exports.default;
+
+    const origWindow = globalThis.window;
+    const origDocument = globalThis.document;
+    try {
+      delete globalThis.window;
+      delete globalThis.document;
+      const ssrHtml = renderToString(React.createElement(UnlockGateDialog));
+
+      globalThis.window = { location: { hostname: 'blocking.net' } };
+      globalThis.document = {
+        getElementById: (id) =>
+          id === 'max-block-persist-shell'
+            ? { dataset: { turnstileSitekey: '0x4AAAAAAGymPHn1iOjZloL0' } }
+            : null,
+        body: { dataset: { turnstileSitekey: '0x4AAAAAAGymPHn1iOjZloL0' } },
+      };
+      const clientHtml = renderToString(React.createElement(UnlockGateDialog));
+      assert.equal(clientHtml, ssrHtml);
+    } finally {
+      globalThis.window = origWindow;
+      globalThis.document = origDocument;
     }
   });
 });

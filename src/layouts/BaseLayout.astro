@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import DynamicIsland from '../components/agent-island/DynamicIsland';
 import { safeJsonForScript } from '../server/security/crypto';
 import { toCanonicalUrl } from '../lib/seo';
+import { REPORT_CATALOG } from '../data/catalog';
 import { GLOSSARY_TERMS } from '../data/glossary';
 import '../styles/app.css';
 
@@ -67,6 +68,11 @@ if (!turnstileSiteKey) {
 
 const fullTitle = title.includes('BLOCKING') ? title : `${title} | BLOCKING`;
 const currentPath = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/+$/, '');
+
+const latestReportHref = REPORT_CATALOG[0]?.slug
+  ? `/reports/${REPORT_CATALOG[0].slug}/`
+  : '/reports/';
+const currentYear = new Date().getUTCFullYear();
 
 const navLinks = [
   { href: '/agent/', label: 'AI Agent' },
@@ -358,7 +364,7 @@ const navLinks = [
                 <li><a href="/signals" class="hover:text-ink transition-colors">Daily Roast Signals</a></li>
                 <li><a href="/reports/" class="hover:text-ink transition-colors">Deep Dive Reports</a></li>
                 <li><a href="/briefs" class="hover:text-ink transition-colors">Public AI Briefs</a></li>
-                <li><a href="/signals/480-ai-agents-predict-crypto-2027" class="hover:text-ink transition-colors">Latest Roast Plate</a></li>
+                <li><a href={latestReportHref} class="hover:text-ink transition-colors">Latest Deep Dive</a></li>
               </ul>
             </div>
 
@@ -425,7 +431,7 @@ const navLinks = [
         <!-- Bottom Bar: Legal, System Status Pill & 3-Way Theme Toggle -->
         <div class="border-t border-grid px-6 sm:px-10 pt-5 pb-20 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-secondary">
           <div class="flex flex-wrap items-center gap-4">
-            <span class="text-ink font-semibold">&copy; BLOCKING 2026</span>
+            <span class="text-ink font-semibold">&copy; BLOCKING {currentYear}</span>
             <span>07:00 UTC DAILY DISPATCH</span>
             <a href="/about/" class="hover:text-ink transition-colors">EDITORIAL STANDARDS</a>
           </div>
@@ -524,20 +530,25 @@ const navLinks = [
           __blockingQueuedIntent?: Record<string, unknown>;
         };
         if (!win.__blockingIslandReady) {
-          const askBtn = target.closest<HTMLElement>('[data-ask-max]');
-          if (askBtn) {
-            win.__blockingQueuedIntent = {
-              kind: 'companion',
-              prompt: askBtn.dataset.askMax || '',
-            };
+          const headerSearchBtn = target.closest<HTMLElement>('#header-ask-max-btn');
+          if (headerSearchBtn) {
+            win.__blockingQueuedIntent = { kind: 'search' };
           } else {
-            const researchBtn = target.closest<HTMLElement>('[data-open-research]');
-            if (researchBtn) {
+            const askBtn = target.closest<HTMLElement>('[data-ask-max]');
+            if (askBtn) {
               win.__blockingQueuedIntent = {
-                kind: 'research',
-                query: researchBtn.dataset.openResearch || '',
-                forceRefresh: researchBtn.dataset.forceRefresh === 'true',
+                kind: 'companion',
+                prompt: askBtn.dataset.askMax || '',
               };
+            } else {
+              const researchBtn = target.closest<HTMLElement>('[data-open-research]');
+              if (researchBtn) {
+                win.__blockingQueuedIntent = {
+                  kind: 'research',
+                  query: researchBtn.dataset.openResearch || '',
+                  forceRefresh: researchBtn.dataset.forceRefresh === 'true',
+                };
+              }
             }
           }
         }
@@ -792,7 +803,7 @@ const navLinks = [
         if (askBtn && !askBtn.dataset.wired) {
           askBtn.dataset.wired = 'true';
           askBtn.addEventListener('click', () => {
-            window.dispatchEvent(new CustomEvent('blocking:ask-max', { detail: {} }));
+            window.dispatchEvent(new CustomEvent('blocking:ask-max', { detail: { tab: 'search' } }));
           });
         }
 

@@ -285,6 +285,22 @@ let searchAbortController: AbortController | null = null;
 let companionAbortController: AbortController | null = null;
 let researchAbortController: AbortController | null = null;
 let lastActiveCompanionId: string | null = null;
+let companionRafId: number | null = null;
+let refundReconcileTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelPendingCompanionRaf() {
+  if (companionRafId !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(companionRafId);
+  }
+  companionRafId = null;
+}
+
+function clearRefundReconcileTimer() {
+  if (refundReconcileTimer !== null) {
+    clearTimeout(refundReconcileTimer);
+    refundReconcileTimer = null;
+  }
+}
 
 function emitChange() {
   for (const listener of listeners) {
@@ -387,7 +403,7 @@ export function openMaxBlock(intent: OpenMaxBlockIntent) {
   }
 
   if (intent.kind === 'research') {
-    const query = intent.query ?? state.researchQuery;
+    const query = intent.query && intent.query.trim() ? intent.query : state.researchQuery;
     updateMaxBlockState({
       tab: 'research',
       researchQuery: query,
@@ -459,10 +475,11 @@ export async function refreshMaxBlockAuth(opts?: {
     }
   })();
 
-  authPromise = run.finally(() => {
-    if (authPromise === run) authPromise = null;
+  const tracked = run.finally(() => {
+    if (authPromise === tracked) authPromise = null;
   });
-  return run;
+  authPromise = tracked;
+  return tracked;
 }
 
 export async function loadMyBriefs(force = false) {
@@ -502,6 +519,7 @@ export function closeUnlockGate() {
 }
 
 export function clearConversationThread() {
+  cancelPendingCompanionRaf();
   if (companionAbortController) {
     companionAbortController.abort();
     companionAbortController = null;
@@ -518,6 +536,7 @@ export function clearConversationThread() {
 }
 
 export function stopCompanionStream() {
+  cancelPendingCompanionRaf();
   if (companionAbortController) {
     companionAbortController.abort();
     companionAbortController = null;
@@ -536,6 +555,7 @@ export function stopCompanionStream() {
 }
 
 export function cancelResearchRun() {
+  clearRefundReconcileTimer();
   if (researchAbortController) {
     researchAbortController.abort();
     researchAbortController = null;
@@ -553,10 +573,20 @@ export function cancelResearchRun() {
   });
   if (!pastPreSynthesis) {
     void refreshMaxBlockAuth({ force: true });
+    const timer = setTimeout(() => {
+      refundReconcileTimer = null;
+      void refreshMaxBlockAuth({ force: true });
+    }, 600);
+    if (typeof (timer as { unref?: () => void }).unref === 'function') {
+      (timer as { unref: () => void }).unref();
+    }
+    refundReconcileTimer = timer;
   }
 }
 
 export async function signOutMaxBlock() {
+  cancelPendingCompanionRaf();
+  clearRefundReconcileTimer();
   companionAbortController?.abort();
   researchAbortController?.abort();
   searchAbortController?.abort();
@@ -961,11 +991,21 @@ export async function runMaxBlockCompanion(
     // Batch streaming token deltas via requestAnimationFrame to eliminate per-token Markdown re-parse jank
     let acc = '';
     let rafPending = false;
+    let rafCancelled = false;
+    let sawDoneFrame = false;
+    let sawErrorFrame = false;
+    const cancelRaf = () => {
+      rafCancelled = true;
+      rafPending = false;
+      cancelPendingCompanionRaf();
+    };
     const scheduleFlush = () => {
-      if (rafPending) return;
+      if (rafPending || rafCancelled) return;
       rafPending = true;
-      requestAnimationFrame(() => {
+      companionRafId = requestAnimationFrame(() => {
+        companionRafId = null;
         rafPending = false;
+        if (rafCancelled || ac.signal.aborted) return;
         patchAssistant((m) => ({ ...m, content: acc }), false);
       });
     };
@@ -977,12 +1017,15 @@ export async function runMaxBlockCompanion(
         scheduleFlush();
       }
       if (parsed.done) {
+        sawDoneFrame = true;
+        cancelRaf();
         if (typeof parsed.remaining === 'number') {
           updateMaxBlockState({
             auth: { ...state.auth, companionRemaining: parsed.remaining, guestPassActive: true },
           });
         }
         const wasInterrupted = Boolean(parsed.interrupted || parsed.error);
+        if (wasInterrupted) sawErrorFrame = true;
         patchAssistant(
           (m) => ({
             ...m,
@@ -1007,6 +1050,8 @@ export async function runMaxBlockCompanion(
           !wasInterrupted
         );
       } else if (parsed.error || parsed.interrupted) {
+        sawErrorFrame = true;
+        cancelRaf();
         patchAssistant(
           (m) => ({
             ...m,
@@ -1022,7 +1067,25 @@ export async function runMaxBlockCompanion(
         );
       }
     });
+
+    cancelRaf();
+    if (!sawDoneFrame && !sawErrorFrame && !ac.signal.aborted) {
+      patchAssistant(
+        (m) => ({
+          ...m,
+          content: acc,
+          interrupted: true,
+          error: {
+            code: 'STREAM_INTERRUPTED',
+            message: 'Stream closed unexpectedly before finishing.',
+            retryable: true,
+          },
+        }),
+        Boolean(acc.trim())
+      );
+    }
   } catch (err) {
+    cancelPendingCompanionRaf();
     if (ac.signal.aborted) {
       patchAssistant((m) => ({ ...m, interrupted: true }), true);
     } else {
@@ -1039,6 +1102,7 @@ export async function runMaxBlockCompanion(
       );
     }
   } finally {
+    cancelPendingCompanionRaf();
     if (companionAbortController === ac) companionAbortController = null;
     if (lastActiveCompanionId === assistantId) lastActiveCompanionId = null;
     updateMaxBlockState({ streaming: false, guestCheckActive: false, guestCheckInteractive: false });
@@ -1051,6 +1115,11 @@ export async function executeMaxBlockResearch(
 ) {
   const clean = query.trim();
   if (clean.length < 3 || state.researchLoading) return;
+  clearRefundReconcileTimer();
+
+  if (!state.auth.authenticated && !state.auth.loaded && hasSessionHintCookie()) {
+    await refreshMaxBlockAuth();
+  }
 
   if (!state.auth.authenticated) {
     openUnlockGate({ kind: 'research', query: clean, forceRefresh: Boolean(opts?.forceRefresh) });

@@ -35,6 +35,7 @@ export interface RoutedTaskRequest {
   maxToolCalls?: number;
   jsonSchema?: JsonSchemaSpec;
   signal?: AbortSignal;
+  waitUntil?: (p: Promise<unknown>) => void;
 }
 
 export interface RoutedTextResult {
@@ -215,7 +216,9 @@ export async function executeRoutedTextTask(
   for (const spec of plan.tier1Candidates) {
     if (req.signal?.aborted) {
       if (plan.reservation) {
-        await refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+        const p = refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+        req.waitUntil?.(p);
+        await p;
       }
       throw new Error('Client aborted AI request');
     }
@@ -241,7 +244,9 @@ export async function executeRoutedTextTask(
 
   // ALL Tier 1 candidates failed pre-billing -> roll back global Tier 1 budget atomically!
   if (plan.reservation && plan.tier1Candidates.length > 0) {
-    await refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+    const p = refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+    req.waitUntil?.(p);
+    await p;
   }
 
   for (const spec of plan.tier2Candidates) {
@@ -302,7 +307,9 @@ export async function executeRoutedStreamingTask(
   for (const spec of plan.tier1Candidates) {
     if (req.signal?.aborted) {
       if (plan.reservation) {
-        await refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+        const p = refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+        req.waitUntil?.(p);
+        await p;
       }
       throw new Error('Client aborted streaming AI request');
     }
@@ -327,7 +334,9 @@ export async function executeRoutedStreamingTask(
 
   // ALL Tier 1 candidates failed before emitting first token -> roll back global Tier 1 budget!
   if (plan.reservation && plan.tier1Candidates.length > 0) {
-    await refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+    const p = refundGlobalTier1Budget(env.DB, plan.reservation.dateUtc, plan.reservation.weight);
+    req.waitUntil?.(p);
+    await p;
   }
 
   for (const spec of plan.tier2Candidates) {

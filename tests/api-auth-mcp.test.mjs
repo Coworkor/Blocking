@@ -33,6 +33,7 @@ function createStatefulMockD1() {
   const users = new Map();
   const sessions = new Map();
   const otps = new Map();
+  const roasts = new Map();
   const briefs = new Map();
   const subscribers = new Map();
   const quotas = new Map();
@@ -53,6 +54,10 @@ function createStatefulMockD1() {
 
     if (/^INSERT INTO users/i.test(sql)) {
       const [id, email, display_name, created_at] = params;
+      const existing = [...users.values()].find((u) => u.email === email);
+      if (existing) {
+        return { row: null, changes: 0 };
+      }
       const row = { id, email, x_handle: null, display_name, role: 'user', created_at };
       users.set(id, row);
       return { row, changes: 1 };
@@ -96,8 +101,51 @@ function createStatefulMockD1() {
     }
 
     if (/^INSERT INTO auth_otps/i.test(sql)) {
-      const [email_hash, code_hmac, expires_at, sent_at, window_count, window_started_at] = params;
-      otps.set(email_hash, { email_hash, code_hmac, attempts: 0, expires_at, sent_at, window_count, window_started_at });
+      if (sql.includes('WHERE auth_otps.sent_at <=')) {
+        const [
+          email_hash,
+          code_hmac,
+          expires_at,
+          sent_at,
+          window_started_at,
+          windowCutoffIso,
+          ,
+          cooldownCutoffIso,
+          ,
+          maxPerHour,
+        ] = params;
+        const cur = otps.get(email_hash);
+        if (cur) {
+          if (cur.sent_at > cooldownCutoffIso) return { row: null, changes: 0 };
+          const windowExpired = cur.window_started_at <= windowCutoffIso;
+          if (!windowExpired && cur.window_count >= maxPerHour) return { row: null, changes: 0 };
+          const next = {
+            email_hash,
+            code_hmac,
+            attempts: 0,
+            expires_at,
+            sent_at,
+            window_count: windowExpired ? 1 : cur.window_count + 1,
+            window_started_at: windowExpired ? window_started_at : cur.window_started_at,
+          };
+          otps.set(email_hash, next);
+          return { row: { email_hash }, changes: 1 };
+        }
+        otps.set(email_hash, {
+          email_hash,
+          code_hmac,
+          attempts: 0,
+          expires_at,
+          sent_at,
+          window_count: 1,
+          window_started_at,
+        });
+        return { row: { email_hash }, changes: 1 };
+      }
+
+      // Unconditional rollbackEmailOtp restore
+      const [email_hash, code_hmac, attempts, expires_at, sent_at, window_count, window_started_at] = params;
+      otps.set(email_hash, { email_hash, code_hmac, attempts, expires_at, sent_at, window_count, window_started_at });
       return { row: null, changes: 1 };
     }
 
@@ -112,8 +160,40 @@ function createStatefulMockD1() {
     }
 
     if (/^DELETE FROM auth_otps WHERE email_hash = \?/i.test(sql)) {
-      otps.delete(params[0]);
-      return { row: null, changes: 1 };
+      const [emailHash, expectedHmac] = params;
+      const cur = otps.get(emailHash);
+      if (!cur || (expectedHmac !== undefined && cur.code_hmac !== expectedHmac)) {
+        return { row: null, changes: 0 };
+      }
+      otps.delete(emailHash);
+      return { row: { email_hash: emailHash }, changes: 1 };
+    }
+
+    if (/^SELECT \* FROM roast_signals WHERE slug = \?/i.test(sql)) {
+      const r = roasts.get(params[0]) ?? null;
+      if (!r) return { row: null, changes: 0 };
+      if (/status = 'published'/i.test(sql) && r.status !== 'published') return { row: null, changes: 0 };
+      return { row: r, changes: 0 };
+    }
+
+    if (/^SELECT \* FROM roast_signals/i.test(sql)) {
+      const limit = Number(params[0] ?? 20);
+      const list = [...roasts.values()]
+        .filter((r) => !/status = 'published'/i.test(sql) || r.status === 'published')
+        .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))
+        .slice(0, limit);
+      return { rows: list, row: list[0] ?? null, changes: 0 };
+    }
+
+    if (/^UPDATE roast_signals SET media_r2_key = \? WHERE id = \?/i.test(sql)) {
+      const [r2Key, id] = params;
+      for (const r of roasts.values()) {
+        if (r.id === id) {
+          r.media_r2_key = r2Key;
+          return { row: r, changes: 1 };
+        }
+      }
+      return { row: null, changes: 0 };
     }
 
     if (/^SELECT \* FROM research_briefs WHERE slug = \?/i.test(sql)) {
@@ -202,7 +282,7 @@ function createStatefulMockD1() {
   }
 
   return {
-    _state: { users, sessions, otps, briefs, subscribers, quotas },
+    _state: { users, sessions, otps, roasts, briefs, subscribers, quotas },
     prepare(sql) {
       let bound = [];
       const stmt = {
@@ -218,8 +298,8 @@ function createStatefulMockD1() {
           return execOne(sql, bound).row;
         },
         async all() {
-          const { row } = execOne(sql, bound);
-          return { results: row ? [row] : [] };
+          const res = execOne(sql, bound);
+          return { results: res.rows ?? (res.row ? [res.row] : []) };
         },
       };
       return stmt;
@@ -685,5 +765,241 @@ describe('In-process security, Email OTP, Turnstile guest-pass, Admin revocation
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it('prevents concurrent OTP replay and enforces atomic request-otp cooldown', async () => {
+    const app = createApiApp();
+    const db = createStatefulMockD1();
+    const env = {
+      DB: db,
+      SITE_URL: 'https://blocking.net',
+      AUTH_SECRET: 'test-auth-secret-123456',
+      TURNSTILE_SITE_KEY: '0xtest',
+    };
+
+    let capturedOtp = '';
+    const origLog = console.log;
+    console.log = (...args) => {
+      const m = args.join(' ').match(/-> (\d{6})$/);
+      if (m) capturedOtp = m[1];
+    };
+    try {
+      const [reqA, reqB] = await Promise.all([
+        app.request('http://localhost:4321/api/auth/email/request-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'race@example.com' }),
+        }, env),
+        app.request('http://localhost:4321/api/auth/email/request-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'race@example.com' }),
+        }, env),
+      ]);
+      const reqStatuses = [reqA.status, reqB.status].sort();
+      assert.deepEqual(reqStatuses, [200, 429]);
+    } finally {
+      console.log = origLog;
+    }
+
+    assert.match(capturedOtp, /^\d{6}$/);
+
+    // Force an artificial yield after UPDATE auth_otps so both requests interleave before DELETE ... RETURNING
+    const origPrepare = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      const s = origPrepare(sql);
+      if (/UPDATE auth_otps SET attempts/i.test(sql)) {
+        const origFirst = s.first.bind(s);
+        s.first = async () => {
+          const r = await origFirst();
+          await new Promise((res) => setTimeout(res, 15));
+          return r;
+        };
+      }
+      return s;
+    };
+
+    const [vA, vB] = await Promise.all([
+      app.request('http://localhost:4321/api/auth/email/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'race@example.com', code: capturedOtp }),
+      }, env),
+      app.request('http://localhost:4321/api/auth/email/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'race@example.com', code: capturedOtp }),
+      }, env),
+    ]);
+    assert.deepEqual([vA.status, vB.status].sort(), [200, 401]);
+    assert.equal(db._state.users.size, 1);
+  });
+
+  it('registers SSE research pipeline and refund promises on ExecutionContext.waitUntil when canceled pre-synthesis', async () => {
+    const app = createApiApp();
+    const db = createStatefulMockD1();
+    const env = {
+      DB: db,
+      SITE_URL: 'https://blocking.net',
+      AUTH_SECRET: 'test-auth-secret-123456',
+      AI_TIER2_MODELS: 'workers-ai:@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      AI: {
+        async run(_model, _input, options) {
+          await new Promise((resolve, reject) => {
+            const t = setTimeout(() => resolve({ response: '{}' }), 250);
+            options?.signal?.addEventListener('abort', () => {
+              clearTimeout(t);
+              reject(new Error('aborted'));
+            }, { once: true });
+          });
+          return { response: '{}' };
+        },
+      },
+    };
+
+    db._state.users.set('usr_sse', {
+      id: 'usr_sse',
+      email: 'sse@example.com',
+      x_handle: null,
+      display_name: 'sse',
+      role: 'user',
+      created_at: new Date().toISOString(),
+    });
+    db._state.sessions.set('sess_sse', {
+      id: 'sess_sse',
+      user_id: 'usr_sse',
+      kind: 'user',
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      created_at: new Date().toISOString(),
+    });
+
+    const waited = [];
+    const executionCtx = {
+      waitUntil(p) { waited.push(p); },
+      passThroughOnException() {},
+    };
+
+    const res = await app.fetch(
+      new Request('https://blocking.net/api/agent/research?stream=1', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          Cookie: 'blocking_sess=sess_sse',
+        },
+        body: JSON.stringify({ query: 'Audit EigenLayer slashing risks' }),
+      }),
+      env,
+      executionCtx
+    );
+    assert.equal(res.status, 200);
+    const reader = res.body.getReader();
+    await reader.read(); // read initial event so pipeline starts & reserves quota
+    await reader.cancel();
+    assert.ok(waited.length >= 1, 'SSE pipeline task must be registered with waitUntil');
+    await Promise.allSettled(waited);
+
+    const quotaRow = [...db._state.quotas.values()][0];
+    assert.ok(quotaRow, 'Quota row should exist');
+    assert.equal(quotaRow.research_count, 0, 'Canceled pre-synthesis research must refund research_count to 0');
+    assert.equal(quotaRow.refund_count, 1);
+  });
+
+  it('finds explicit slug in /api/admin/seed-cartoons beyond the top-20 list', async () => {
+    const app = createApiApp();
+    const db = createStatefulMockD1();
+    const mediaStored = new Map();
+    for (let i = 0; i < 25; i++) {
+      const slug = `roast-${String(i).padStart(2, '0')}`;
+      db._state.roasts.set(slug, {
+        id: `id_${i}`,
+        slug,
+        title: `Roast ${i}`,
+        kicker: 'TEST',
+        roast_body: 'Body text',
+        verdict_stamp: 'CERTIFIED VAPOR',
+        x_heat_score: 80,
+        caption: 'Cap',
+        cartoon_prompt: 'Prompt',
+        media_r2_key: null,
+        media_type: 'image/jpeg',
+        source_x_urls: '[]',
+        status: 'published',
+        origin: 'editorial',
+        published_at: new Date(Date.UTC(2026, 11, 1 + i)).toISOString(),
+      });
+    }
+
+    const env = {
+      DB: db,
+      SITE_URL: 'https://blocking.net',
+      ADMIN_ACCESS_TOKEN: 'admin-tok',
+      MEDIA: {
+        async put(k, v) { mediaStored.set(k, v); },
+      },
+      AI: {
+        async run() {
+          return { image: Buffer.from('fakeimg').toString('base64') };
+        },
+      },
+    };
+
+    const res = await app.request('https://blocking.net/api/admin/seed-cartoons', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer admin-tok',
+      },
+      body: JSON.stringify({ slug: 'roast-00' }),
+    }, env);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.generated.length, 1);
+    assert.equal(data.generated[0].slug, 'roast-00');
+    assert.equal(data.generated[0].mediaR2Key, 'cartoons/roast-00.jpg');
+    assert.ok(mediaStored.has('cartoons/roast-00.jpg'));
+  });
+
+  it('preserves X-Robots-Tag: noindex, nofollow in src/middleware.ts for unlisted brief .md routes', async () => {
+    const built = await esbuild.build({
+      entryPoints: ['src/middleware.ts'],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      platform: 'node',
+      plugins: [
+        {
+          name: 'mock-astro-middleware',
+          setup(build) {
+            build.onResolve({ filter: /^astro:middleware$/ }, () => ({
+              path: 'astro:middleware',
+              namespace: 'mock',
+            }));
+            build.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({
+              contents: 'export const defineMiddleware = (fn) => fn;',
+              loader: 'js',
+            }));
+          },
+        },
+      ],
+    });
+    const { onRequest } = await import(
+      `data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`
+    );
+
+    const unlistedRes = await onRequest(
+      { url: new URL('https://blocking.net/briefs/private-abc123.md') },
+      async () =>
+        new Response('# Brief', {
+          headers: { 'X-Robots-Tag': 'noindex, nofollow' },
+        })
+    );
+    assert.equal(unlistedRes.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+
+    const defaultMdRes = await onRequest(
+      { url: new URL('https://blocking.net/reports/http-402-machine-commerce.md') },
+      async () => new Response('# Report')
+    );
+    assert.equal(defaultMdRes.headers.get('X-Robots-Tag'), 'noindex');
   });
 });

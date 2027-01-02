@@ -110,16 +110,46 @@ export async function getOrCreateUserByEmail(
 
   const id = randomId('usr');
   const displayName = clean.split('@')[0];
-  await db
+  const inserted = await db
     .prepare(
-      `INSERT INTO users (id, email, display_name, newsletter_opt_in, role, created_at) VALUES (?, ?, ?, 1, 'user', ?)`
+      `INSERT INTO users (id, email, display_name, newsletter_opt_in, role, created_at)
+       VALUES (?, ?, ?, 1, 'user', ?)
+       ON CONFLICT(email) DO NOTHING
+       RETURNING id, email, x_handle, display_name, role`
     )
     .bind(id, clean, displayName, now)
-    .run();
+    .first<Record<string, unknown>>();
+
+  if (inserted) {
+    return {
+      created: true,
+      user: {
+        id: String(inserted.id),
+        email: inserted.email ? String(inserted.email) : null,
+        xHandle: inserted.x_handle ? String(inserted.x_handle) : null,
+        displayName: inserted.display_name ? String(inserted.display_name) : null,
+        role: String(inserted.role ?? 'user'),
+      },
+    };
+  }
+
+  const raceWinner = await db
+    .prepare(`SELECT id, email, x_handle, display_name, role FROM users WHERE email = ? LIMIT 1`)
+    .bind(clean)
+    .first<Record<string, unknown>>();
+  if (!raceWinner) {
+    throw new Error('Failed to create or load user by email');
+  }
 
   return {
-    created: true,
-    user: { id, email: clean, xHandle: null, displayName, role: 'user' },
+    created: false,
+    user: {
+      id: String(raceWinner.id),
+      email: raceWinner.email ? String(raceWinner.email) : null,
+      xHandle: raceWinner.x_handle ? String(raceWinner.x_handle) : null,
+      displayName: raceWinner.display_name ? String(raceWinner.display_name) : null,
+      role: String(raceWinner.role ?? 'user'),
+    },
   };
 }
 
@@ -177,40 +207,80 @@ export async function requestEmailOtp(
       }
     : null;
 
-  let nextWindowCount = 1;
-  let nextWindowStartedAt = nowIso;
-
-  if (existing) {
-    const sentMs = Date.parse(existing.sent_at);
+  const computeLimitError = (row: {
+    sent_at: string;
+    window_count: number;
+    window_started_at: string;
+  }): { ok: false; code: 'OTP_COOLDOWN' | 'OTP_RATE_LIMITED'; retryAfter: number } | null => {
+    const sentMs = Date.parse(row.sent_at);
     if (Number.isFinite(sentMs) && nowMs - sentMs < cooldownMs) {
       const retryAfter = Math.max(1, Math.ceil((cooldownMs - (nowMs - sentMs)) / 1000));
       return { ok: false, code: 'OTP_COOLDOWN', retryAfter };
     }
-    const winStartMs = Date.parse(existing.window_started_at);
+    const winStartMs = Date.parse(row.window_started_at);
     if (Number.isFinite(winStartMs) && nowMs - winStartMs < 3600 * 1000) {
-      if (Number(existing.window_count ?? 0) >= maxPerHour) {
+      if (Number(row.window_count ?? 0) >= maxPerHour) {
         const retryAfter = Math.max(60, Math.ceil((3600 * 1000 - (nowMs - winStartMs)) / 1000));
         return { ok: false, code: 'OTP_RATE_LIMITED', retryAfter };
       }
-      nextWindowCount = Number(existing.window_count ?? 0) + 1;
-      nextWindowStartedAt = existing.window_started_at;
     }
+    return null;
+  };
+
+  if (existing) {
+    const limitErr = computeLimitError(existing);
+    if (limitErr) return limitErr;
   }
 
-  await db
+  const cooldownCutoffIso = new Date(nowMs - cooldownMs).toISOString();
+  const windowCutoffIso = new Date(nowMs - 3600 * 1000).toISOString();
+
+  const updated = await db
     .prepare(
       `INSERT INTO auth_otps (email_hash, code_hmac, attempts, expires_at, sent_at, window_count, window_started_at)
-       VALUES (?, ?, 0, ?, ?, ?, ?)
+       VALUES (?, ?, 0, ?, ?, 1, ?)
        ON CONFLICT(email_hash) DO UPDATE SET
          code_hmac = excluded.code_hmac,
          attempts = 0,
          expires_at = excluded.expires_at,
          sent_at = excluded.sent_at,
-         window_count = excluded.window_count,
-         window_started_at = excluded.window_started_at`
+         window_count = CASE
+           WHEN auth_otps.window_started_at <= ? THEN 1
+           ELSE auth_otps.window_count + 1
+         END,
+         window_started_at = CASE
+           WHEN auth_otps.window_started_at <= ? THEN excluded.window_started_at
+           ELSE auth_otps.window_started_at
+         END
+       WHERE auth_otps.sent_at <= ?
+         AND (auth_otps.window_started_at <= ? OR auth_otps.window_count < ?)
+       RETURNING email_hash`
     )
-    .bind(input.emailHash, input.codeHmac, expiresAtIso, nowIso, nextWindowCount, nextWindowStartedAt)
-    .run();
+    .bind(
+      input.emailHash,
+      input.codeHmac,
+      expiresAtIso,
+      nowIso,
+      nowIso,
+      windowCutoffIso,
+      windowCutoffIso,
+      cooldownCutoffIso,
+      windowCutoffIso,
+      maxPerHour
+    )
+    .first<{ email_hash: string }>();
+
+  if (!updated?.email_hash) {
+    const latest = await db
+      .prepare(`SELECT sent_at, window_count, window_started_at FROM auth_otps WHERE email_hash = ? LIMIT 1`)
+      .bind(input.emailHash)
+      .first<{ sent_at: string; window_count: number; window_started_at: string }>();
+    if (latest) {
+      const limitErr = computeLimitError(latest);
+      if (limitErr) return limitErr;
+    }
+    return { ok: false, code: 'OTP_COOLDOWN', retryAfter: Math.ceil(cooldownMs / 1000) };
+  }
 
   return { ok: true, previous };
 }
@@ -283,6 +353,12 @@ export async function verifyEmailOtp(
     return { ok: false, remainingAttempts: Math.max(0, maxAttempts - Number(row.attempts ?? maxAttempts)) };
   }
 
-  await db.prepare(`DELETE FROM auth_otps WHERE email_hash = ?`).bind(input.emailHash).run();
+  const consumed = await db
+    .prepare(`DELETE FROM auth_otps WHERE email_hash = ? AND code_hmac = ? RETURNING email_hash`)
+    .bind(input.emailHash, row.code_hmac)
+    .first<{ email_hash: string }>();
+  if (!consumed?.email_hash) {
+    return { ok: false, remainingAttempts: 0 };
+  }
   return { ok: true };
 }

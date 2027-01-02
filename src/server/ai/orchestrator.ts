@@ -106,6 +106,7 @@ export async function streamCompanionResponse(
     history?: ConversationTurn[];
     enableWebSearch?: boolean;
     signal?: AbortSignal;
+    waitUntil?: (p: Promise<unknown>) => void;
   }
 ): Promise<{
   stream: ReadableStream<Uint8Array>;
@@ -173,6 +174,7 @@ export async function streamCompanionResponse(
       enableWebSearch: useWebSearch,
       maxToolCalls: 2,
       signal: input.signal,
+      waitUntil: input.waitUntil,
     },
     localPreviewMessage
   );
@@ -410,7 +412,12 @@ export async function runDeepResearch(
   const routing = resolveAIRoutingConfig(env);
   const tier1Available = routing.tier1.some((c) => isCandidateAvailable(env, c));
   const tier1Status = tier1Available ? await getGlobalTier1Status(env.DB, routing.tier1DailyLimit) : null;
-  const willAttemptWebSearch = Boolean(tier1Available && tier1Status && !tier1Status.tripped);
+  const willAttemptWebSearch = Boolean(
+    tier1Available &&
+      tier1Status &&
+      !tier1Status.tripped &&
+      tier1Status.remaining >= TIER1_COST_WEIGHTS.research
+  );
 
   opts.onStage?.(
     'synthesis',
@@ -448,6 +455,7 @@ ${groundingInstruction}
     maxToolCalls: 3,
     jsonSchema: DEEP_RESEARCH_JSON_SCHEMA,
     signal: opts.signal,
+    waitUntil: opts.waitUntil,
   });
 
   const parsed = parseStrictResearchJson(routed.text, precheck.topicTagHint);

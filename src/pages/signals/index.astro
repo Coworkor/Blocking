@@ -9,7 +9,7 @@ import { wordTrim } from '../../lib/share';
 import { resolveRoastCaption } from '../../lib/roast-caption';
 
 const db = (env as { DB?: D1Database }).DB;
-const roasts = db ? await listRoastSignals(db, 30) : [];
+const roasts = db ? await listRoastSignals(db, 200) : [];
 const leadRoast = roasts[0];
 const archiveRoasts = roasts.slice(1);
 const showInlineCtaTile = archiveRoasts.length % 3 !== 0;

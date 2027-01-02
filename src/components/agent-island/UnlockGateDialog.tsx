@@ -22,9 +22,21 @@ export default function UnlockGateDialog() {
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileNonce, setTurnstileNonce] = useState(0);
+  const [turnstileFailed, setTurnstileFailed] = useState(false);
+  const [isLocalhost, setIsLocalhost] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cooldown, setCooldown] = useState(0);
+  const requiresTurnstile = Boolean(store.auth.turnstileSiteKey);
+  const blockForTurnstile =
+    requiresTurnstile && !turnstileToken && !(isLocalhost && turnstileFailed);
+
+  useEffect(() => {
+    setIsLocalhost(
+      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname.toLowerCase())
+    );
+  }, []);
 
   // Sync native <dialog> top-layer open/close state cleanly
   useEffect(() => {
@@ -55,8 +67,14 @@ export default function UnlockGateDialog() {
     if (!store.gateOpen || step !== 'email') return;
     const siteKey = store.auth.turnstileSiteKey || getDomTurnstileSiteKey();
     if (!siteKey || !turnstileRef.current) return;
+    if (!store.auth.turnstileSiteKey) {
+      updateMaxBlockState((prev) => ({
+        auth: { ...prev.auth, turnstileSiteKey: siteKey },
+      }));
+    }
 
     let cancelled = false;
+    setTurnstileFailed(false);
     void loadTurnstileScript()
       .then((api) => {
         if (cancelled || !turnstileRef.current) return;
@@ -66,16 +84,21 @@ export default function UnlockGateDialog() {
           theme: 'dark',
           size: 'flexible',
           action: 'auth_otp_request',
-          callback: (tok: string) => setTurnstileToken(tok),
+          callback: (tok: string) => {
+            setTurnstileFailed(false);
+            setTurnstileToken(tok);
+          },
           'expired-callback': () => setTurnstileToken(''),
           'error-callback': () => {
             setTurnstileToken('');
+            setTurnstileFailed(true);
             setError('Bot verification error — please reload the widget.');
           },
         });
       })
       .catch(() => {
         if (!cancelled) {
+          setTurnstileFailed(true);
           setError('Unable to load human verification widget. Check your connection.');
         }
       });
@@ -91,8 +114,9 @@ export default function UnlockGateDialog() {
         widgetIdRef.current = '';
       }
       setTurnstileToken('');
+      setTurnstileFailed(false);
     };
-  }, [store.gateOpen, step, store.auth.turnstileSiteKey]);
+  }, [store.gateOpen, step, store.auth.turnstileSiteKey, turnstileNonce]);
 
   useEffect(() => {
     if (step === 'otp') {
@@ -104,6 +128,7 @@ export default function UnlockGateDialog() {
     setError('');
     setOtpCode('');
     setTurnstileToken('');
+    setTurnstileFailed(false);
     setStep('email');
     closeUnlockGate();
   };
@@ -258,18 +283,39 @@ export default function UnlockGateDialog() {
             </div>
 
             {error && (
-              <p role="alert" className="font-mono text-xs text-[#ffb499]">
-                {error}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p role="alert" className="font-mono text-xs text-[#ffb499]">
+                  {error}
+                </p>
+                {requiresTurnstile && !turnstileToken && turnstileFailed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      setTurnstileFailed(false);
+                      setTurnstileNonce((n) => n + 1);
+                    }}
+                    className="font-mono text-[11px] text-[#c4b5fd] hover:underline cursor-pointer"
+                  >
+                    Retry check
+                  </button>
+                )}
+              </div>
             )}
 
             <button
               type="submit"
-              disabled={busy || !email.trim() || !store.auth.emailAuthReady}
+              disabled={busy || !email.trim() || !store.auth.emailAuthReady || blockForTurnstile}
               className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#ff4d00] text-[#09090b] font-mono text-xs font-bold uppercase tracking-wider hover:brightness-110 disabled:opacity-40 cursor-pointer"
             >
               <Mail className="size-4" aria-hidden="true" />
-              <span>{busy ? 'Sending code...' : 'Send 6-Digit Code'}</span>
+              <span>
+                {busy
+                  ? 'Sending code...'
+                  : blockForTurnstile
+                    ? 'Verifying browser...'
+                    : 'Send 6-Digit Code'}
+              </span>
             </button>
           </form>
         )}

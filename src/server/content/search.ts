@@ -39,6 +39,8 @@ interface SearchCandidate {
   badge?: string;
   fields: Array<{ weight: number; text: string }>;
   rawSnippet: string;
+  fallbackSnippet?: string;
+  sqlBodyMatched?: boolean;
 }
 
 const SITE_ORIGIN = 'https://blocking.net';
@@ -49,6 +51,7 @@ const SEARCH_STOP_WORDS = new Set([
 
 let cachedStaticArticles: StaticArticleSearchEntry[] | null = null;
 let cachedStaticCandidates: SearchCandidate[] | null = null;
+let cachedGlossaryCandidates: SearchCandidate[] | null = null;
 
 function tokenizeQuery(query: string): string[] {
   const normalized = query.toLowerCase().trim();
@@ -76,7 +79,7 @@ function tokenizeQuery(query: string): string[] {
   return out.slice(0, 8);
 }
 
-function buildSnippet(raw: string, maxLen = 190): string {
+function buildSnippet(raw: string, maxLen = 190, tokens: string[] = []): string {
   const cleaned = raw
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
@@ -84,7 +87,26 @@ function buildSnippet(raw: string, maxLen = 190): string {
     .replace(/[#>*_~|]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return cleaned.length <= maxLen ? cleaned : `${cleaned.slice(0, maxLen).trimEnd()}…`;
+  if (cleaned.length <= maxLen) return cleaned;
+
+  if (tokens.length > 0) {
+    const lower = cleaned.toLowerCase();
+    let bestIdx = -1;
+    for (const tok of tokens) {
+      const idx = lower.indexOf(tok);
+      if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) {
+        bestIdx = idx;
+      }
+    }
+    if (bestIdx > 120) {
+      const start = Math.max(0, bestIdx - Math.floor(maxLen / 3));
+      const end = Math.min(cleaned.length, start + maxLen);
+      const slice = cleaned.slice(start, end).trim();
+      return `${start > 0 ? '…' : ''}${slice}${end < cleaned.length ? '…' : ''}`;
+    }
+  }
+
+  return `${cleaned.slice(0, maxLen).trimEnd()}…`;
 }
 
 function makeWordBoundaryRegex(tok: string): RegExp {
@@ -130,11 +152,19 @@ function scoreCandidate(cand: SearchCandidate, fullQueryLower: string, tokens: s
   if (tokens.length >= 2 && matchedTokenCount === tokens.length) {
     score += 18;
   }
+  if (score === 0 && cand.sqlBodyMatched) {
+    score = 2;
+  }
   return score;
 }
 
-async function loadStaticArticles(env?: Partial<AppBindings>, origin?: string): Promise<StaticArticleSearchEntry[]> {
-  if (cachedStaticArticles && cachedStaticArticles.length > 0) return cachedStaticArticles;
+async function loadStaticArticles(
+  env?: Partial<AppBindings>,
+  origin?: string
+): Promise<{ entries: StaticArticleSearchEntry[]; degraded: boolean }> {
+  if (cachedStaticArticles && cachedStaticArticles.length > 0) {
+    return { entries: cachedStaticArticles, degraded: false };
+  }
 
   // In Cloudflare Workers (`env?.ASSETS` present), never fall through to `node:fs`
   // or poison the isolate cache with `[]` on transient ASSETS failures.
@@ -146,7 +176,7 @@ async function loadStaticArticles(env?: Partial<AppBindings>, origin?: string): 
         const parsed = (await res.json()) as StaticArticleSearchEntry[];
         if (Array.isArray(parsed) && parsed.length > 0) {
           cachedStaticArticles = parsed;
-          return parsed;
+          return { entries: parsed, degraded: false };
         }
       }
     } catch (err) {
@@ -157,7 +187,7 @@ async function loadStaticArticles(env?: Partial<AppBindings>, origin?: string): 
         })
       );
     }
-    return [];
+    return { entries: [], degraded: true };
   }
 
   // Guarded Node CLI fallback (`hono request`, `node --test`) — 0 bytes bundled into Workers
@@ -182,15 +212,51 @@ async function loadStaticArticles(env?: Partial<AppBindings>, origin?: string): 
     if (entries.length > 0) {
       cachedStaticArticles = entries;
     }
-    return entries;
+    return { entries, degraded: false };
   } catch {
-    return [];
+    return { entries: [], degraded: true };
   }
 }
 
-async function getStaticCandidates(env?: Partial<AppBindings>, origin?: string): Promise<SearchCandidate[]> {
-  if (cachedStaticCandidates) return cachedStaticCandidates;
-  const articles = await loadStaticArticles(env, origin);
+function getGlossaryCandidates(): SearchCandidate[] {
+  if (cachedGlossaryCandidates) return cachedGlossaryCandidates;
+  const candidates: SearchCandidate[] = [];
+  for (const term of GLOSSARY_TERMS) {
+    const itemPath = `/glossary/#${term.id}`;
+    candidates.push({
+      type: 'glossary',
+      id: term.id,
+      slug: term.id,
+      title: term.term,
+      subtitle: term.category,
+      category: term.category,
+      path: itemPath,
+      url: `${SITE_ORIGIN}${itemPath}`,
+      badge: term.category,
+      rawSnippet: term.plain_english,
+      fallbackSnippet: term.cynics_translation,
+      fields: [
+        { weight: 18, text: term.term.toLowerCase() },
+        { weight: 16, text: term.id.toLowerCase() },
+        { weight: 8, text: term.category.toLowerCase() },
+        { weight: 6, text: term.plain_english.toLowerCase() },
+        { weight: 4, text: term.cynics_translation.toLowerCase() },
+        { weight: 5, text: (term.related ?? []).join(' ').toLowerCase() },
+      ],
+    });
+  }
+  cachedGlossaryCandidates = candidates;
+  return candidates;
+}
+
+async function getStaticArticleCandidates(
+  env?: Partial<AppBindings>,
+  origin?: string
+): Promise<{ candidates: SearchCandidate[]; degraded: boolean }> {
+  if (cachedStaticCandidates) {
+    return { candidates: cachedStaticCandidates, degraded: false };
+  }
+  const { entries: articles, degraded } = await loadStaticArticles(env, origin);
   const candidates: SearchCandidate[] = [];
 
   for (const item of articles) {
@@ -207,6 +273,7 @@ async function getStaticCandidates(env?: Partial<AppBindings>, origin?: string):
       publishedAt: item.publishedAt || undefined,
       badge: item.type === 'report' ? item.category : `${String(item.track || 'GUIDE').toUpperCase()} · STEP ${item.stepOrder ?? 1}`,
       rawSnippet: item.subtitle || item.keyTakeaways.join(' ') || item.bodyExcerpt,
+      fallbackSnippet: item.bodyExcerpt,
       fields: [
         { weight: 16, text: item.title.toLowerCase() },
         { weight: 15, text: item.slug.toLowerCase() },
@@ -219,37 +286,13 @@ async function getStaticCandidates(env?: Partial<AppBindings>, origin?: string):
     });
   }
 
-  for (const term of GLOSSARY_TERMS) {
-    const itemPath = `/glossary/#${term.id}`;
-    candidates.push({
-      type: 'glossary',
-      id: term.id,
-      slug: term.id,
-      title: term.term,
-      subtitle: term.category,
-      category: term.category,
-      path: itemPath,
-      url: `${SITE_ORIGIN}${itemPath}`,
-      badge: term.category,
-      rawSnippet: term.plain_english,
-      fields: [
-        { weight: 18, text: term.term.toLowerCase() },
-        { weight: 16, text: term.id.toLowerCase() },
-        { weight: 8, text: term.category.toLowerCase() },
-        { weight: 6, text: term.plain_english.toLowerCase() },
-        { weight: 4, text: term.cynics_translation.toLowerCase() },
-        { weight: 5, text: (term.related ?? []).join(' ').toLowerCase() },
-      ],
-    });
-  }
-
   if (articles.length > 0) {
     cachedStaticCandidates = candidates;
   }
-  return candidates;
+  return { candidates, degraded };
 }
 
-export async function searchBlockingCorpus(
+export async function searchBlockingCorpusWithMeta(
   env: Partial<AppBindings> | undefined,
   query: string,
   opts: {
@@ -257,17 +300,33 @@ export async function searchBlockingCorpus(
     limit?: number;
     origin?: string;
   } = {}
-): Promise<UnifiedSearchResult[]> {
+): Promise<{ results: UnifiedSearchResult[]; degraded: boolean }> {
   const fullQueryLower = query.trim().toLowerCase();
   const tokens = tokenizeQuery(query);
   const limit = Math.min(40, Math.max(1, Math.floor(opts.limit ?? 12)));
   const allowedTypes =
     opts.types && opts.types.length > 0 ? new Set<SearchCollectionType>(opts.types) : null;
 
-  const staticCandidates = await getStaticCandidates(env, opts.origin);
-  const candidates: SearchCandidate[] = staticCandidates.filter(
-    (c) => !allowedTypes || allowedTypes.has(c.type)
-  );
+  const needsStaticArticles =
+    !allowedTypes || allowedTypes.has('report') || allowedTypes.has('learn');
+  const needsGlossary = !allowedTypes || allowedTypes.has('glossary');
+
+  let degraded = false;
+  const candidates: SearchCandidate[] = [];
+
+  if (needsStaticArticles) {
+    const staticLoaded = await getStaticArticleCandidates(env, opts.origin);
+    if (staticLoaded.degraded) degraded = true;
+    for (const c of staticLoaded.candidates) {
+      if (!allowedTypes || allowedTypes.has(c.type)) {
+        candidates.push(c);
+      }
+    }
+  }
+
+  if (needsGlossary) {
+    candidates.push(...getGlossaryCandidates());
+  }
 
   const db = env?.DB;
   if (db) {
@@ -278,6 +337,9 @@ export async function searchBlockingCorpus(
       shouldLoadRoasts ? searchRoastSignals(db, tokens, 60) : Promise.resolve([]),
       shouldLoadBriefs ? searchListedBriefs(db, tokens, 60) : Promise.resolve([]),
     ]);
+
+    if (shouldLoadRoasts && roastsRes.status === 'rejected') degraded = true;
+    if (shouldLoadBriefs && briefsRes.status === 'rejected') degraded = true;
 
     if (roastsRes.status === 'fulfilled') {
       for (const r of roastsRes.value) {
@@ -295,6 +357,8 @@ export async function searchBlockingCorpus(
           publishedAt: r.publishedAt,
           badge: r.verdictStamp,
           rawSnippet: r.caption || r.bodyExcerpt,
+          fallbackSnippet: r.bodyExcerpt,
+          sqlBodyMatched: tokens.length > 0,
           fields: [
             { weight: 16, text: r.title.toLowerCase() },
             { weight: 14, text: r.slug.toLowerCase() },
@@ -322,6 +386,8 @@ export async function searchBlockingCorpus(
           publishedAt: b.createdAt,
           badge: b.verdictBadge,
           rawSnippet: b.keyRisks.join(' · ') || b.summaryExcerpt,
+          fallbackSnippet: b.summaryExcerpt,
+          sqlBodyMatched: tokens.length > 0,
           fields: [
             { weight: 16, text: b.query.toLowerCase() },
             { weight: 14, text: b.slug.toLowerCase() },
@@ -338,13 +404,21 @@ export async function searchBlockingCorpus(
   for (const cand of candidates) {
     const score = scoreCandidate(cand, fullQueryLower, tokens);
     if (fullQueryLower && score <= 0) continue;
+    const fallback = cand.fallbackSnippet || '';
+    const snippetSource =
+      tokens.length > 0 &&
+      !tokens.some((tok) => cand.rawSnippet.toLowerCase().includes(tok)) &&
+      fallback &&
+      tokens.some((tok) => fallback.toLowerCase().includes(tok))
+        ? fallback
+        : cand.rawSnippet;
     scored.push({
       type: cand.type,
       id: cand.id,
       slug: cand.slug,
       title: cand.title,
       subtitle: cand.subtitle,
-      snippet: buildSnippet(cand.rawSnippet),
+      snippet: buildSnippet(snippetSource, 190, tokens),
       category: cand.category,
       path: cand.path,
       url: cand.url,
@@ -360,11 +434,24 @@ export async function searchBlockingCorpus(
     return (b.publishedAt || '').localeCompare(a.publishedAt || '');
   });
 
-  return scored.slice(0, limit);
+  return { results: scored.slice(0, limit), degraded };
+}
+
+export async function searchBlockingCorpus(
+  env: Partial<AppBindings> | undefined,
+  query: string,
+  opts: {
+    types?: SearchCollectionType[];
+    limit?: number;
+    origin?: string;
+  } = {}
+): Promise<UnifiedSearchResult[]> {
+  return (await searchBlockingCorpusWithMeta(env, query, opts)).results;
 }
 
 /** Test helper to reset isolate cache between fixture runs. */
 export function _resetSearchIndexCacheForTests(): void {
   cachedStaticArticles = null;
   cachedStaticCandidates = null;
+  cachedGlossaryCandidates = null;
 }

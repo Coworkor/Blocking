@@ -8,7 +8,7 @@ import BriefsTicker from '../components/editorial/BriefsTicker';
 import SignalRadar from '../components/editorial/SignalRadar';
 import StartHereTabs from '../components/editorial/StartHereTabs';
 import AgentSandbox from '../components/interactive/AgentSandbox';
-import { listPublicBriefs, listRoastSignals } from '../server/db/client';
+import { countPublishedRoasts, listPublicBriefs, listRoastSignals } from '../server/db/client';
 import { buildXIntentUrl, wordTrim } from '../lib/share';
 import { resolveRoastCaption } from '../lib/roast-caption';
 import { GLOSSARY_TERMS } from '../data/glossary';
@@ -20,12 +20,14 @@ import {
 } from '../lib/seo';
 
 const db = (env as { DB?: D1Database }).DB;
-const [roasts, curatedBriefs, reports, learnEntries] = await Promise.all([
+const [roasts, publishedRoastCount, curatedBriefs, reports, learnEntries] = await Promise.all([
   db ? listRoastSignals(db, 10) : Promise.resolve([]),
+  db ? countPublishedRoasts(db) : Promise.resolve(0),
   db ? listPublicBriefs(db, 8, true) : Promise.resolve([]),
   getCollection('reports'),
   getCollection('learn'),
 ]);
+const totalRoastCount = Math.max(publishedRoastCount, roasts.length);
 
 const heroRoast = roasts[0];
 const sortedReports = [...reports].sort((a, b) => b.data.publishedAt.localeCompare(a.data.publishedAt));
@@ -52,7 +54,7 @@ const heroOgImage = heroRoast?.mediaR2Key
   ? `https://blocking.net/api/media/${heroRoast.mediaR2Key}`
   : undefined;
 
-const heroPlateNumber = String(roasts.length || 1).padStart(3, '0');
+const heroPlateNumber = String(totalRoastCount || 1).padStart(3, '0');
 const heroCaption = heroRoast
   ? resolveRoastCaption(heroRoast)
   : 'Where autonomous capital meets autonomous exit liquidity.';
@@ -177,7 +179,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
       <div class="px-5 py-3 border-t border-white/10 bg-[#0d0d10] flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-white/80">
         <span class="uppercase tracking-wider">EDITION ARCHIVE &middot; ZERO PAID TOKEN SHILLS</span>
         <div class="flex flex-wrap items-center gap-4 text-white/70">
-          <span>{roasts.length} EDITORIAL ROASTS</span>
+          <span>{totalRoastCount} EDITORIAL ROASTS</span>
           <span>&middot;</span>
           <span>{sortedReports.length} DEEP DIVES</span>
           <span>&middot;</span>
@@ -295,7 +297,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-re
       <div class="bento-cell px-6 py-7 sm:py-9 flex flex-col justify-between gap-3">
         <div class="sanity-halftone-plate inline-flex items-center w-fit px-3.5 py-1.5 border border-grid">
           <span class="font-sans text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] tabular-nums text-ink leading-none">
-            {String(roasts.length).padStart(2, '0')}
+            {String(totalRoastCount).padStart(2, '0')}
           </span>
         </div>
         <div>

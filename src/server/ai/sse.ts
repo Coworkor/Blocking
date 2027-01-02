@@ -95,17 +95,41 @@ export async function createFirstTokenGatedStream(opts: {
     opts.onCleanup?.();
   };
 
-  const raceWithTimeout = async <T>(p: Promise<T>, label: string): Promise<T> => {
+  const ttfbDeadline = Date.now() + opts.ttfbTimeoutMs;
+
+  const raceWithDeadlineAndAbort = async <T>(p: Promise<T>): Promise<T> => {
+    const remainingMs = Math.max(0, ttfbDeadline - Date.now());
+    if (opts.externalSignal?.aborted) {
+      throw new Error('Client aborted AI stream');
+    }
+    if (remainingMs <= 0) {
+      opts.upstreamAbort?.abort(new Error('Upstream TTFB timeout'));
+      throw new Error(`Stream TTFB timeout (${opts.ttfbTimeoutMs}ms)`);
+    }
     let localTimer: ReturnType<typeof setTimeout> | null = null;
+    let onAbort: (() => void) | null = null;
     try {
       return await Promise.race([
         p,
         new Promise<never>((_, reject) => {
-          localTimer = setTimeout(() => reject(new Error(label)), opts.ttfbTimeoutMs);
+          localTimer = setTimeout(() => {
+            opts.upstreamAbort?.abort(new Error('Upstream TTFB timeout'));
+            reject(new Error(`Stream TTFB timeout (${opts.ttfbTimeoutMs}ms)`));
+          }, remainingMs);
+          if (opts.externalSignal) {
+            onAbort = () => {
+              opts.upstreamAbort?.abort(opts.externalSignal?.reason);
+              reject(new Error('Client aborted AI stream'));
+            };
+            opts.externalSignal.addEventListener('abort', onAbort, { once: true });
+          }
         }),
       ]);
     } finally {
       if (localTimer) clearTimeout(localTimer);
+      if (opts.externalSignal && onAbort) {
+        opts.externalSignal.removeEventListener('abort', onAbort);
+      }
     }
   };
 
@@ -114,10 +138,7 @@ export async function createFirstTokenGatedStream(opts: {
       if (opts.externalSignal?.aborted) {
         throw new Error('Client aborted AI stream');
       }
-      const { value, done } = await raceWithTimeout(
-        reader.read(),
-        `Stream TTFB timeout (${opts.ttfbTimeoutMs}ms)`
-      );
+      const { value, done } = await raceWithDeadlineAndAbort(reader.read());
       if (done) {
         buffer += decoder.decode();
         if (buffer.trim()) {
@@ -297,13 +318,14 @@ export async function createFirstTokenGatedStream(opts: {
  */
 export function createStageSSEStream(
   runAbort: AbortController,
-  runner: (emit: (payload: Record<string, unknown>) => void) => Promise<void>
+  runner: (emit: (payload: Record<string, unknown>) => void) => Promise<void>,
+  opts?: { waitUntil?: (p: Promise<unknown>) => void }
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let closed = false;
 
   return new ReadableStream<Uint8Array>({
-    async start(controller) {
+    start(controller) {
       const emit = (payload: Record<string, unknown>) => {
         if (closed) return;
         try {
@@ -313,18 +335,28 @@ export function createStageSSEStream(
         }
       };
 
-      try {
-        await runner(emit);
-      } finally {
-        if (!closed) {
-          closed = true;
-          try {
-            controller.close();
-          } catch {
-            // already closed
+      const task = (async () => {
+        try {
+          await runner(emit);
+        } catch {
+          emit({
+            stage: 'error',
+            code: 'UPSTREAM_UNAVAILABLE',
+            error: 'Research pipeline failed',
+          });
+        } finally {
+          if (!closed) {
+            closed = true;
+            try {
+              controller.close();
+            } catch {
+              // already closed
+            }
           }
         }
-      }
+      })();
+      opts?.waitUntil?.(task.catch(() => undefined));
+      return task;
     },
     cancel() {
       closed = true;

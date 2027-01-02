@@ -7,7 +7,7 @@ import { buildBreadcrumbList } from '../../lib/seo';
 import { listPublicBriefs } from '../../server/db/client';
 
 const db = (env as { DB?: D1Database }).DB;
-const briefs = db ? await listPublicBriefs(db, 30) : [];
+const briefs = db ? await listPublicBriefs(db, 200) : [];
 
 function isPositiveVerdict(v: string): boolean {
   const u = v.toUpperCase();

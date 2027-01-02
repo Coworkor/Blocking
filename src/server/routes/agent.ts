@@ -321,6 +321,7 @@ agentRoutes.post('/agent/companion', async (c) => {
       history: parsed.data.history,
       enableWebSearch: webSearchRequested,
       signal: runAbort.signal,
+      waitUntil: (p) => safeWaitUntil(c, p),
     });
   } catch (err) {
     c.req.raw.signal.removeEventListener('abort', onReqAbort);
@@ -329,13 +330,15 @@ agentRoutes.post('/agent/companion', async (c) => {
     let nextRemaining = remaining;
 
     if (!isAbort && reservation && c.env?.DB) {
-      const ref = await refundQuotaBoundedAtomic(
+      const refPromise = refundQuotaBoundedAtomic(
         c.env.DB,
         reservation.identifierHash,
         'companion',
         USER_DAILY_REFUND_LIMIT,
         reservation.dateUtc
       );
+      safeWaitUntil(c, refPromise);
+      const ref = await refPromise;
       refunded = ref.refunded;
       if (refunded) nextRemaining = Math.min(limit, remaining + 1);
     }
@@ -469,13 +472,15 @@ agentRoutes.post('/agent/research', requireAuth, async (c) => {
 
     let synthesisDispatched = false;
     const maybeRefund = async (): Promise<{ refunded: boolean; remaining: number }> => {
-      const ref = await refundQuotaBoundedAtomic(
+      const refPromise = refundQuotaBoundedAtomic(
         c.env.DB,
         quota.identifierHash,
         'research',
         USER_DAILY_REFUND_LIMIT,
         quota.dateUtc
       );
+      safeWaitUntil(c, refPromise);
+      const ref = await refPromise;
       return {
         refunded: ref.refunded,
         remaining: ref.refunded
@@ -607,9 +612,13 @@ agentRoutes.post('/agent/research', requireAuth, async (c) => {
   };
 
   if (wantsSSE) {
-    const stream = createStageSSEStream(runAbort, async (emit) => {
-      await executePipeline((stage, extra) => emit({ stage, ...(extra ?? {}) }));
-    });
+    const stream = createStageSSEStream(
+      runAbort,
+      async (emit) => {
+        await executePipeline((stage, extra) => emit({ stage, ...(extra ?? {}) }));
+      },
+      { waitUntil: (p) => safeWaitUntil(c, p) }
+    );
     c.header('content-type', 'text/event-stream; charset=utf-8');
     c.header('cache-control', 'no-cache, no-transform');
     c.header('connection', 'keep-alive');

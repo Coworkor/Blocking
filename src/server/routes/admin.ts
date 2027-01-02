@@ -224,10 +224,14 @@ adminRoutes.post('/admin/seed-cartoons', requireAdmin, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { slug?: string; limit?: number; force?: boolean };
   const rawLim = Number(body?.limit ?? 2);
   const limit = Number.isFinite(rawLim) ? Math.min(4, Math.max(1, Math.floor(rawLim))) : 2;
-  const roasts = await listRoastSignals(c.env.DB, 20, true);
-  const targets = body?.slug
-    ? roasts.filter((r) => r.slug === body.slug)
-    : roasts.filter((r) => body?.force || !r.mediaR2Key).slice(0, limit);
+  const slugTarget = body?.slug?.trim();
+  const targets = slugTarget
+    ? [await getRoastBySlug(c.env.DB, slugTarget, true)].filter(
+        (r): r is NonNullable<typeof r> => r !== null
+      )
+    : (await listRoastSignals(c.env.DB, 200, true))
+        .filter((r) => body?.force || !r.mediaR2Key)
+        .slice(0, limit);
 
   const generated: Array<{ slug: string; mediaR2Key: string | null; provider: string }> = [];
   for (const r of targets) {

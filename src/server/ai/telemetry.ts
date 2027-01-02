@@ -280,6 +280,10 @@ export function matchChainFromQuery(
   return null;
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export function isAcceptableCoinMatch(
   coin: { id: string; name: string; symbol: string; market_cap_rank?: number | null },
   keyword: string
@@ -289,9 +293,19 @@ export function isAcceptableCoinMatch(
     return false;
   }
   const kw = keyword.toLowerCase().trim();
-  const sym = coin.symbol.toLowerCase();
-  const name = coin.name.toLowerCase();
-  return sym === kw || name === kw || name.includes(kw) || kw.includes(sym);
+  if (!kw) return false;
+  const sym = coin.symbol.toLowerCase().trim();
+  const name = coin.name.toLowerCase().trim();
+  if (sym === kw || name === kw) return true;
+  if (kw.length >= 3) {
+    const kwWord = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(kw)}(?:[^a-z0-9]|$)`, 'i');
+    if (kwWord.test(name)) return true;
+  }
+  if (sym.length >= 3) {
+    const symWord = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(sym)}(?:[^a-z0-9]|$)`, 'i');
+    if (symWord.test(kw)) return true;
+  }
+  return false;
 }
 
 async function resolveCoinGeckoIds(
