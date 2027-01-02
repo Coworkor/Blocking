@@ -167,6 +167,26 @@ describe('Git-tag release notes & RELEASES.md ledger', () => {
       assert.equal(diff.roasts.added.length, 1);
       assert.deepEqual(diff.platformFiles, ['src/server/routes/public.ts']);
 
+      const noopDiff = computeReleaseDiff({
+        sinceRef: 'release/2027-01-02',
+        opts: { reportsDir, learnDir, roastsDir, briefsDir, glossaryPath, changedPaths: [] },
+      });
+      assert.equal(noopDiff.releaseKind, 'noop');
+
+      const glossaryDiff = computeReleaseDiff({
+        sinceRef: 'release/2027-01-02',
+        opts: {
+          reportsDir,
+          learnDir,
+          roastsDir,
+          briefsDir,
+          glossaryPath,
+          changedPaths: [{ status: 'M', filePath: 'src/content/glossary/terms.json' }],
+        },
+      });
+      assert.equal(glossaryDiff.releaseKind, 'content');
+      assert.equal(glossaryDiff.glossary.updated, true);
+
       const older = renderReleaseEntryMarkdown(diff, {
         releaseTag: 'release/2027-01-01',
         workerVersionId: 'old-ver-1111',
@@ -311,8 +331,12 @@ describe('zero-arg editorial:notes, editorial:release & editorial:rollback CLI',
 
     const rbPreview = spawnSync('node', [cli, 'rollback'], { encoding: 'utf8' });
     assert.equal(rbPreview.status, 0, rbPreview.stderr);
-    assert.match(rbPreview.stdout, /DRY-RUN.*BLOCKING Rollback Plan \(from release\/2027-01-01\)/);
-    assert.match(rbPreview.stdout, /339a7999-8e8e-4bef-bc82-ac67b593ab3b/);
+    assert.match(rbPreview.stdout, /DRY-RUN.*BLOCKING Rollback Plan \(from release\/20\d\d-\d\d-\d\d/);
+    assert.match(rbPreview.stdout, /"version_id":"[0-9a-f-]{8,}"/);
+
+    const rbPinned = spawnSync('node', [cli, 'rollback', '--tag', 'release/2027-01-01'], { encoding: 'utf8' });
+    assert.equal(rbPinned.status, 0, rbPinned.stderr);
+    assert.match(rbPinned.stdout, /339a7999-8e8e-4bef-bc82-ac67b593ab3b/);
   });
 
   it('refuses --deploy on dirty working tree cleanly without mutating files', () => {

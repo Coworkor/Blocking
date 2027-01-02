@@ -177,6 +177,7 @@ const CANONICAL_ROOT_HOSTS = new Set([
   'docs.arbitrum.foundation',
   'learnbittensor.org',
   'agent.massive.com',
+  'ethbench.ai',
 ]);
 
 export function findRootOnlyExternalLinks(md) {

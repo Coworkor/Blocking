@@ -219,7 +219,7 @@ export function computeReleaseDiff({ sinceRef, opts = {} } = {}) {
       classified.briefs.removed.length +
       glossaryAdded.length +
       glossaryRemoved.length >
-    0;
+    0 || classified.glossaryChanged;
   const hasPlatformChange = classified.platformFiles.length > 0;
   const releaseKind = !baseRef
     ? 'baseline'
@@ -227,7 +227,9 @@ export function computeReleaseDiff({ sinceRef, opts = {} } = {}) {
       ? 'content+platform'
       : hasContentChange
         ? 'content'
-        : 'platform';
+        : hasPlatformChange
+          ? 'platform'
+          : 'noop';
 
   return {
     baseRef: baseRef || null,
@@ -263,6 +265,7 @@ export function computeReleaseDiff({ sinceRef, opts = {} } = {}) {
     glossary: {
       added: glossaryAdded,
       removed: glossaryRemoved,
+      updated: Boolean(classified.glossaryChanged && glossaryAdded.length === 0 && glossaryRemoved.length === 0),
     },
     platformFiles: classified.platformFiles,
   };
@@ -333,6 +336,7 @@ export function renderReleaseEntryMarkdown(diff, meta = {}) {
   for (const b of diff.briefs.added) changes.push(`- **[NEW Brief]** [${b.query || b.slug}](${b.url}) — \`${b.verdictBadge || ''}\``);
   for (const b of diff.briefs.updated) changes.push(`- **[Updated Brief]** [${b.query || b.slug}](${b.url})`);
   for (const t of diff.glossary.added) changes.push(`- **[NEW Term]** [${t.term}](${t.url}) (\`${t.id}\`)`);
+  if (diff.glossary?.updated) changes.push(`- **[Updated Glossary]** [Glossary](${SITE_ORIGIN}/glossary/)`);
   if (diff.platformFiles?.length) {
     changes.push(`- **Platform files changed (${diff.platformFiles.length}):** ${diff.platformFiles.slice(0, 8).map((p) => `\`${p}\``).join(', ')}${diff.platformFiles.length > 8 ? ', …' : ''}`);
   }
