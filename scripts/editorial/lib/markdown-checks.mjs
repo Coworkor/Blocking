@@ -221,18 +221,25 @@ const PLAIN_NUMERIC_BACKTICK_RE = new RegExp(
   'i'
 );
 const QUOTED_PROSE_BACKTICK_RE = /^"[A-Za-z][^"]*\s+[^"]+"$/;
+const BARE_VERSION_BACKTICK_RE = /^v?\d+\.\d+(?:\.\d+)*\+?$/i;
 
-export function isPlainProseBacktick(inner) {
-  if (!inner || /[<>{}]/.test(inner) || /^0x/i.test(inner)) return false;
-  return PLAIN_NUMERIC_BACKTICK_RE.test(inner) || QUOTED_PROSE_BACKTICK_RE.test(inner);
+export function isPlainProseBacktick(inner, { allowAngleBrackets = false } = {}) {
+  if (!inner || /[{}]/.test(inner) || /^0x/i.test(inner)) return false;
+  if (!allowAngleBrackets && /[<>]/.test(inner)) return false;
+  const normalized = allowAngleBrackets ? inner.replace(/^(?:<=|>=|<|>)\s*/, '') : inner;
+  return (
+    PLAIN_NUMERIC_BACKTICK_RE.test(normalized) ||
+    BARE_VERSION_BACKTICK_RE.test(normalized) ||
+    QUOTED_PROSE_BACKTICK_RE.test(normalized)
+  );
 }
 
-export function findExcessiveBacktickNumbers(md) {
+export function findExcessiveBacktickNumbers(md, opts = {}) {
   const prose = stripHtmlComments(stripFencedCodeBlocks(md));
   const hits = [];
   for (const m of prose.matchAll(/`([^`\n]+)`/g)) {
     const inner = m[1].trim();
-    if (isPlainProseBacktick(inner)) {
+    if (isPlainProseBacktick(inner, opts)) {
       hits.push(inner);
     }
   }

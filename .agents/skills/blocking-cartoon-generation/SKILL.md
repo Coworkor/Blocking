@@ -1,41 +1,21 @@
 ---
 name: blocking-cartoon-generation
 description: >-
-  Use when designing high-virality social-media satirical visuals, invoking a dedicated Creative Visual Director subagent with pre-allocated non-monotonous art styles, few-shot satirical ideation meta-prompts, canonical 5-field JSON prompts with native Nano Banana 3 typography, strictly serial generation, and visual QA.
+  Use when engineering high-propagation memetic visuals and satirical artifacts for X and Telegram: optimizing for zero-context shareability, social currency, non-monotonous transmission formats (found artifacts, X-ray cutaways, interface subversion, reply-dunk memes), canonical 5-field Nano Banana 3 JSON prompts, serial generation, and visual QA.
 ---
 
-# BLOCKING Viral Social-Media Visual Satire (Multi-Style)
+# BLOCKING Memetic Propagation & Visual Satire
 
-We design **scroll-stopping, share-worthy satirical visuals for X, Telegram, and social feeds**—never one monotonous monochrome house style. Modern generators (**Nano Banana 3** et al.) excel across photorealism, 3D clay/vinyl dioramas, retro ad print, pop-art comics, constructivist posters, and broken software UI parodies—while rendering crisp native dialogue balloons, stickers, signs, and UI dialogs directly inside the frame.
+**100x Propagation Bar (The Forwarding Impulse Test):** An image succeeds **only** if a tired builder, trader, or founder scrolling X at 2x speed stops, screenshots or saves it, and drops it into a Telegram group chat or Quote-Tweet **with zero link or caption required**. Art style is strictly downstream of propagation format—never slap a new paint texture onto the same tired left-vs-right comparison cartoon. **Explicitly ban defaulting to symmetrical split-screens and "Ben Garrison over-labeling" (three ALL-CAPS headline statistics pasted onto props).**
 
-## Decoupled Three-Step Pipeline
+## Three First-Principles Propagation Laws
 
-### Step 1: Pre-Lock Style Slots & Ideate via Few-Shot Director Meta-Prompt
+1. **Transmission Archetype Before Art Style (`viralFormatSlots`):** Pre-allocate disjoint **propagation formats & compositional topologies** across every batch—*Found-Artifact Double-Take*, *Structural Cutaway / X-Ray Exposure*, *Deadpan Interface / Document Subversion*, *Reusable Reply-Dunk Archetype*, and *Single-Frame Cinematic Irony*—varying camera geometry (overhead flat-lay, macro evidence shot, airport scanner, 2am first-person POV, clinical document). Select rendering medium purely to maximize verisimilitude and emotional sting for that artifact.
+2. **Semiotic Economy & Deadpan Vernacular (`350px` Zero-Context Hit):** Every pixel must earn its space on a `350px` phone screen (`<= 3` dominant focal zones, generous negative space, zero micro-carriers like lapel pins or tiny badges). Replace robotic ALL-CAPS telemetry banners with **deadpan human vernacular**—authentic thermal-receipt lines, pharma side-effect warnings, OSHA stickers, OS crash prompts, or **0–1 razor-sharp lines** when staging carries the sting. Enforce *signifier-signified coherence* and *counter-PR foil tension*.
+3. **Barthesian Visual-Verbal Relay & Prompt-Image Immutability:** Split meaning without echo: the in-frame artifact operates as **standalone viral ammunition**; the plain-text web **`<figcaption>` (`<= 140` chars)** supplies the dry empirical receipt with zero verbatim overlap. Dispatch `image-generator` **strictly serially (`Concurrency = 1`)** to prevent `HTTP 503`, audit at high resolution (`read_file`) against the Forwarding Impulse Test, `350px` legibility, and verbatim typography, lock the **exact final 5-field `cartoonPrompt`** matching the approved asset in `src/content/roasts/<slug>.json`, and transcode via `pnpm run editorial:media <raw> -- --slug <slug>`.
 
-1. **Coordinator Style-Slot Pre-Allocation (Zero Collision)**: Before invoking parallel `Creative Visual Director` subagents for a multi-piece batch, assign each Roast a **distinct medium + color mood** inside `fact-ledger.json -> visualStyleSlots` so parallel directors never accidentally converge on the same style or palette.
-2. **Dedicated Creative Visual Director Subagent**: Give the director ONLY the Roast headline, core contradiction, 2–3 verified receipts, its assigned style slot, and [Few-Shot Creative Strategies](./references/creative-strategies.md).
-3. **Require 3 Candidate Gags -> Pick the 1.5-Second Winner**: Each concept must use `<= 3` foreground actors/props, pass the mobile `350px` thumb-stop test, and fuse visual absurdity with surgical in-image text (`1` crisp headline/speech bubble `<= 14 words` + `1–2` `1–3 word` prop/UI tags):
-   - *Anti-PR-Photo Rule (`SHIPPING CODE` / Regulated Milestones)*: On institutional approvals or guardrailed launches, realistic architectural/product scenes must include a comedic physical foil (e.g., an eager payment bot squeezed inside a cramped `$45M GLASS BOX` blocked by a `60-DAY GATE`) so the image never reads like a sincere corporate press photo.
-   - *Web3-Native Visual Anchor*: On AI × crypto security crossovers (e.g., skill poisoning + `EtherHiding`), visually encode the on-chain/agent twist (`SKILL.MD` + glowing Ethereum crystal antenna draining a browser wallet) rather than generic Web2 USB/laptop malware tropes.
+## Execution Pipeline
 
-### Step 2: Compile Canonical 5-Field JSON Prompt + Complementary Web Caption
-
-Embed the winning 5-field `cartoonPrompt` JSON object directly inside `src/content/roasts/<slug>.json` (scaffoldable via `pnpm run editorial:scaffold -- --kind roast --slug <slug>`) following [JSON Prompt Schema](./references/json-prompt-schema.md):
-- `task_name`
-- `intent_and_usage`
-- `visual_concept`
-- `core_elements` (with exact double-quoted verbatim strings)
-- `other_requirements` (`style`, `composition`, `typography_and_lettering`, `text_accuracy`)
-
-**Complementary Caption Rule (`roastSignals[].caption`, `<= 140` chars, plain text)**:
-- *In-image text* delivers the immediate 1.5-second emotional/comedic snap.
-- *Web `<figcaption>`* delivers the dry empirical punchline beneath the frame. Never echo the in-image text word-for-word.
-
-### Step 3: Strictly Serial Generation, Visual QA & Handoff
-
-1. **Serialize `image-generator` Calls (`Concurrency = 1`)**: Dispatch **1** `image-generator` call at a time (wait for completion before launching the next). Parallel image generation frequently triggers `HTTP 503` capacity errors.
-2. **Mandatory Visual & Spelling QA (`read_file` / `view_file`)**: Open every generated `.jpg` directly and verify:
-   - *Direction of irony & anti-PR tension*: Does the visual clearly satirize the friction/trap rather than accidentally looking like polite corporate promotional art?
-   - *Mobile `350px` legibility (especially low floor props)*: Labels on floor wedges, pedestals, or small badges shrink fastest on phone feeds—oversize prop faces and regenerate if secondary text looks cramped next to top banners.
-   - *Exact typography*: Every double-quoted string matches verbatim with zero misspelled characters or stray gibberish. Regenerate or apply a targeted edit if any word or gag direction misses.
-3. **Hand Off to Site Packager**: Deliver verified artifact path + 5-field `cartoonPrompt` JSON object + `caption` (stored directly in `src/content/roasts/<slug>.json` and mirrored in `src/lib/roast-caption.ts`) for perceptual Q88 compression via `pnpm run editorial:media`.
+1. **Format Allocation & Ideation:** Coordinator assigns disjoint `viralFormatSlots` (transmission archetype + camera topology). Give a dedicated `Creative Visual Director` ONLY the Roast headline, core contradiction, 2–3 verified receipts, assigned slot, and [Few-Shot Propagation Strategies](./references/creative-strategies.md); pitch **3 structurally distinct artifact concepts** and ship only the one passing the Forwarding Impulse Test.
+2. **Canonical 5-Field Prompt + Caption:** Compile `cartoonPrompt` (`task_name`, `intent_and_usage`, `visual_concept`, `core_elements`, `other_requirements`) per [JSON Prompt Schema](./references/json-prompt-schema.md), plus complementary `caption` synced to `src/lib/roast-caption.ts`.
+3. **Serial Gen, High-Res QA & Q88 Transcode:** Generate 1 at a time → verify Forwarding Impulse, zero over-labeling, semantic polarity, and `350px` legibility via `read_file` → regenerate if anything feels like a textbook infographic or blurs → lock final `cartoonPrompt` → transcode via `pnpm run editorial:media <raw> -- --slug <slug>`.

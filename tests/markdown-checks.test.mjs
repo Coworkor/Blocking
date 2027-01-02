@@ -76,10 +76,26 @@ describe('markdown-checks', () => {
     );
   });
 
-  it('flags plain numeric, unit-quantity, and quoted-prose backticks while preserving code tokens', () => {
+  it('flags plain numeric, unit-quantity, version, and quoted-prose backticks while preserving code tokens', () => {
     const md =
-      'We saw `0` breaks, `~99%` yes, `$10B+`, `~210,000 EVR`, `$30 billion`, `"Code Red"`, but keep `<5%`, `0x5c975abb`, `EIP-3009`, and `"5000"`.';
-    assert.deepEqual(findExcessiveBacktickNumbers(md), ['0', '~99%', '$10B+', '~210,000 EVR', '$30 billion', '"Code Red"']);
+      'We saw `0` breaks, `~99%` yes, `$10B+`, `~210,000 EVR`, `$30 billion`, `"Code Red"`, `v1.145.3+`, `5.4`, but keep `<5%`, `>$500M`, `0x5c975abb`, `EIP-3009`, and `"5000"`.';
+    assert.deepEqual(findExcessiveBacktickNumbers(md), [
+      '0',
+      '~99%',
+      '$10B+',
+      '~210,000 EVR',
+      '$30 billion',
+      '"Code Red"',
+      'v1.145.3+',
+      '5.4',
+    ]);
+    // Non-MDX Brief summaryMd opts into flagging wrapped plain comparisons like `<5%` / `>$500M`
+    assert.deepEqual(
+      findExcessiveBacktickNumbers('Caps `<0.2%`, `>$500M`, `<24h`, keep `0xdead` and `EIP-3009`.', {
+        allowAngleBrackets: true,
+      }),
+      ['<0.2%', '>$500M', '<24h']
+    );
   });
 
   it('estimates reading time from prose words and code lines', () => {

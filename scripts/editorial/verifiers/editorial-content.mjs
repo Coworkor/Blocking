@@ -127,6 +127,9 @@ export function verifyEditorialCollections(ctx) {
     if (bodyLeaks.length) {
       errors.push(`Roast '${r.slug}' roastBody renders as plain JSX text and must not contain ${bodyLeaks.join(' or ')}`);
     }
+    if (/\bMeanwhile,/.test(r.roastBody || '')) {
+      warnings.push(`Roast '${r.slug}' uses 'Meanwhile,' news-collage splice — bridge via causal mechanism`);
+    }
     for (const urlErr of findForbiddenUrls(`${r.roastBody || ''} ${(r.sourceXUrls || []).join(' ')}`)) {
       errors.push(`Roast '${r.slug}': ${urlErr}`);
     }
@@ -208,7 +211,7 @@ export function verifyEditorialCollections(ctx) {
         `Brief '${b.slug}' has ${briefRootLinks.length} root-domain-only external link(s) (prefer verified deep primary URL if available; never guess paths)`
       );
     }
-    const briefBtNums = findExcessiveBacktickNumbers(b.summaryMd);
+    const briefBtNums = findExcessiveBacktickNumbers(b.summaryMd, { allowAngleBrackets: true });
     if (briefBtNums.length > 5) {
       warnings.push(
         `Brief '${b.slug}' wraps ${briefBtNums.length} plain prose numbers/quotes in backticks (e.g. ${briefBtNums.slice(0, 3).map((x) => `\`${x}\``).join(', ')})`

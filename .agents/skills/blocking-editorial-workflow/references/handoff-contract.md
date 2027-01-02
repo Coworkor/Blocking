@@ -2,13 +2,16 @@
 
 The Creative Track (`blocking-editorial-creation` + `blocking-cartoon-generation`) delivers pure analytical prose, verified facts, and audited visuals to the **Site Packager** (`blocking-site-publishing`). Writers never write Astro imports, `<Term>` JSX, `catalog.ts`, CSS, or D1 SQL.
 
-## 1. Shared Release Truth (Working Fact Ledger)
+## 1. Cross-Surface Truth Invariants (Coordinator Working Context)
 
-Maintained by the Coordinator from Phase 0 through Phase 3 so parallel authors never contradict each other on shared metrics, protocol timelines, or official domains:
-- `canonicalFacts[]`: `{ topic, claim, denominator, verifiedUrls[] }` — single source of truth whenever two deliverables cite the same dataset or event.
-- `approvedGlossaryIds[]`: New term IDs approved for this release so every author can safely emit `[[term-id|surface]]`.
-- `bannedLegacyTokens[]`: Retired synthetic KPIs, stale branding strings, or unverified citations enforced automatically by `editorial:verify`.
-- `visualStyleSlots`: `{ "<roast-slug>": "<Assigned Visual Medium & Color Mood>" }` — pre-locked by Coordinator before spawning parallel Visual Directors.
+Maintained in session context/scratch from Phase 0 through Phase 3 to guarantee **cross-surface polarity & scope-boundary invariance** across concurrent writers (NOT parsed by `editorial:verify`):
+- `canonicalFacts[]`: `{ topic, claim, denominator, asOfUtc, verifiedUrls[] }` — reconciled Tier 1 `T-0` baseline shared by sibling artifacts.
+- `scopeBoundaries[]`: Explicit statutory, chain, or modality exclusions (preventing category drift across companion pieces).
+- `thesisPolarity`: Unified analytical stance across Report / Brief / Roast so parallel formats never invert each other's claim.
+- `approvedGlossaryIds[]`: Collision-free new term IDs cleared for `[[term-id|surface]]` emission.
+- `viralFormatSlots`: `{ "<roast-slug>": "<Propagation Archetype + Compositional Topology>" }` — pre-allocated to prevent repetitive split-screens or duplicate meme formats across parallel Visual Directors.
+
+Permanent retired-KPI and stale-count guards live in `scripts/editorial/lib/config.mjs` (`BANNED_UI_PATTERNS` / `STALE_COUNT_PATTERNS`), enforced mechanically on every `editorial:verify`.
 
 Run `pnpm run editorial:inventory -- --check "<topic>"` during Phase 0.5 scouting and Phase 1 outlining to supply verified internal cross-link targets and series-continuity anchors (next Learn `stepOrder`, related Reports/Signals/Briefs, and orphan glossary terms) alongside `canonicalFacts` and `approvedGlossaryIds`.
 

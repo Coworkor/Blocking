@@ -239,12 +239,24 @@ export async function verifyLiveHttpEndpoints({
     },
   });
 
+  probes.push({
+    path: '/about/',
+    check: async (res) => {
+      if (res.status !== 200) return `expected HTTP 200, got ${res.status}`;
+      const text = await res.text();
+      if (!text.includes('id="scoring-verdicts"')) {
+        return '/about/ missing Methodology Handbook #scoring-verdicts anchor';
+      }
+      return null;
+    },
+  });
+
   const expect200 = (p) => ({
     path: p,
     check: async (res) => (res.status === 200 ? null : `expected HTTP 200, got ${res.status}`),
   });
 
-  const seenPaths = new Set(['/api/health', '/llms.txt', '/sitemap.xml']);
+  const seenPaths = new Set(['/api/health', '/llms.txt', '/sitemap.xml', '/about/']);
   const push200 = (p) => {
     if (seenPaths.has(p)) return;
     seenPaths.add(p);

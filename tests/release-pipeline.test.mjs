@@ -256,6 +256,7 @@ describe('release-checks', () => {
         return new Response('Deep Dive Reports (13 Monographs)\nLearn Hub (15 Guided Lessons)\nGlossary (88 Terms)', { status: 200 });
       }
       if (p === '/sitemap.xml') return new Response('<urlset></urlset>', { status: 200 });
+      if (p === '/about/') return new Response('<section id="scoring-verdicts"></section>', { status: 200 });
       if (p === '/api/media/cartoons/s1.jpg') {
         return new Response('jpeg', { status: 200, headers: { 'content-type': 'image/jpeg' } });
       }
@@ -264,6 +265,17 @@ describe('release-checks', () => {
 
     const ok = await verifyLiveHttpEndpoints({ diff, roasts, briefs, fetchImpl: makeMockFetch() });
     assert.equal(ok.ok, true);
+
+    const aboutFail = await verifyLiveHttpEndpoints({
+      diff,
+      roasts,
+      briefs,
+      fetchImpl: makeMockFetch({
+        '/about/': () => new Response('<html>no anchor</html>', { status: 200 }),
+      }),
+    });
+    assert.equal(aboutFail.ok, false);
+    assert.match(aboutFail.failures[0].reason, /scoring-verdicts/);
 
     const svgFail = await verifyLiveHttpEndpoints({
       diff,

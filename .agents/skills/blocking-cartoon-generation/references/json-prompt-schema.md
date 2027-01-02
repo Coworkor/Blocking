@@ -1,6 +1,6 @@
 # Canonical 5-Field JSON Image Prompt Schema
 
-Every cartoon prompt embedded inside `src/content/roasts/<slug>.json` (`cartoonPrompt`) and sent to `image-generator` (Nano Banana 3) uses a strict **5-field JSON object** enforced by `editorial:verify`.
+Every prompt embedded in `src/content/roasts/<slug>.json` (`cartoonPrompt`) and sent to `image-generator` (Nano Banana 3) uses this strict **5-field JSON object** enforced by `editorial:verify`.
 
 ---
 
@@ -8,38 +8,38 @@ Every cartoon prompt embedded inside `src/content/roasts/<slug>.json` (`cartoonP
 
 | JSON Key | Chinese Concept | Purpose & Rules |
 | :--- | :--- | :--- |
-| `task_name` | **任务名** | Concise slug + aesthetic tag (e.g., `"http-402-retro-vending-kiosk"`). |
-| `intent_and_usage` | **意图 / 使用场景与预期目标** | `16:9` social lead visual for X/Telegram/blocking.net + the exact `<1.5s` emotional/comedic snap expected. |
-| `visual_concept` | **画面设计创意** | Tight single-gag choreography (`75–85%` foreground density), assigned medium & color mood, and clear irony polarity. |
-| `core_elements` | **画面核心元素** | `2–3` foreground actors/props with **exact double-quoted verbatim strings** and explicit placement/expression. |
-| `other_requirements` | **其他要求** | Structured object with `style` (medium + palette), `composition` (`16:9`, mobile legibility, clean text zones), `typography_and_lettering` (medium-native lettering), and `text_accuracy` (`Render ALL double-quoted strings verbatim with zero typos or stray gibberish`). |
+| `task_name` | **任务名** | Concise slug + propagation-format tag (e.g., `"defi-bailout-thermal-receipt-flatlay"`). |
+| `intent_and_usage` | **意图 / 使用场景与预期目标** | `16:9` zero-context viral artifact for X/Telegram/blocking.net + *Forwarding Impulse* target (double-take, dunk ammo, or cutaway reveal). |
+| `visual_concept` | **画面设计创意** | Single non-split-screen propagation format & camera topology (overhead flat-lay, X-ray monitor, macro bottle, 2am POV, candid wide shot), authentic physics/lighting, and deadpan irony. |
+| `core_elements` | **画面核心元素** | `<= 3` dominant focal zones carrying **exact double-quoted deadpan vernacular strings** on native object planes; secondary surfaces explicitly blank (zero lapel micro-carriers). |
+| `other_requirements` | **其他要求** | Structured object with `style` (medium chosen purely to maximize artifact verisimilitude), `composition` (`16:9`, Gestalt hierarchy, `350px` legibility), `typography_and_lettering` (native object print/UI type), and `text_accuracy` (`Render ALL double-quoted strings verbatim with zero typos or stray gibberish`). |
 
 ---
 
-## Few-Shot JSON Exemplars (Contrasting Mediums + Caption Division)
+## Few-Shot JSON Exemplars (Zero Split-Screen, Maximum Shareability)
 
-### Exemplar 1 — Retro Neon Photo-Meme (Positive Engineering Contrast)
-- **Web `caption` (complementary data punchline, `<= 140` chars):** `While legacy $0.30 + 2.9% card rails choke sub-cent calls, EIP-3009 USDC settles $0.001–$0.01 machine tolls in milliseconds.`
+### Exemplar 1 — Found-Artifact Double-Take (Overhead Thermal Receipt Macro)
+- **Web `caption` (empirical receipt, zero verbatim echo, `<= 140` chars):** `Aave cleared 52,964 WETH on Ethereum eight months post-exploit via a $63M DAO rescue, leaving 29,835 WETH on Arbitrum in court.`
 - **5-Field JSON Prompt:**
 ```json
 {
-  "task_name": "http-402-retro-neon-vending-kiosk",
-  "intent_and_usage": "16:9 viral X/Telegram visual contrasting working sub-cent HTTP 402 USDC machine settlement against legacy $0.30 card interchange floors.",
-  "visual_concept": "Cinematic night-time 35mm neon street photography of a gleaming chrome retro-futuristic data vending kiosk glowing electric cyan with a marquee reading \"HTTP 402\". On the left, a sleek miniature desktop bot cheerfully slides a tiny glowing blue coin tagged \"$0.01 USDC\" into the slot and catches a bright stack of crisp API receipts; on the right, a giant oversized angry red plastic credit card labeled \"$0.30 FEE\" jams hopelessly sideways in the coin return chute, sparking and bouncing into a wire trash bin.",
+  "task_name": "aave-kelp-thermal-receipt-flatlay",
+  "intent_and_usage": "16:9 zero-context Found-Artifact meme for X and Telegram designed to trigger an instant screenshot-and-forward impulse in DeFi group chats by subverting 'immutable lending' into a deadpan itemized bailout receipt.",
+  "visual_concept": "Harsh overhead fluorescent 35mm macro flat-lay photograph of a slightly crumpled, authentic white thermal paper receipt lying across a matte dark-slate desk corner with a faint coffee ring in the negative space. Real thermal curl, subtle paper creases, and dot-matrix print imperfections create an uncanny 0.4-second 'is this real?' double-take—zero cartoon characters, zero split-screen arrows.",
   "core_elements": [
-    "Center kiosk marquee: gleaming brushed-chrome vintage vending machine lit in electric cyan and warm magenta neon with crisp backlit lettering reading verbatim \"HTTP 402\".",
-    "Left foreground hero: cute glossy white-and-cyan mini service robot effortlessly inserting a tiny glowing digital coin stamped verbatim \"$0.01 USDC\" while fresh paper data tickets pour out.",
-    "Right foreground foil: comically oversized glossy red credit card stamped verbatim \"$0.30 FEE\" violently wedged/rejected out of the tiny slot and tumbling toward a metal wastebasket."
+    "Receipt header (Element 1, top center): crisp black dot-matrix thermal heading reading verbatim \"DEFI BAILOUT EXPRESS\".",
+    "Itemized body (Element 2, center): stark aligned thermal lines reading verbatim \"WAIT TIME: 8 MOS\", \"MAINNET BURN: $83.7M\", and \"ARBITRUM: SEE JUDGE\".",
+    "Bottom total rule (Element 3, lower center): bold double-ruled black subtotal line reading verbatim \"IMMUTABILITY: $0.00\" above a tiny blank tear edge with ZERO barcode micro-text."
   ],
   "other_requirements": {
-    "style": "Cinematic 35mm night photography with vivid cyan/magenta neon reflections on wet pavement, realistic brushed chrome, shallow depth of field, zero monochrome crosshatching.",
-    "composition": "16:9 horizontal medium shot filling ~80% of the frame with the kiosk, mini-bot, and rejected giant red card; clean negative space around the top marquee.",
-    "typography_and_lettering": "Crisp backlit retro marquee letters for \"HTTP 402\", clean debossed coin engraving for \"$0.01 USDC\", and bold white embossed credit-card lettering for \"$0.30 FEE\".",
-    "text_accuracy": "Render all double-quoted strings verbatim (\"HTTP 402\", \"$0.01 USDC\", \"$0.30 FEE\") with zero typos or extra stray words."
+    "style": "Uncanny hyper-real overhead 35mm flash/fluorescent documentary macro photography with authentic paper grain and slight edge curl—strictly NO illustration, NO 3D clay, NO neon glow.",
+    "composition": "16:9 horizontal flat-lay filling ~70% vertical height with the slightly angled receipt centered over clean dark slate negative space so every line pops cleanly at 350px mobile width.",
+    "typography_and_lettering": "Authentic monospaced black thermal dot-matrix receipt ink matching paper curvature and subtle crease shadows.",
+    "text_accuracy": "Render ONLY these five exact double-quoted strings verbatim with zero extra store numbers, timestamps, addresses, or gibberish: \"DEFI BAILOUT EXPRESS\", \"WAIT TIME: 8 MOS\", \"MAINNET BURN: $83.7M\", \"ARBITRUM: SEE JUDGE\", and \"IMMUTABILITY: $0.00\"."
   }
 }
 ```
 
-### Exemplar 2 — Tactile 3D Claymation (Domain-Generalized: Circular Synthetic Metrics)
-- **Web `caption` (complementary data punchline, `<= 140` chars):** `Recycling synthetic outputs across affiliated wallets inflates raw transaction charts without adding one outside paying buyer.`
-- **Prompt Pattern Summary:** Vivid stop-motion claymation diorama of a conveyor belt bent into a closed circle passing a single shiny plastic coin between two identical masked toy bots beneath a proud ticker reading `"VOLUME: $10M"`, with a tiny dusty piggy bank outside the loop tagged `"NET NEW $: $0"`. Notice how the **in-image gag lands immediately**, while the **web caption names the exact mechanism** without repeating the image text.
+### Exemplar 2 — Structural Cutaway (Airport Baggage X-Ray Exposure)
+- **Web `caption` (empirical receipt, `<= 140` chars):** `Ten hosted agent nodes sharing one cloud region inherit the exact same outage blast radius no matter how many tokens wrap them.`
+- **Prompt Pattern Summary:** Real-looking dark airport security X-ray screen showing one sleek matte-black briefcase labeled `"DECENTRALIZED AI"` passing across the conveyor; the translucent amber/cyan X-ray silhouette exposes a single tangled power strip plugged into one outlet tag `"us-east-1"`. Zero characters shouting, zero left-vs-right comparison diagram—pure instant visual truth readers save to drop in future outage threads.

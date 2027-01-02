@@ -6,22 +6,22 @@ description: >-
 
 # BLOCKING Dual-Track Editorial & Publishing Workflow
 
-This master skill orchestrates BLOCKING content cycles around **clean separation of responsibility** between **LLM cognitive intelligence** and **deterministic engineering tools**.
+This master skill orchestrates BLOCKING content cycles via strict **cognitive-to-deterministic separation of concerns**, pairing institutional-grade LLM reasoning with modular CLI invariants under `scripts/editorial/`.
 
-## 1. Division of Labor: LLM Meta-Prompts vs. Modular CLI (`scripts/editorial/`)
+## 1. Division of Labor: Cognitive Epistemology vs. Deterministic Tooling
 
 | Layer | Owns (High Leverage) | Must Never Do |
 | :--- | :--- | :--- |
-| **LLM Creative & Audit Skills** (`blocking-topic-scouting`, `blocking-editorial-creation`, `blocking-cartoon-generation`) | Corpus-aware topic scouting & cross-domain collisions, non-consensus thesis discovery, denominator & incentive reasoning, adversarial fact & code auditing, original visual comedy ideation, track-appropriate pedagogy, SNR density edits. | Hand-count characters, eyeball JSX syntax, guess existing site coverage/links, hand-maintain `catalog.ts`, craft D1 SQL / R2 cleanup commands, or follow rigid fill-in-the-blank templates. |
-| **Modular Deterministic CLI** (`scripts/editorial/{lib,stores,commands,verifiers}/`) | Read-only corpus inventory, search, overlap dedupe & internal-link kit (`editorial:inventory`), schema-validated referentially-safe CRUD across all 5 collections (`editorial:content` + `stores/`), scaffolding, `fact-ledger.json` banned-token checks, code-fence-aware `[[...]]` & MDX prose-hazard checks, plain-JSX leak detection, lossless `jpegtran`/`oxipng` compression, `catalog.ts` generation, retry-safe D1/R2 sync + `--prune`, built HTML & Hono/MCP verification. | Judge prose quality by length, dictate creative metaphors, or hardcode editorial topics. |
+| **LLM Creative & Audit Skills** (`blocking-topic-scouting`, `blocking-editorial-creation`, `blocking-cartoon-generation`) | Non-collinear corpus scouting, **epistemic sovereignty** (`T-0` Tier 1 provenance), counterfactual factor attribution, explicit `scopeBoundaries` & cross-surface `thesisPolarity`, hostile red-team falsification, Glass-Box pedagogy, visual semiotics & Barthesian caption relay, information-theoretic SNR edits. | Hand-count characters, eyeball JSX syntax, guess existing site coverage/links, hand-maintain `catalog.ts`, craft raw D1 SQL / R2 cleanup commands, or devolve into fill-in-the-blank templates. |
+| **Modular Deterministic CLI** (`scripts/editorial/{lib,stores,commands,verifiers}/`) | Read-only corpus inventory & dedupe (`editorial:inventory`), referential-integrity CRUD across all 5 SSoT collections (`editorial:content`), scaffolding, permanent UI regression guards (`BANNED_UI_PATTERNS` / `STALE_COUNT_PATTERNS`), code-fence-aware `[[...]]` & MDX prose-hazard checks, plain-JSX leak & `Meanwhile,` splice detection, multi-lang syntax checks, perceptually lossless Q88 MozJPEG / `oxipng` transcoding, `catalog.ts` generation, two-phase additive-deploy-prune sync, built HTML, Hono/MCP & live `/about/` probes. | Judge analytical depth by word count, dictate creative metaphors, or pretend to enforce session-only scratch fact sheets. |
 
 ## 2. End-to-End Architecture
 
 ```text
-Phase 0: Preflight & Optional Working Fact Ledger (`editorial:preflight`)
+Phase 0: Preflight & Working Context (`editorial:preflight`)
    ├─> Verify Node, mozjpeg/oxipng, cf auth, content dirs
-   └─> Lock cross-direction facts (shared baselines, verified domains,
-       approved new glossary IDs, bannedLegacyTokens, and pre-assigned visualStyleSlots)
+   └─> Coordinator aligns working truth in session context (shared Tier 1 facts,
+       scopeBoundaries, thesisPolarity, approvedGlossaryIds, viralFormatSlots)
 
 Phase 0.5: Topic Radar & Corpus Scouting (`blocking-topic-scouting`, `editorial:inventory`)
    ├─> Audit live corpus (`editorial:inventory`), Learn next stepOrder, stale categories & orphan glossary terms
@@ -35,7 +35,7 @@ Phase 1: Topic Radar & Excellence Gate (`blocking-editorial-creation`)
 Phase 2: Parallel Pure-Flow Drafting & Dedicated Visual Satire
    ├─> Text Authors draft pure-flow manuscripts via `blocking-editorial-creation`
    └─> Creative Visual Directors ideate & compile 5-field `cartoonPrompt` JSON directly for
-       `src/content/roasts/<slug>.json` using pre-allocated `visualStyleSlots`, running
+       `src/content/roasts/<slug>.json` using pre-allocated `viralFormatSlots`, running
        `image-generator` strictly 1 at a time (`blocking-cartoon-generation`)
 
 Phase 3: Independent Adversarial Audit & SNR Polish (`blocking-editorial-creation`)
@@ -62,9 +62,9 @@ Phase 5: One-Command Zero-Date Release, Notes & Live Verification (`editorial:re
 * **Isolate Roles**: Never merge Text Author + Visual Director + Site Packager in one context.
   * Topic Scouts load `blocking-topic-scouting` (must run `editorial:inventory` before web search and `--check` before proposing directions).
   * Panelists, Text Authors, Fact/Code Reviewers, and Density Editors load `blocking-editorial-creation`.
-  * Visual Directors load `blocking-cartoon-generation` (pre-assigned disjoint `visualStyleSlots` by Coordinator; `image-generator` runs **1 call at a time** to prevent `HTTP 503`).
+  * Visual Directors load `blocking-cartoon-generation` (pre-assigned disjoint `viralFormatSlots` by Coordinator—propagation archetype + camera topology; `image-generator` runs **1 call at a time** to prevent `HTTP 503`).
   * Site Packagers load `blocking-site-publishing` on disjoint write sets (`src/content/reports/*.mdx`, `src/content/learn/*.mdx`, `src/content/roasts/<slug>.json`, `src/content/briefs/<slug>.json`, `src/lib/roast-caption.ts`).
-* **Never share one writable JSON across parallel writers**: Each Roast and Brief lives in its own per-slug JSON under `src/content/{roasts,briefs}/<slug>.json` (Single Source of Truth — zero date-batch shards or `assemble` step).
+* **Disjoint-Writer Concurrency Isolation**: Never share one writable JSON across parallel writers. Each Roast and Brief lives in its own per-slug JSON under `src/content/{roasts,briefs}/<slug>.json` (Single Source of Truth `src/content/` topology—zero date-batch shards or `assemble` step; release cutover uses zero-downtime additive-then-prune convergence).
 * See [Handoff Contract](./references/handoff-contract.md) for the exact Creative-to-Packager boundary.
 
 ## 4. Quick Command Reference (`scripts/editorial/`)

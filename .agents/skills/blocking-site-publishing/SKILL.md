@@ -1,12 +1,12 @@
 ---
 name: blocking-site-publishing
 description: >-
-  Use when packaging approved BLOCKING editorial manuscripts and generated cartoons into Astro MDX reports/learn guides, glossary JSON entries, sharded release bundles, lossless compressed R2 images, TypeScript catalogs, Whole-Site Shell UI/CSS/API alignment, retry-safe D1/R2 sync with pruning, production builds, and Hono CLI / Cloudflare Workers deployments.
+  Use when packaging approved BLOCKING editorial manuscripts and generated cartoons into Astro MDX reports/learn guides, glossary JSON entries, per-slug JSON roasts/briefs, visually lossless Q88 MozJPEG R2 images, TypeScript catalogs, Whole-Site Shell UI/CSS/API alignment, retry-safe D1/R2 sync with pruning, production builds, and Hono CLI / Cloudflare Workers deployments.
 ---
 
 # BLOCKING Site Packaging & Release Engineering
 
-This skill isolates **all formatting, metadata syncing, Whole-Site Shell alignment, lossless media compression, database seeding/pruning, build verification, and deployment** into a dedicated packaging pass backed by the modular deterministic CLI under `scripts/editorial/`.
+This skill owns **SSoT packaging, referential-integrity CRUD, Whole-Site Shell & Methodology Handbook `/about/` parity, perceptually lossless Q88 MozJPEG transcoding, idempotent D1 schema-diff migration, two-phase additive-deploy-prune cutover, and immutable rollback verification** via `scripts/editorial/`.
 
 Read [Site Contracts](./references/site-contracts.md) whenever modifying frontmatter, database schemas, CSS prose rules, or Astro/Hono routes.
 
@@ -18,9 +18,9 @@ Read [Site Contracts](./references/site-contracts.md) whenever modifying frontma
 - `scripts/editorial/commands/` — `preflight.mjs`, `inventory.mjs`, `content.mjs`, `scaffold.mjs`, `media.mjs`, `catalog.mjs`, `sync.mjs`, `release.mjs`, `rollback.mjs`
 - `scripts/editorial/verifiers/` — `glossary.mjs`, `mdx-content.mjs`, `editorial-content.mjs`, `site-shell.mjs`, `built-output.mjs`, `api-mcp.mjs`
 
-## One-Command Zero-Date Release, Auto-Migration, Rollback & Ledger
+## Zero-Date Release Cutover, Rollback Anchors & Storage Parity
 
-Prefer the unified orchestrator for repeatable releases (zero `--date` flags — operates directly on the Single Source of Truth under `src/content/{reports,learn,roasts,briefs,glossary}`, enforces clean-tree deploys, captures rollback anchors, runs two-phase remote sync `additive upsert -> cf deploy -> post-deploy prune`, checks D1/R2 parity + live HTTP probes, and prepends entries to root `RELEASES.md`):
+Operate directly on the `src/content/` Single Source of Truth (zero `--date` flags). `--deploy` enforces clean-tree immutability, captures **immutable rollback anchors** (active Worker Version ID + D1 Time Travel bookmark), runs **content-addressed MD5/ETag delta sync** and a **two-phase additive-deploy-prune cutover** (`additive upsert -> cf deploy -> post-deploy prune`), verifies storage parity + live HTTP/MIME probes (including `/about/#scoring-verdicts`), and prepends `RELEASES.md`:
 
 ```bash
 pnpm run editorial:notes                                    # Preview Git-diff entry for next release/* tag
@@ -69,11 +69,11 @@ Direct shortcuts also work: `node scripts/editorial-cli.mjs <report|learn|roast|
 ### 2. Whole-Site Shell Parity Gate (Mandatory on Multi-Section / Sitewide Upgrades)
 
 Whenever content direction, visual style, or documented API behavior shifts across the site, inspect and align the site shell alongside content:
-- `src/pages/` & `src/components/`: Purge stale hardcoded KPIs, legacy visual metaphors (e.g., monochrome plate copy), or outdated counts.
+- `src/pages/` & `src/components/`: Purge stale hardcoded KPIs, legacy visual metaphors (e.g., monochrome plate copy), or outdated counts. Keep `src/pages/about.astro` (Methodology Handbook) in lockstep whenever `BRIEF_VERDICTS`, `ROAST_STAMPS`, or scoring/disclosure contracts change.
 - `src/styles/app.css`: Confirm prose elements used by new content (e.g., `.editorial-prose pre` for fenced code blocks) have explicit styling.
 - `src/server/api.ts`: If guides document live `blocking.net` endpoints (e.g., `/api/mcp` `2026-07-28`), verify backend implementation matches documented behavior.
 
-### 3. Perceptually Lossless Cartoon Compression (`Q88` MozJPEG) & Catalog Sync
+### 3. Perceptually Lossless Q88 MozJPEG Transcoding & Catalog Sync
 
 ```bash
 pnpm run editorial:media /path/to/raw.jpg -- --slug <roast-slug>           # Default MozJPEG Q88 (~65–72% smaller; pass --lossless for jpegtran or --to-jpg for PNG->JPG)
@@ -95,9 +95,9 @@ pnpm run editorial:verify:all
 
 What `editorial:verify:all` enforces automatically (length-neutral SNR policy):
 - Glossary schema + zero dangling `related` edges
-- MDX frontmatter, `readingTime`/`duration` drift, `<Term>` resolution, code-fence-aware `[[...]]` check, MDX prose-hazard precheck (`<5%`, `{...}`, unbalanced fences), plain-number backtick abuse warning, multi-language fenced code-block syntax precheck (`js`/`ts` via `esbuild`, `json`, POSIX `sh`/`bash`, `python3` AST, and `solidity` structure/`pragma`/`IACPHook` `IERC165` check), forbidden URL scan, and `fact-ledger.json` `bannedLegacyTokens` check
+- MDX frontmatter, `readingTime`/`duration` drift, `<Term>` resolution, code-fence-aware `[[...]]` check, MDX prose-hazard precheck (`<5%`, `{...}`, unbalanced fences), plain-number/version backtick abuse warning, multi-language fenced code-block syntax precheck (`js`/`ts` via `esbuild`, `json`, POSIX `sh`/`bash`, `python3` AST, and `solidity` structure/`pragma`/`IACPHook` `IERC165` check), forbidden URL scan
 - Site Shell parity (per-entry `catalog.ts` verification across `slug`/`title`/`category`/`readingTime`/`publishedAt`/`track`/`stepOrder`, `.editorial-prose pre` presence, zero banned UI placeholders/counts across `.astro`, `.ts`, and `.tsx`)
-- Per-slug roast & brief JSON integrity (`src/content/{roasts,briefs}/<slug>.json`, duplicate `id` & `slug`, embedded 5-field `cartoonPrompt` + `other_requirements` subkeys, plain-JSX leak check including `*italic*` & markdown links, `caption <= 140` warning, `fact-ledger.json` `bannedLegacyTokens`, forbidden URLs on `caption`/`keyRisks`/`telemetry.sources`, local cartoon files)
+- Per-slug roast & brief JSON integrity (`src/content/{roasts,briefs}/<slug>.json`, duplicate `id` & `slug`, embedded 5-field `cartoonPrompt` + `other_requirements` subkeys, plain-JSX leak check including `*italic*` & markdown links, `caption <= 140` warning, `Meanwhile,` collage splice warning, Brief plain-number/comparison backtick warning, forbidden URLs on `caption`/`keyRisks`/`telemetry.sources`, local cartoon files)
 - Built HTML & `.md` / `llms-full.txt` existence, zero uncompiled `<Term`, exact `llms.txt` counts, built cartoon assets
 - 22-step Hono API & MCP batch (`REST` + `MCP 2025-03-26` + `MCP 2026-07-28` positive & strict `-32020 HeaderMismatch` negative checks) + 3 deep response-body assertions
 
