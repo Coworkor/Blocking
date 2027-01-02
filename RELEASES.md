@@ -2,6 +2,48 @@
 
 Single chronological ledger of production releases on [blocking.net](https://blocking.net). Each entry records its immutable Git commit SHA, deployed Worker Version ID, rollback anchors, and diff summary computed directly from Git history.
 
+## Release release/2027-01-02.5
+
+- **Release Kind:** `platform`
+- **Baseline Ref:** `release/2027-01-02.4`
+- **Released UTC:** 2027-01-02T18:28:23Z
+- **Live Site:** https://blocking.net
+- **Worker Version ID:** `72b0f78a-3fe2-47d5-a6fc-630553d27e11`
+- **Git Commit:** `4927653`
+
+### Corpus Totals
+
+| Surface | Total |
+| --- | ---: |
+| Deep Dive Reports | 15 |
+| Learn Hub Guides | 17 |
+| Daily Roasts | 37 |
+| Research Briefs | 39 |
+| Glossary Terms | 98 |
+
+### Changes Since Baseline
+
+- **Platform files changed (23):** `src/components/agent-island/CompanionPanel.tsx`, `src/components/agent-island/CorpusSearchPanel.tsx`, `src/components/agent-island/DynamicIsland.tsx`, `src/components/agent-island/ResearchPanel.tsx`, `src/components/agent-island/RichMarkdown.tsx`, `src/components/agent-island/UnlockGateDialog.tsx`, `src/components/editorial/ProseTable.astro`, `src/components/editorial/SignalRadar.tsx`, …
+
+### Verification & Live Receipts
+
+- **Verification:** PASS (0 errors; verify:all + tsc + checks)
+- **D1 (remote):** 37 roasts (37 captions, 37 sourced), 39 max-block briefs
+- **R2 (remote):** 37 cartoon objects (0 missing, 0 orphans)
+- **Live HTTP (https://blocking.net):** 16/16 probes passed
+
+### Rollback Anchors & Runbook
+
+- **Previous Worker Version ID:** `1be70cc9-cae0-4b49-b44c-4d34c594de72`
+- **Pre-Deploy D1 Bookmark:** `000010e8-00000000-00005154-f3617d9d0c4bce92e03e466b61647d1c`
+- **Anchor Captured UTC:** 2027-01-02T18:29:05Z
+
+```bash
+pnpm run editorial:rollback -- --tag release/2027-01-02.5
+pnpm exec cf workers deployments create --script-name blocking-net --strategy percentage --versions '[{"version_id":"1be70cc9-cae0-4b49-b44c-4d34c594de72","percentage":100}]'
+pnpm exec cf d1 time-travel restore fa55f3fc-7541-4b55-8ac2-181141886f28 --bookmark 000010e8-00000000-00005154-f3617d9d0c4bce92e03e466b61647d1c --dry-run
+```
+
 ## Release release/2027-01-02.4
 
 - **Release Kind:** `content+platform`
